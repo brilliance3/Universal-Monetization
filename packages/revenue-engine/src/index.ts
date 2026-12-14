@@ -197,6 +197,10 @@ export function recommendPolicy(input: RecommendationInput): Recommendation[] {
 
 export interface ExternalCost {
   monthlyCost: number;
+  /** cost-optimizer's optimised monthly cost, when it computed one. */
+  monthlyOptimized: number | null;
+  /** Savings cost-optimizer found (monthlyCurrent − monthlyOptimized), when known. */
+  monthlySavings: number | null;
   currency: string;
   basis: Basis;
   source: 'brilliance-cost-optimizer';
@@ -218,13 +222,15 @@ export function parseCostOptimizerReport(report: unknown): ParseResult<ExternalC
   if (typeof r['schemaVersion'] !== 'string' || !/^1\.\d+\.\d+$/.test(r['schemaVersion'])) {
     return { ok: false, reason: `unsupported schemaVersion ${JSON.stringify(r['schemaVersion'])}` };
   }
-  const cost = r['cost'] as { currency?: unknown; basis?: unknown; monthlyCurrent?: unknown } | undefined;
+  const cost = r['cost'] as { currency?: unknown; basis?: unknown; monthlyCurrent?: unknown; monthlyOptimized?: unknown; monthlySavings?: unknown } | undefined;
   if (!cost || typeof cost.monthlyCurrent !== 'number') return { ok: false, reason: 'cost.monthlyCurrent is missing or null' };
   const basis = ['unknown', 'assumed', 'measured', 'fixture'].includes(String(cost.basis)) ? (cost.basis as Basis) : 'unknown';
   return {
     ok: true,
     value: {
       monthlyCost: cost.monthlyCurrent,
+      monthlyOptimized: typeof cost.monthlyOptimized === 'number' ? cost.monthlyOptimized : null,
+      monthlySavings: typeof cost.monthlySavings === 'number' ? cost.monthlySavings : null,
       currency: typeof cost.currency === 'string' ? cost.currency : 'USD',
       basis,
       source: 'brilliance-cost-optimizer',
@@ -233,3 +239,16 @@ export function parseCostOptimizerReport(report: unknown): ParseResult<ExternalC
     },
   };
 }
+
+export {
+  bigQueryAdRevenueSql,
+  parseAdMobNetworkReport,
+  parseBigQueryRevenueRows,
+  parseRevenueFile,
+  summarizeRevenue,
+  type FormatSummary,
+  type RevenueDataset,
+  type RevenueRow,
+  type RevenueSource,
+  type RevenueSummary,
+} from './revenue.js';

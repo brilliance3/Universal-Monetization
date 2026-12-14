@@ -48,6 +48,8 @@ description: Add, review or tune ads/monetization in a game, app or web service 
 | `bum test [--record …]` | 실기기 체크리스트·증거 기록 | 구현(증거 없으면 종료 코드 3) |
 | `bum remote-config` | Firebase Remote Config 템플릿(현재 설정과 같은 값) | 구현(파일만 생성, 게시하지 않음) |
 | `bum disable --apply` | 광고 끄기 | 구현 |
-| `bum report/optimize/update` | — | 미구현(종료 코드 2) |
+| `bum report` | 수익 내보내기 파일(AdMob API 응답·BigQuery 결과) + 운영비(cost-optimizer) → 충당률 보고서 | 구현(로컬 파일만 읽음, API 호출 없음) |
+| `bum optimize --metrics …` | 권고 → Remote Config 감소 변경안 | 구현(적용·게시하지 않음, 확대는 승인 항목으로만) |
+| `bum update` | — | 미구현(종료 코드 2) |
 
 종료 코드: 0 정상 · 1 위반 · 2 오류/미구현 · 3 근거 없음. 자동화에서는 `--format json`을 사용한다.

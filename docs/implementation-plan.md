@@ -15,7 +15,7 @@
 | 5 | Mock Provider | ✅ | `packages/adapter-mock` |
 | 6 | 서비스 유형별 Preset | ✅ | `presets/*.json` 7종, 계약 테스트로 JSON = 내장 Preset 확인 |
 | 7 | JSON Schema | ✅ | `schemas/*.json` 5종, `tests/contract` (32) |
-| 8 | 기본 CLI | ✅ | detect·init·validate·audit·doctor·simulate·disable. (Phase 2에서 integrate --apply·migrate·test 추가, report·optimize·update는 ⬜ 종료 코드 2) |
+| 8 | 기본 CLI | ✅ | detect·init·validate·audit·doctor·simulate·disable. (Phase 2에서 integrate --apply·migrate·test 추가, Phase 3에서 remote-config, Phase 4에서 report·optimize 추가. update는 ⬜ 종료 코드 2) |
 | 9 | Claude Code Skill | ✅ | `skills/universal-monetization` (문서 산출물, 실행 테스트 대상 아님) |
 | 10 | 단위·통합 테스트 | ✅ | vitest 248개 + Playwright 10개 (`reports/test-report.json`) |
 | 11 | React 예제 | ✅ | `examples/react-game`, Mock Provider 사용 |
@@ -33,7 +33,7 @@
 | Firebase Remote Config / Analytics / Functions Adapter | 🟡 | Phase 3 구현 — 아래 표 참조. 실제 프로젝트 미검증 |
 | 서버 측 보상 검증(SSV) 엔드포인트 | 🟡 | Phase 3 구현(`packages/ssv`, Functions 예제). 배포·실제 콜백 미검증 |
 | 자체 홍보(House Ad / Cross Promotion) 콘텐츠·`useCrossPromotion` | 🟡 | `house_ad` 형식의 정책 처리만 구현. 예제는 앱 자체 UI로 표시 |
-| 수익 수집·대시보드(`bum report`) | ⬜ | `revenue-engine`은 계산·권고만 |
+| 수익 수집·대시보드(`bum report`) | 🟡 | Phase 4: 내보내기 파일 기반 보고서. API 직접 수집·대시보드 UI는 없음 |
 | 웹 광고(AdSense, GPT) 정책 매핑 | ⬜ | |
 | 다국어 동의·IAP 문자열 | ⬜ | universal-i18n 카탈로그 연동은 Phase 2 이후 |
 
@@ -88,7 +88,18 @@
 - Remote Config 템플릿 게시
 - AdMob 콘솔에서 보상형 ad unit별 SSV 콜백 URL 설정
 
-## Phase 4 이후 (개요)
+## Phase 4 — 수익·운영비 보고 (구현, 실제 계정 데이터 미검증)
+
+| 작업 | 상태 | 근거 / 남은 것 |
+| --- | --- | --- |
+| 4.1 AdMob Reporting / BigQuery 수집 | 🟡 | `revenue-engine`: AdMob API `networkReport` 응답 파서, BigQuery 결과 파서, 정규화 파일, 일·형식별 요약(eCPM, 30일 환산), BigQuery SQL 생성(`bum report --print-sql`, 입력 검증). **수집(API 호출·쿼리 실행)은 하지 않음**: BADS 로컬 우선 규약과 인증정보 미보유. 응답 형식은 문서 기억에 기반한 고정 데이터로만 테스트, 실제 계정 응답과 대조하지 않음 |
+| 4.2 cost-optimizer 보고서 결합 | ✅ | `monthlyOptimized`/`monthlySavings`를 읽어 절감 적용 시 충당률을 함께 계산. 필드는 cost-optimizer 스키마에서 확인 |
+| 4.3 `bum report` | ✅ | 내보내기 파일 + 운영비 → `monetization-revenue-report`. 통화 불일치·데이터 없음은 종료 코드 3, 짧은 기간은 외삽 표시 |
+| 4.4 `bum optimize` | ✅ | 권고 → Remote Config 감소 변경안, 수동 조치, 승인 항목. 적용·게시 안 함. 제안이 현재보다 느슨하지 않은지 검증 |
+
+**사용자 승인·자격 증명이 필요한 것:** AdMob API OAuth 클라이언트·토큰, Firebase–BigQuery 내보내기 연결, BigQuery 쿼리 비용.
+
+## Phase 5 이후 (개요)
 
 | Phase | 내용 |
 | --- | --- |

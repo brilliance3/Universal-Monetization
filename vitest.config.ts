@@ -29,6 +29,8 @@ export default defineConfig({
         'packages/context-engine/src/**': { statements: 95, branches: 95, functions: 95, lines: 95 },
         'packages/config-schema/src/**': { statements: 95, branches: 90, functions: 95, lines: 95 },
         'packages/reward-engine/src/**': { statements: 95, branches: 90, functions: 95, lines: 95 },
+        // Revenue figures feed operator decisions (spec §10): parsers and rules must be pinned.
+        'packages/revenue-engine/src/**': { statements: 95, branches: 90, functions: 95, lines: 95 },
         // Provider adapters: behaviour is pinned by the contract kit and the fake plugin.
         'packages/adapter-admob/src/**': { statements: 95, branches: 90, functions: 90, lines: 95 },
         'packages/adapter-firebase/src/**': { statements: 95, branches: 90, functions: 95, lines: 95 },

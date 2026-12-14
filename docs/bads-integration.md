@@ -27,7 +27,7 @@ Universal Monetization은 BADS(Brilliance App Development System)의 **수익화
 | `--format json` | stdout에는 JSON만 | 모든 `bum` 명령 |
 | 보고서 envelope | `schemaVersion`, `reportType`, `tool{name,version}`, `generatedAt`, `project`, `status`, `summary`, `findings`, `limitations` | `schemas/report.schema.json` |
 | 상태 어휘 | `pass` · `warning` · `fail` … | 보고서 `status` |
-| 구현 상태 정직성 | 미구현 명령은 종료 코드 2 + "not implemented yet" | `bum report/optimize/update`, `bum migrate --apply` |
+| 구현 상태 정직성 | 미구현 명령은 종료 코드 2 + "not implemented yet" | `bum update`, `bum migrate --apply` |
 | 증거 부족 | 사람이 확인하지 않은 기기 검증은 종료 코드 3 | `bum test` (`monetization-device-test` 보고서) |
 | 로컬 우선 | 네트워크·유료 API 호출 없음 | `bum` 전체 |
 
@@ -39,6 +39,7 @@ Universal Monetization은 BADS(Brilliance App Development System)의 **수익화
 - 읽는 필드: `tool.name === "brilliance-cost-optimizer"`, `schemaVersion` 1.x, `cost.monthlyCurrent`(number), `cost.currency`, `cost.basis`(unknown/assumed/measured/fixture), `generatedAt`. `cost-optimizer/schemas/report.schema.json`(f620cfe)에서 확인했습니다.
 - `monthlyCurrent`가 null이면 종료 코드 3(근거 없음). 다른 도구의 보고서는 거부합니다.
 - 역방향(bco가 수익 데이터를 읽는 것)은 없습니다.
+- Phase 4: `bum report`도 같은 보고서를 읽고, `cost.monthlyOptimized`(숫자일 때)로 "절감 적용 시 충당률"을 함께 계산합니다. 광고를 늘리기 전에 비용 절감을 먼저 보라는 원칙(spec §24) 때문입니다. `monthlyOptimized`/`monthlySavings`는 `cost-optimizer/schemas/report.schema.json`의 `cost` 필수 필드(null 허용)로 확인했습니다.
 
 ### app-auditor (`baa`) ← `bum audit` 🟡 형식만 확인, 자동 연동 없음
 

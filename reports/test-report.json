@@ -5,10 +5,10 @@
     "name": "brilliance-universal-monetization",
     "version": "0.1.0"
   },
-  "generatedAt": "2026-12-14T11:00:33.660Z",
+  "generatedAt": "2026-12-14T11:08:11.367Z",
   "project": {
     "root": ".",
-    "baseCommit": "0b32ed4",
+    "baseCommit": "cbba1fc",
     "workingTreeDirty": true
   },
   "status": "pass",
@@ -19,8 +19,8 @@
   "summary": {
     "vitest": {
       "files": 19,
-      "tests": 363,
-      "passed": 363,
+      "tests": 381,
+      "passed": 381,
       "failed": 0,
       "skipped": 0
     },
@@ -31,9 +31,9 @@
     },
     "coverage": {
       "statements": 98.29,
-      "branches": 93.75,
-      "functions": 96.77,
-      "lines": 99.29
+      "branches": 93.81,
+      "functions": 96.78,
+      "lines": 99.32
     }
   },
   "suites": {
@@ -70,10 +70,43 @@
         }
       ]
     },
+    "integration": {
+      "files": 4,
+      "tests": 118,
+      "passed": 118,
+      "failed": 0,
+      "skipped": 0,
+      "fileResults": [
+        {
+          "file": "tests/integration/admob.test.ts",
+          "tests": 5,
+          "passed": 5,
+          "failed": 0
+        },
+        {
+          "file": "tests/integration/cli.test.ts",
+          "tests": 53,
+          "passed": 53,
+          "failed": 0
+        },
+        {
+          "file": "tests/integration/firebase.test.ts",
+          "tests": 5,
+          "passed": 5,
+          "failed": 0
+        },
+        {
+          "file": "tests/integration/sdk.test.ts",
+          "tests": 55,
+          "passed": 55,
+          "failed": 0
+        }
+      ]
+    },
     "unit": {
       "files": 11,
-      "tests": 198,
-      "passed": 198,
+      "tests": 205,
+      "passed": 205,
       "failed": 0,
       "skipped": 0,
       "fileResults": [
@@ -127,8 +160,8 @@
         },
         {
           "file": "tests/unit/revenue-engine.test.ts",
-          "tests": 15,
-          "passed": 15,
+          "tests": 22,
+          "passed": 22,
           "failed": 0
         },
         {
@@ -144,47 +177,14 @@
           "failed": 0
         }
       ]
-    },
-    "integration": {
-      "files": 4,
-      "tests": 107,
-      "passed": 107,
-      "failed": 0,
-      "skipped": 0,
-      "fileResults": [
-        {
-          "file": "tests/integration/admob.test.ts",
-          "tests": 5,
-          "passed": 5,
-          "failed": 0
-        },
-        {
-          "file": "tests/integration/cli.test.ts",
-          "tests": 42,
-          "passed": 42,
-          "failed": 0
-        },
-        {
-          "file": "tests/integration/firebase.test.ts",
-          "tests": 5,
-          "passed": 5,
-          "failed": 0
-        },
-        {
-          "file": "tests/integration/sdk.test.ts",
-          "tests": 55,
-          "passed": 55,
-          "failed": 0
-        }
-      ]
     }
   },
   "coverage": {
     "total": {
       "statements": 98.29,
-      "branches": 93.75,
-      "functions": 96.77,
-      "lines": 99.29
+      "branches": 93.81,
+      "functions": 96.78,
+      "lines": 99.32
     },
     "byPackage": {
       "adapter-admob": {
@@ -212,10 +212,10 @@
         "lines": 100
       },
       "cli": {
-        "statements": 97.77,
-        "branches": 89.61,
-        "functions": 96.52,
-        "lines": 98.76
+        "statements": 97.68,
+        "branches": 89.93,
+        "functions": 96.15,
+        "lines": 98.87
       },
       "config-schema": {
         "statements": 98.68,
@@ -255,7 +255,7 @@
       },
       "revenue-engine": {
         "statements": 100,
-        "branches": 100,
+        "branches": 99.43,
         "functions": 100,
         "lines": 100
       },
@@ -309,6 +309,13 @@
         "lines": 95
       },
       {
+        "glob": "packages/revenue-engine/src/**",
+        "statements": 95,
+        "branches": 90,
+        "functions": 95,
+        "lines": 95
+      },
+      {
         "glob": "packages/adapter-admob/src/**",
         "statements": 95,
         "branches": 90,
@@ -343,8 +350,8 @@
     "passed": 10,
     "failed": 0,
     "flaky": 0,
-    "startedAt": "2026-12-14T11:00:20.049Z",
-    "durationMs": 9919,
+    "startedAt": "2026-12-14T11:07:57.811Z",
+    "durationMs": 9576,
     "results": [
       {
         "title": "consent gate: no rewarded entry point until consent is given",

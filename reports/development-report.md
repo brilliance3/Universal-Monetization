@@ -1,6 +1,6 @@
-# 개발 보고서 — Phase 1 (Core SDK) · Phase 2 (공급자·동의·플랫폼) · Phase 3 (Firebase)
+# 개발 보고서 — Phase 1 (Core SDK) · Phase 2 (공급자·동의·플랫폼) · Phase 3 (Firebase) · Phase 4 (수익·운영비 보고)
 
-> Phase 2 결과는 §9, Phase 3 결과는 §10에 있습니다. §1–8은 Phase 1 종료 시점 기록입니다.
+> Phase 2 결과는 §9, Phase 3 결과는 §10, Phase 4 결과는 §11에 있습니다. §1–8은 Phase 1 종료 시점 기록입니다.
 
 - 작성일: 2026-12-14
 - 범위: spec §23.4 Phase 1 산출물 13종
@@ -236,3 +236,33 @@ node packages/cli/dist/bin.js audit --root examples/react-game --out "$PWD/repor
 
 - Firebase 프로젝트 생성·선택, Blaze 요금제, Functions·Firestore 규칙 배포, Remote Config 템플릿 게시
 - AdMob 콘솔의 SSV 콜백 URL 설정
+
+## 11. Phase 4 결과
+
+- 작성일: 2026-12-14
+- 기반 커밋: `cbba1fc` (Phase 3)
+
+### 11.1 검증 결과
+
+| 항목 | 결과 |
+| --- | --- |
+| `pnpm verify` | ✅ (14 packages, acyclic) |
+| 단위·통합·계약 테스트 | ✅ 381 / 381 (unit 205, integration 118, contract 58) |
+| 커버리지 | ✅ statements 98.29 · branches 93.81 · functions 96.78 · lines 99.32. revenue-engine 임계값(95/90/95/95) 신설, 충족 |
+| E2E | ✅ 10 / 10 |
+
+### 11.2 구현 내역
+
+| 작업 | 상태 | 내용 |
+| --- | --- | --- |
+| 4.1 수익 데이터 수집 | 🟡 | 파서·요약·SQL 생성만. API 호출과 쿼리 실행은 하지 않는다(로컬 우선, 인증정보 미보유) |
+| 4.2 cost-optimizer 결합 | ✅ | 절감 적용 시 충당률 |
+| 4.3 `bum report` | ✅ | 통화 환산 없음(불일치 시 종료 코드 3), 짧은 기간은 외삽으로 표시, 추정치(estimated) 표시 |
+| 4.4 `bum optimize` | ✅ | 감소 방향 값만 제안하고, 확대는 승인 항목으로만 남긴다. 적용·게시하지 않는다 |
+
+계획과 다른 점: "AdMob Reporting/BigQuery 수집"을 API 호출이 아니라 내보내기 파일 읽기로 구현했다. 인증정보를 CLI가 다루지 않게 하고, BADS CLI 공통 규약(네트워크·유료 API 호출 없음)을 지키기 위해서다.
+
+### 11.3 검증되지 않은 것
+
+- AdMob API `networkReport:generate` 응답 형식과 Firebase Analytics `ad_impression` 이벤트 파라미터(`value`, `currency`, `ad_format`, `ad_unit_name`)는 문서 기억에 기반한다. 실제 계정 응답과 BigQuery 내보내기로 대조하지 않았다.
+- 생성한 BigQuery SQL은 실행하지 않았다(문법 검증 없음).

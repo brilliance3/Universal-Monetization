@@ -59,6 +59,8 @@ bum integrate --apply          # 적용 (깨끗한 git 트리에서만)
 bum migrate                    # 직접 광고 SDK 호출 → SDK 교체 계획
 bum test --list                # 실기기 검증 체크리스트 (증거 없으면 종료 코드 3)
 bum remote-config              # Firebase Remote Config 템플릿 생성 (게시하지 않음)
+bum report --revenue-file admob.json         # 수익 내보내기 + 운영비 → 충당률 보고서 (API 호출 없음)
+bum optimize --metrics metrics.json          # 감소 방향 Remote Config 제안 (적용하지 않음)
 bum disable --apply            # 광고 비활성화
 ```
 

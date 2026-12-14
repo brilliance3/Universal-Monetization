@@ -1,6 +1,16 @@
 import { isAbsolute, join, resolve } from 'node:path';
 import { PRESET_IDS, getPreset, resolveConfig, validateConfig, type PresetId } from '@brilliance/monetization-config-schema';
-import { computeCostRecovery, parseCostOptimizerReport, recommendPolicy, type RecommendationInput } from '@brilliance/monetization-revenue-engine';
+import {
+  bigQueryAdRevenueSql,
+  computeCostRecovery,
+  parseCostOptimizerReport,
+  parseRevenueFile,
+  recommendPolicy,
+  summarizeRevenue,
+  type ExternalCost,
+  type RecommendationInput,
+  type RevenueSummary,
+} from '@brilliance/monetization-revenue-engine';
 import { UsageError, parse, type Flags } from './args.js';
 import { EXIT, TOOL_VERSION, defaultIo, exists, readJsonFile, writeText, type Io } from './io.js';
 import { makeReport, reportMarkdown, saveReport, statusFromFindings, type Finding, type Report } from './report.js';
@@ -11,6 +21,7 @@ import { planMigration } from './commands/migrate.js';
 import { DEVICE_CHECKLIST, EVIDENCE_FILE, evaluateChecklist, readEvidence, writeEvidence, type DevicePlatform } from './commands/device-test.js';
 import { unifiedDiff } from './diff.js';
 import { remoteConfigTemplate } from './commands/remote-config.js';
+import { proposeOptimization } from './commands/optimize.js';
 
 export { audit, detect, makeReport, type Report, type Finding, type Io };
 export { EXIT } from './io.js';
@@ -30,10 +41,12 @@ Implemented:
   migrate                Plan to route direct ad-SDK calls (UM001) through the SDK
   test                   Device verification checklist; record human-verified results
   remote-config          Firebase Remote Config template from monetization.config.json
+  report                 Revenue (AdMob/BigQuery export files) vs operating cost → reports/revenue-report.{json,md}
+  optimize               Rule-based policy proposal from a revenue report (reductions only; never applied)
   disable                Turn ads off in monetization.config.json (dry run unless --apply)
 
 Planned (not implemented yet — exit code 2):
-  report, optimize, update
+  update
 
 Common options:
   --root <dir>           Project root (default: cwd)
@@ -46,8 +59,6 @@ Exit codes: 0 ok · 1 policy violation · 2 usage/internal error · 3 missing ev
 `;
 
 const PLANNED: Record<string, string> = {
-  report: 'Phase 4 (revenue & cost reporting)',
-  optimize: 'Phase 4/6 (policy optimisation)',
   update: 'Phase 5 (SDK and schema updates)',
 };
 
@@ -62,7 +73,7 @@ export async function run(argv: string[], io: Io = defaultIo): Promise<number> {
     io.err(`bum ${cmd}: not implemented yet — planned for ${PLANNED[cmd]}. See docs/implementation-plan.md.`);
     return EXIT.ERROR;
   }
-  const commands: Record<string, Command> = { detect: cmdDetect, init: cmdInit, validate: cmdValidate, audit: cmdAudit, doctor: cmdDoctor, simulate: cmdSimulate, integrate: cmdIntegrate, migrate: cmdMigrate, test: cmdTest, 'remote-config': cmdRemoteConfig, disable: cmdDisable };
+  const commands: Record<string, Command> = { detect: cmdDetect, init: cmdInit, validate: cmdValidate, audit: cmdAudit, doctor: cmdDoctor, simulate: cmdSimulate, integrate: cmdIntegrate, migrate: cmdMigrate, test: cmdTest, 'remote-config': cmdRemoteConfig, report: cmdReport, optimize: cmdOptimize, disable: cmdDisable };
   const command = commands[cmd];
   if (!command) { io.err(`bum: unknown command "${cmd}"\n\n${HELP}`); return EXIT.ERROR; }
   try {
@@ -228,6 +239,21 @@ function num(flags: Flags, key: string): number | undefined {
   return n;
 }
 
+interface LoadedCost { cost: number | undefined; basis: string; currency: string | null; external: ExternalCost | null }
+
+/** `--cost N`, else a cost-optimizer report (`--cost-report`, default `.cost/reports/latest.json`) if one exists. */
+function loadCost(root: string, flags: Flags, limitations: string[]): LoadedCost | { error: string } {
+  const cost = num(flags, 'cost');
+  if (cost !== undefined) return { cost, basis: 'assumed', currency: null, external: null };
+  const reportPath = (flags['cost-report'] as string | undefined) ?? '.cost/reports/latest.json';
+  const file = readJsonFile(isAbsolute(reportPath) ? reportPath : join(root, reportPath));
+  if (!file.ok) return { cost: undefined, basis: 'unknown', currency: null, external: null };
+  const parsed = parseCostOptimizerReport(file.value);
+  if (!parsed.ok) return { error: `${reportPath}: ${parsed.reason}` };
+  limitations.push(`Cost from ${reportPath} (brilliance-cost-optimizer ${parsed.value.sourceVersion}, basis: ${parsed.value.basis}).`);
+  return { cost: parsed.value.monthlyCost, basis: parsed.value.basis, currency: parsed.value.currency, external: parsed.value };
+}
+
 async function cmdSimulate(argv: string[], io: Io): Promise<number> {
   const { flags } = parse(argv, {
     revenue: { type: 'string' }, 'gross-revenue': { type: 'string' }, fee: { type: 'string' }, cost: { type: 'string' },
@@ -239,21 +265,11 @@ async function cmdSimulate(argv: string[], io: Io): Promise<number> {
   }
   const root = rootOf(flags, io);
   const limitations: string[] = [];
-  let cost = num(flags, 'cost');
-  let costBasis = 'assumed';
-  let currency = (flags['currency'] as string | undefined) ?? 'KRW';
-  if (cost === undefined) {
-    const reportPath = (flags['cost-report'] as string | undefined) ?? '.cost/reports/latest.json';
-    const file = readJsonFile(isAbsolute(reportPath) ? reportPath : join(root, reportPath));
-    if (file.ok) {
-      const parsed = parseCostOptimizerReport(file.value);
-      if (!parsed.ok) { io.err(`${reportPath}: ${parsed.reason}`); return EXIT.MISSING_EVIDENCE; }
-      cost = parsed.value.monthlyCost;
-      costBasis = parsed.value.basis;
-      if (!flags['currency']) currency = parsed.value.currency;
-      limitations.push(`Cost from ${reportPath} (brilliance-cost-optimizer ${parsed.value.sourceVersion}, basis: ${parsed.value.basis}).`);
-    }
-  }
+  const loaded = loadCost(root, flags, limitations);
+  if ('error' in loaded) { io.err(loaded.error); return EXIT.MISSING_EVIDENCE; }
+  const cost = loaded.cost;
+  const costBasis = loaded.basis;
+  const currency = (flags['currency'] as string | undefined) ?? loaded.currency ?? 'KRW';
   const gross = num(flags, 'gross-revenue');
   const fee = num(flags, 'fee') ?? 0;
   let revenue = num(flags, 'revenue');
@@ -457,6 +473,179 @@ async function cmdRemoteConfig(argv: string[], io: Io): Promise<number> {
     io.out('Publish only after review, in the owner\'s Firebase project: add {"remoteconfig": {"template": "' + outFile + '"}} to firebase.json, then `firebase deploy --only remoteconfig`.');
     io.out('Note: deploying a template replaces the project\'s whole Remote Config — merge with existing parameters first.');
   }
+  return EXIT.OK;
+}
+
+async function cmdReport(argv: string[], io: Io): Promise<number> {
+  const { flags } = parse(argv, {
+    'revenue-file': { type: 'string' }, revenue: { type: 'string' }, 'iap-revenue': { type: 'string' },
+    cost: { type: 'string' }, 'cost-report': { type: 'string' }, target: { type: 'string' }, currency: { type: 'string' }, metrics: { type: 'string' },
+    'print-sql': { type: 'boolean' }, dataset: { type: 'string' }, from: { type: 'string' }, to: { type: 'string' },
+  }, io.cwd);
+  if (flags.help) {
+    io.out([
+      'bum report (--revenue-file admob-report.json|bigquery-rows.json | --revenue N) [--iap-revenue N] (--cost N | --cost-report .cost/reports/latest.json) [--target 130] [--metrics metrics.json]',
+      'bum report --print-sql --dataset project-id.analytics_123 --from YYYY-MM-DD --to YYYY-MM-DD   Prints BigQuery SQL; runs nothing.',
+      'Reads local files only: no reporting API is called.',
+    ].join('\n'));
+    return EXIT.OK;
+  }
+  if (flags['print-sql']) {
+    const { dataset, from, to } = flags as Record<string, string | undefined>;
+    if (!dataset || !from || !to) throw new UsageError('--print-sql needs --dataset, --from and --to');
+    let sql: string;
+    try { sql = bigQueryAdRevenueSql(dataset, from, to); } catch (e) { throw new UsageError((e as Error).message); }
+    io.out(flags.format === 'json' ? JSON.stringify({ sql }) : sql);
+    return EXIT.OK;
+  }
+  const root = rootOf(flags, io);
+  const limitations: string[] = ['Reads local export files only; no AdMob, Firebase or BigQuery API was called.'];
+
+  let summary: RevenueSummary | null = null;
+  let revenueSource = 'manual';
+  let revenueBasis = 'assumed';
+  let adRevenue = num(flags, 'revenue');
+  if (flags['revenue-file']) {
+    const file = readJsonFile(join(root, flags['revenue-file'] as string));
+    if (!file.ok) { io.err(`--revenue-file: ${file.reason}`); return EXIT.MISSING_EVIDENCE; }
+    const parsed = parseRevenueFile(file.value);
+    if (!parsed.ok) { io.err(`--revenue-file: ${parsed.reason}`); return EXIT.MISSING_EVIDENCE; }
+    const s = summarizeRevenue(parsed.value.rows);
+    if (!s.ok) { io.err(`--revenue-file: ${s.reason}`); return EXIT.MISSING_EVIDENCE; }
+    summary = s.value;
+    revenueSource = parsed.value.source;
+    revenueBasis = parsed.value.basis;
+    adRevenue = summary.monthlyEstimate;
+    if (summary.spanDays < 28) limitations.push(`Revenue covers ${summary.spanDays} day(s); the monthly figure is extrapolated to 30 days.`);
+    if (summary.daysWithData < summary.spanDays) limitations.push(`${summary.spanDays - summary.daysWithData} day(s) in the range have no rows.`);
+    if (revenueBasis === 'estimated') limitations.push('Ad earnings are estimates until the monthly payment is finalised (spec §10.2).');
+  } else if (adRevenue !== undefined) {
+    limitations.push('Ad revenue is a user-supplied monthly figure.');
+  }
+  if (adRevenue === undefined) {
+    io.err('bum report: need --revenue-file (AdMob network report or BigQuery rows) or --revenue N.');
+    return EXIT.MISSING_EVIDENCE;
+  }
+  const iap = num(flags, 'iap-revenue') ?? 0;
+  if (iap > 0) limitations.push('In-app purchase revenue is a user-supplied monthly net figure (after store fees).');
+
+  const loaded = loadCost(root, flags, limitations);
+  if ('error' in loaded) { io.err(loaded.error); return EXIT.MISSING_EVIDENCE; }
+  if (loaded.cost === undefined) {
+    io.err('bum report: need --cost N or a cost-optimizer report at .cost/reports/latest.json.');
+    return EXIT.MISSING_EVIDENCE;
+  }
+  const currency = summary?.currency ?? (flags['currency'] as string | undefined) ?? loaded.currency ?? 'KRW';
+  const costCurrency = loaded.currency ?? (flags['currency'] as string | undefined) ?? currency;
+  if (costCurrency !== currency) {
+    io.err(`bum report: revenue is in ${currency} but cost is in ${costCurrency}; no currency conversion is done. Pass --cost in ${currency}.`);
+    return EXIT.MISSING_EVIDENCE;
+  }
+  const net = Math.round((adRevenue + iap) * 100) / 100;
+  const target = num(flags, 'target') ?? 130;
+  const result = computeCostRecovery({ monthlyNetRevenue: net, monthlyCost: loaded.cost, targetRatio: target });
+  const optimizedCost = loaded.external?.monthlyOptimized ?? null;
+  const withSavings = optimizedCost !== null && optimizedCost < loaded.cost ? computeCostRecovery({ monthlyNetRevenue: net, monthlyCost: optimizedCost, targetRatio: target }) : null;
+
+  let recommendations = null;
+  if (flags['metrics']) {
+    const m = readJsonFile(join(root, flags['metrics'] as string));
+    if (!m.ok) { io.err(`--metrics: ${m.reason}`); return EXIT.MISSING_EVIDENCE; }
+    recommendations = recommendPolicy({ ...(m.value as Omit<RecommendationInput, 'monthlyNetRevenue' | 'monthlyCost'>), monthlyNetRevenue: net, monthlyCost: loaded.cost, targetRatio: target });
+  } else {
+    limitations.push('No --metrics given: no policy recommendation (needs 7/30-day retention, complaint and error metrics; spec §10.4).');
+  }
+
+  const report = makeReport(io, root, 'monetization-revenue-report', {
+    status: result.status === 'below_break_even' ? 'warning' : 'pass',
+    summary: {
+      currency, monthlyNetRevenue: net, monthlyAdRevenue: adRevenue, monthlyIapRevenue: iap, revenueSource, revenueBasis,
+      monthlyCost: loaded.cost, costBasis: loaded.basis, ratio: result.ratio, targetRatio: target, status: result.status,
+      ratioWithCostSavings: withSavings?.ratio ?? null,
+    },
+    data: { revenue: summary, result, costOptimizer: loaded.external, withCostSavings: withSavings, recommendations },
+    limitations,
+  });
+  const fmt = (n: number) => n.toLocaleString('en-US');
+  const lines = [
+    `Cost recovery: ${result.ratio === null ? 'n/a (no cost)' : `${result.ratio}%`} (target ${target}%) — ${result.status}`,
+    `  Net revenue / month   ${fmt(net)} ${currency} (ads ${fmt(adRevenue)}${iap ? `, IAP ${fmt(iap)}` : ''}; ${revenueSource}, ${revenueBasis})`,
+    `  Operating cost        ${fmt(loaded.cost)} ${currency} (${loaded.basis})`,
+    ...(summary ? [`  Period                ${summary.from} → ${summary.to} (${summary.spanDays} days), ${fmt(summary.impressions)} impressions, eCPM ${summary.ecpm ?? 'n/a'}`,
+      ...summary.byFormat.map((f) => `    ${f.format.padEnd(22)} ${fmt(f.earnings)} ${currency} · ${fmt(f.impressions)} imp`)] : []),
+    ...(withSavings ? [`  With cost-optimizer savings (${fmt(optimizedCost!)} ${currency}): ${withSavings.ratio}% — ${withSavings.status}`] : []),
+    ...(recommendations ? ['Recommendations:', ...recommendations.map((r) => `  - ${r.action}${r.target ? ` [${r.target}]` : ''}: ${r.reason}${r.requiresApproval ? ' (requires approval)' : ''}`)] : []),
+  ];
+  const md = reportMarkdown(report, 'Revenue & operating cost report', summary
+    ? `## Revenue by format\n\n| Format | Earnings | Impressions | eCPM |\n| --- | --- | --- | --- |\n${summary.byFormat.map((f) => `| ${f.format} | ${f.earnings} | ${f.impressions} | ${f.ecpm ?? '—'} |`).join('\n')}\n`
+    : '');
+  const saved = flags.save ? saveReport(root, flags.out, 'revenue-report', report, md) : [];
+  emit(io, flags, report, lines.join('\n'), md);
+  savedNote(io, flags, saved, root);
+  return EXIT.OK;
+}
+
+async function cmdOptimize(argv: string[], io: Io): Promise<number> {
+  const { flags } = parse(argv, { report: { type: 'string' }, metrics: { type: 'string' }, config: { type: 'string' }, 'template-out': { type: 'string' } }, io.cwd);
+  if (flags.help) {
+    io.out('bum optimize --metrics metrics.json [--report reports/revenue-report.json] [--config monetization.config.json] [--template-out remoteconfig.proposal.json]\nProposes reductions only. Nothing is applied or published; any increase needs administrator approval.');
+    return EXIT.OK;
+  }
+  const root = rootOf(flags, io);
+  const reportPath = (flags['report'] as string | undefined) ?? join(flags.out, 'revenue-report.json');
+  const rep = readJsonFile(isAbsolute(reportPath) ? reportPath : join(root, reportPath));
+  if (!rep.ok) { io.err(`${reportPath}: ${rep.reason} — run bum report first`); return EXIT.MISSING_EVIDENCE; }
+  const r = rep.value as Partial<Report>;
+  const sum = r.summary ?? {};
+  if (r.reportType !== 'monetization-revenue-report' || typeof sum['monthlyNetRevenue'] !== 'number' || typeof sum['monthlyCost'] !== 'number') {
+    io.err(`${reportPath}: not a bum revenue report`);
+    return EXIT.MISSING_EVIDENCE;
+  }
+  if (!flags['metrics']) { io.err('bum optimize: --metrics is required (7/30-day retention, complaints, errors; spec §10.4). Without it the policy stays as it is.'); return EXIT.MISSING_EVIDENCE; }
+  const m = readJsonFile(join(root, flags['metrics'] as string));
+  if (!m.ok) { io.err(`--metrics: ${m.reason}`); return EXIT.MISSING_EVIDENCE; }
+  const { path, result: cfg } = loadConfig(root, flags);
+  if (!cfg.ok) { io.err(`${path}: ${cfg.reason}`); return cfg.reason === 'not found' ? EXIT.MISSING_EVIDENCE : EXIT.VIOLATION; }
+  if (!validateConfig(stripSchema(cfg.value)).ok) { io.err(`${path} is invalid — run bum validate`); return EXIT.VIOLATION; }
+  const config = resolveConfig({ config: stripSchema(cfg.value) as never }).config;
+
+  const target = typeof sum['targetRatio'] === 'number' ? sum['targetRatio'] : 130;
+  const recs = recommendPolicy({ ...(m.value as Omit<RecommendationInput, 'monthlyNetRevenue' | 'monthlyCost'>), monthlyNetRevenue: sum['monthlyNetRevenue'], monthlyCost: sum['monthlyCost'], targetRatio: target });
+  const proposal = proposeOptimization(config, recs);
+
+  const templateOut = flags['template-out'] as string | undefined;
+  const written: string[] = [];
+  if (templateOut && proposal.changes.length > 0) {
+    const tpl = remoteConfigTemplate(config);
+    const params = tpl.parameterGroups['universal_monetization']!.parameters;
+    for (const c of proposal.changes) params[c.key]!.defaultValue.value = c.to;
+    const p = isAbsolute(templateOut) ? templateOut : join(root, templateOut);
+    writeText(p, JSON.stringify(tpl, null, 2) + '\n');
+    written.push(p);
+  }
+  const report = makeReport(io, root, 'monetization-optimization', {
+    status: proposal.approvals.length > 0 || proposal.manual.length > 0 ? 'warning' : 'pass',
+    summary: { recommendations: recs.length, remoteChanges: proposal.changes.length, manualActions: proposal.manual.length, approvalsRequired: proposal.approvals.length, applied: false },
+    data: { source: reportPath, recommendations: recs, changes: proposal.changes, manual: proposal.manual, approvals: proposal.approvals },
+    decision: { releaseBlocked: false, requiresReview: proposal.changes.length + proposal.manual.length + proposal.approvals.length > 0 },
+    limitations: [
+      'Nothing was applied or published. Remote Config changes take effect only when a person publishes them.',
+      'Only reductions are proposed as values; increases in ad load always need administrator approval (spec §10.4).',
+      'Rules are deterministic thresholds, not a learned model.',
+    ],
+  });
+  const lines = [
+    `Recommendations: ${recs.map((x) => x.action).join(', ')}`,
+    ...(proposal.changes.length ? ['Remote Config changes (reduce only — review, then publish yourself):', ...proposal.changes.map((c) => `  ${c.key}: ${c.from} → ${c.to}  (${c.action})`)] : ['No Remote Config change proposed.']),
+    ...proposal.manual.map((a) => `Manual: ${a.action}${a.target ? ` [${a.target}]` : ''} — ${a.suggestion}`),
+    ...proposal.approvals.map((a) => `Needs approval: ${a.reason}. ${a.suggestion}`),
+  ];
+  const md = reportMarkdown(report, 'Policy optimisation proposal (not applied)', proposal.changes.length
+    ? `## Remote Config changes\n\n| Key | Current | Proposed | Why |\n| --- | --- | --- | --- |\n${proposal.changes.map((c) => `| ${c.key} | ${c.from} | ${c.to} | ${c.reason} |`).join('\n')}\n`
+    : '');
+  if (flags.save) written.push(...saveReport(root, flags.out, 'optimization-proposal', report, md));
+  emit(io, flags, report, lines.join('\n'), md);
+  savedNote(io, flags, written, root);
   return EXIT.OK;
 }
 

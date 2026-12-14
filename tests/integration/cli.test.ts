@@ -42,13 +42,13 @@ describe('bum — general', () => {
     expect((await bum(tmpdir(), 'detect', '--format', 'xml')).code).toBe(EXIT.ERROR);
   });
 
-  it.each(['report', 'optimize', 'update'])('planned command %s reports "not implemented" (exit 2)', async (cmd) => {
+  it.each(['update'])('planned command %s reports "not implemented" (exit 2)', async (cmd) => {
     const r = await bum(tmpdir(), cmd);
     expect(r.code).toBe(EXIT.ERROR);
     expect(r.stderr).toMatch(/not implemented yet/);
   });
 
-  it.each(['detect', 'init', 'validate', 'audit', 'doctor', 'simulate', 'integrate', 'migrate', 'test', 'remote-config', 'disable'])('%s --help', async (cmd) => {
+  it.each(['detect', 'init', 'validate', 'audit', 'doctor', 'simulate', 'integrate', 'migrate', 'test', 'remote-config', 'report', 'optimize', 'disable'])('%s --help', async (cmd) => {
     const r = await bum(tmpdir(), cmd, '--help');
     expect(r.code).toBe(EXIT.OK);
     expect(r.stdout).toMatch(new RegExp(`bum ${cmd}`));
@@ -411,5 +411,139 @@ describe('bum remote-config', () => {
     expect((await bum(project({}), 'remote-config')).code).toBe(EXIT.MISSING_EVIDENCE);
     expect((await bum(project({ 'monetization.config.json': '{' }), 'remote-config')).code).toBe(EXIT.VIOLATION);
     expect((await bum(project({ 'monetization.config.json': JSON.stringify({ enabled: 'yes' }) }), 'remote-config')).code).toBe(EXIT.VIOLATION);
+  });
+});
+
+describe('bum report (Phase 4)', async () => {
+  const { admobNetworkReport, bigQueryRows, costOptimizerReport } = await import('../fixtures/revenue.js');
+
+  it('combines an AdMob export with a cost-optimizer report, including its savings', async () => {
+    const dir = project({ 'admob.json': JSON.stringify(admobNetworkReport(30)), '.cost/reports/latest.json': costOptimizerReport(100, 80) });
+    const r = await bum(dir, 'report', '--revenue-file', 'admob.json');
+    expect(r.code).toBe(EXIT.OK);
+    expect(r.stdout).toMatch(/Cost recovery: 120% \(target 130%\) — on_target_band/);
+    expect(r.stdout).toMatch(/With cost-optimizer savings \(80 USD\): 150% — above_target/);
+    const rep = JSON.parse(readFileSync(join(dir, 'reports/revenue-report.json'), 'utf8'));
+    expect(reportSchema(rep)).toBe(true);
+    expect(rep.reportType).toBe('monetization-revenue-report');
+    expect(rep.summary).toMatchObject({ currency: 'USD', monthlyNetRevenue: 120, monthlyAdRevenue: 120, revenueSource: 'admob-network-report', revenueBasis: 'estimated', monthlyCost: 100, costBasis: 'measured', ratio: 120, ratioWithCostSavings: 150 });
+    expect(rep.data.revenue.byFormat.map((f: { format: string }) => f.format)).toEqual(['rewarded', 'interstitial']);
+    expect(rep.limitations.join(' ')).toMatch(/no AdMob, Firebase or BigQuery API was called/);
+    expect(rep.limitations.join(' ')).toMatch(/estimates/);
+    expect(readFileSync(join(dir, 'reports/revenue-report.md'), 'utf8')).toMatch(/\| rewarded \| 90 \|/);
+  });
+
+  it('reads BigQuery rows, adds IAP, extrapolates short ranges and recommends from metrics', async () => {
+    const dir = project({ 'bq.json': JSON.stringify(bigQueryRows), 'metrics.json': JSON.stringify({ last7d: { days: 7, impressions: 2000 }, last30d: { days: 30, impressions: 9000 } }) });
+    const r = await bum(dir, 'report', '--revenue-file', 'bq.json', '--iap-revenue', '40', '--cost', '50', '--currency', 'USD', '--metrics', 'metrics.json', '--format', 'json', '--no-save');
+    const rep = r.json();
+    expect(reportSchema(rep)).toBe(true);
+    expect(rep.summary).toMatchObject({ monthlyAdRevenue: 60, monthlyIapRevenue: 40, monthlyNetRevenue: 100, ratio: 200, ratioWithCostSavings: null });
+    expect(rep.data.recommendations[0].action).toBe('reduce_forced_ad_frequency');
+    expect(rep.limitations.join(' ')).toMatch(/extrapolated/);
+    expect(existsSync(join(dir, 'reports'))).toBe(false);
+  });
+
+  it('accepts a manual figure; marks below break-even as a warning', async () => {
+    const r = await bum(project({}), 'report', '--revenue', '40', '--cost', '100', '--format', 'json', '--no-save');
+    expect(r.json()).toMatchObject({ status: 'warning', summary: { revenueSource: 'manual', revenueBasis: 'assumed', ratio: 40, currency: 'KRW' } });
+    expect((await bum(project({}), 'report', '--revenue', '40', '--cost', '100', '--format', 'md', '--no-save')).stdout).toMatch(/# Revenue & operating cost report/);
+  });
+
+  it('exits 3 without revenue, cost or matching currency; exits 2 on bad input', async () => {
+    const admob = JSON.stringify(admobNetworkReport(3));
+    expect((await bum(project({}), 'report', '--cost', '1')).code).toBe(EXIT.MISSING_EVIDENCE);
+    expect((await bum(project({}), 'report', '--revenue', '1')).code).toBe(EXIT.MISSING_EVIDENCE);
+    expect((await bum(project({}), 'report', '--revenue-file', 'none.json', '--cost', '1')).code).toBe(EXIT.MISSING_EVIDENCE);
+    expect((await bum(project({ 'x.json': '{"a":1}' }), 'report', '--revenue-file', 'x.json', '--cost', '1')).code).toBe(EXIT.MISSING_EVIDENCE);
+    expect((await bum(project({ 'x.json': '[]' }), 'report', '--revenue-file', 'x.json', '--cost', '1')).code).toBe(EXIT.MISSING_EVIDENCE);
+    const krw = await bum(project({ 'a.json': admob, '.cost/reports/latest.json': costOptimizerReport(100, null, 'KRW') }), 'report', '--revenue-file', 'a.json');
+    expect(krw.code).toBe(EXIT.MISSING_EVIDENCE);
+    expect(krw.stderr).toMatch(/no currency conversion/);
+    expect((await bum(project({ '.cost/reports/latest.json': '{"tool":{}}' }), 'report', '--revenue', '1')).code).toBe(EXIT.MISSING_EVIDENCE);
+    expect((await bum(project({}), 'report', '--revenue', '1', '--cost', '1', '--metrics', 'no.json')).code).toBe(EXIT.MISSING_EVIDENCE);
+    expect((await bum(project({}), 'report', '--revenue', 'x', '--cost', '1')).code).toBe(EXIT.ERROR);
+  });
+
+  it('prints BigQuery SQL without running anything', async () => {
+    const r = await bum(project({}), 'report', '--print-sql', '--dataset', 'my-project.analytics_1', '--from', '2026-11-01', '--to', '2026-11-30');
+    expect(r.code).toBe(EXIT.OK);
+    expect(r.stdout).toMatch(/event_name = 'ad_impression'/);
+    expect((await bum(project({}), 'report', '--print-sql', '--dataset', 'my-project.analytics_1', '--from', '2026-11-01', '--to', '2026-11-30', '--format', 'json')).json().sql).toMatch(/SELECT/);
+    expect((await bum(project({}), 'report', '--print-sql', '--dataset', 'bad;', '--from', '2026-11-01', '--to', '2026-11-30')).code).toBe(EXIT.ERROR);
+    expect((await bum(project({}), 'report', '--print-sql')).code).toBe(EXIT.ERROR);
+  });
+});
+
+describe('bum optimize (Phase 4)', () => {
+  const metrics = (o: Record<string, unknown> = {}) => JSON.stringify({ last7d: { days: 7, impressions: 2000, ...o }, last30d: { days: 30, impressions: 9000 } });
+  const gameConfig = JSON.stringify({ ...getPreset('casual-game'), formats: { ...getPreset('casual-game').formats, interstitial: true } });
+
+  async function withReport(revenue: string, cost: string, files: Record<string, string>) {
+    const dir = project({ 'monetization.config.json': gameConfig, ...files });
+    expect((await bum(dir, 'report', '--revenue', revenue, '--cost', cost)).code).toBe(EXIT.OK);
+    return dir;
+  }
+
+  it('proposes only reductions above target and writes a reviewable template', async () => {
+    const dir = await withReport('300', '100', { 'metrics.json': metrics() });
+    const r = await bum(dir, 'optimize', '--metrics', 'metrics.json', '--template-out', 'remoteconfig.proposal.json');
+    expect(r.code).toBe(EXIT.OK);
+    const rep = JSON.parse(readFileSync(join(dir, 'reports/optimization-proposal.json'), 'utf8'));
+    expect(reportSchema(rep)).toBe(true);
+    expect(rep.reportType).toBe('monetization-optimization');
+    expect(rep.summary).toMatchObject({ applied: false, approvalsRequired: 0 });
+    const cfg = getPreset('casual-game').frequency;
+    const byKey = Object.fromEntries(rep.data.changes.map((c: { key: string; from: string; to: string }) => [c.key, c]));
+    expect(Number(byKey.interstitial_max_per_day.to)).toBeLessThan(cfg.maxInterstitialPerDay);
+    expect(Number(byKey.interstitial_cooldown_seconds.to)).toBeGreaterThan(cfg.interstitialCooldownSeconds);
+    const tpl = JSON.parse(readFileSync(join(dir, 'remoteconfig.proposal.json'), 'utf8'));
+    expect(tpl.parameterGroups.universal_monetization.parameters.interstitial_max_per_day.defaultValue.value).toBe(byKey.interstitial_max_per_day.to);
+    // The config file itself is never touched.
+    expect(readFileSync(join(dir, 'monetization.config.json'), 'utf8')).toBe(gameConfig);
+  });
+
+  it('never proposes more ads below break-even: approval item only', async () => {
+    const dir = await withReport('50', '100', { 'metrics.json': metrics() });
+    const r = await bum(dir, 'optimize', '--metrics', 'metrics.json', '--format', 'json', '--no-save');
+    expect(r.json()).toMatchObject({ status: 'warning', summary: { remoteChanges: 0, approvalsRequired: 1 }, data: { approvals: [{ action: 'review_cost_and_monetization' }] } });
+    expect((await bum(dir, 'optimize', '--metrics', 'metrics.json', '--no-save')).stdout).toMatch(/Needs approval/);
+  });
+
+  it('lists provider and placement problems as manual actions', async () => {
+    const dir = await withReport('120', '100', { 'metrics.json': metrics({ sdkErrorRate: 20, complaintsByPlacement: { level_end: 3 } }) });
+    const r = await bum(dir, 'optimize', '--metrics', 'metrics.json', '--no-save');
+    expect(r.stdout).toMatch(/Manual: suspend_provider/);
+    expect(r.stdout).toMatch(/Manual: disable_placement \[level_end\]/);
+    expect(r.stdout).toMatch(/No Remote Config change proposed/);
+    expect((await bum(dir, 'optimize', '--metrics', 'metrics.json', '--format', 'md', '--no-save')).stdout).toMatch(/not applied/);
+  });
+
+  it('turns interstitials off when there is no cost to recover', async () => {
+    const dir = await withReport('10', '0', { 'metrics.json': metrics() });
+    const r = await bum(dir, 'optimize', '--metrics', 'metrics.json', '--format', 'json', '--no-save');
+    expect(r.json().data.changes).toEqual([expect.objectContaining({ key: 'interstitial_enabled', from: 'true', to: 'false', action: 'disable_forced_ads' })]);
+  });
+
+  it('keeps the policy with insufficient data or interstitials already off', async () => {
+    const dir = await withReport('300', '100', { 'metrics.json': JSON.stringify({ last7d: { days: 3, impressions: 10 }, last30d: { days: 3, impressions: 10 } }) });
+    expect((await bum(dir, 'optimize', '--metrics', 'metrics.json', '--format', 'json', '--no-save')).json().data.changes).toEqual([]);
+    const off = project({ 'monetization.config.json': validConfig, 'metrics.json': metrics() });
+    await bum(off, 'report', '--revenue', '300', '--cost', '100');
+    expect((await bum(off, 'optimize', '--metrics', 'metrics.json', '--format', 'json', '--no-save')).json().data.changes).toEqual([]);
+  });
+
+  it('needs a revenue report, metrics and a valid config', async () => {
+    expect((await bum(project({}), 'optimize', '--metrics', 'm.json')).code).toBe(EXIT.MISSING_EVIDENCE);
+    expect((await bum(project({ 'reports/revenue-report.json': '{"reportType":"monetization-audit"}' }), 'optimize', '--metrics', 'm.json')).code).toBe(EXIT.MISSING_EVIDENCE);
+    const dir = await withReport('300', '100', {});
+    expect((await bum(dir, 'optimize')).code).toBe(EXIT.MISSING_EVIDENCE);
+    expect((await bum(dir, 'optimize', '--metrics', 'missing.json')).code).toBe(EXIT.MISSING_EVIDENCE);
+    writeFileSync(join(dir, 'm.json'), metrics());
+    expect((await bum(dir, 'optimize', '--metrics', 'm.json', '--config', 'nope.json')).code).toBe(EXIT.MISSING_EVIDENCE);
+    writeFileSync(join(dir, 'bad.json'), JSON.stringify({ enabled: 'yes' }));
+    expect((await bum(dir, 'optimize', '--metrics', 'm.json', '--config', 'bad.json')).code).toBe(EXIT.VIOLATION);
+    writeFileSync(join(dir, 'broken.json'), '{');
+    expect((await bum(dir, 'optimize', '--metrics', 'm.json', '--config', 'broken.json')).code).toBe(EXIT.VIOLATION);
   });
 });

@@ -72,7 +72,7 @@ describe('recommendPolicy', () => {
 describe('parseCostOptimizerReport', () => {
   const report = { schemaVersion: '1.0.0', tool: { name: 'brilliance-cost-optimizer', version: '0.4.0' }, generatedAt: '2026-12-01T00:00:00Z', cost: { currency: 'KRW', basis: 'measured', monthlyCurrent: 42_000 } };
   it('reads monthly cost', () => {
-    expect(parseCostOptimizerReport(report)).toEqual({ ok: true, value: { monthlyCost: 42_000, currency: 'KRW', basis: 'measured', source: 'brilliance-cost-optimizer', sourceVersion: '0.4.0', generatedAt: '2026-12-01T00:00:00Z' } });
+    expect(parseCostOptimizerReport(report)).toEqual({ ok: true, value: { monthlyCost: 42_000, monthlyOptimized: null, monthlySavings: null, currency: 'KRW', basis: 'measured', source: 'brilliance-cost-optimizer', sourceVersion: '0.4.0', generatedAt: '2026-12-01T00:00:00Z' } });
   });
   it('rejects foreign or unsupported reports', () => {
     expect(parseCostOptimizerReport(null)).toMatchObject({ ok: false });
@@ -83,5 +83,98 @@ describe('parseCostOptimizerReport', () => {
   it('defaults currency, basis and metadata', () => {
     const r = parseCostOptimizerReport({ schemaVersion: '1.2.0', tool: { name: 'brilliance-cost-optimizer' }, cost: { monthlyCurrent: 1, basis: 'weird' } });
     expect(r).toMatchObject({ ok: true, value: { currency: 'USD', basis: 'unknown', sourceVersion: 'unknown', generatedAt: null } });
+  });
+});
+
+describe('revenue data (Phase 4)', async () => {
+  const { bigQueryAdRevenueSql, parseAdMobNetworkReport, parseBigQueryRevenueRows, parseRevenueFile, summarizeRevenue } = await import('@brilliance/monetization-revenue-engine');
+  const { admobNetworkReport, bigQueryRows } = await import('../fixtures/revenue.js');
+
+  it('parses an AdMob network report (micros → currency units, formats lower-cased)', () => {
+    const r = parseAdMobNetworkReport(admobNetworkReport(2));
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.value).toMatchObject({ source: 'admob-network-report', basis: 'estimated' });
+    expect(r.value.rows).toHaveLength(4);
+    expect(r.value.rows[0]).toEqual({ date: '2026-11-01', format: 'rewarded', adUnit: 'ca-app-pub-3940256099942544/5224354917', earnings: 3, currency: 'USD', impressions: 400 });
+    expect(r.value.rows[1]!.adUnit).toBeNull();
+  });
+
+  it('rejects malformed AdMob reports', () => {
+    expect(parseAdMobNetworkReport({}).ok).toBe(false);
+    expect(parseAdMobNetworkReport([]).ok).toBe(false);
+    expect(parseAdMobNetworkReport([{ row: {} }]).ok).toBe(false);
+    expect(parseAdMobNetworkReport([{ header: {} }]).ok).toBe(false);
+    const noDate = [{ header: { localizationSettings: { currencyCode: 'USD' } } }, { row: { dimensionValues: {}, metricValues: { ESTIMATED_EARNINGS: { microsValue: '1' } } } }];
+    expect(parseAdMobNetworkReport(noDate)).toMatchObject({ ok: false, reason: expect.stringMatching(/row 1/) });
+    const badDate = [{ header: { localizationSettings: { currencyCode: 'USD' } } }, { row: { dimensionValues: { DATE: { value: '20261340' } }, metricValues: { ESTIMATED_EARNINGS: { microsValue: '1' } } } }];
+    expect(parseAdMobNetworkReport(badDate).ok).toBe(false);
+    const noMetrics = [{ header: { localizationSettings: { currencyCode: 'USD' } } }, { row: { dimensionValues: { DATE: { value: '20261101' } } } }];
+    expect(parseAdMobNetworkReport(noMetrics).ok).toBe(false);
+    const noImpr = [{ header: { localizationSettings: { currencyCode: 'USD' } } }, { row: { dimensionValues: { DATE: { value: '20261101' } }, metricValues: { ESTIMATED_EARNINGS: { microsValue: 5 } } } }];
+    expect(parseAdMobNetworkReport(noImpr)).toMatchObject({ ok: true, value: { rows: [{ impressions: 0, earnings: 0.000005, format: null }] } });
+  });
+
+  it('parses BigQuery rows and normalised files', () => {
+    const r = parseBigQueryRevenueRows(bigQueryRows);
+    expect(r).toMatchObject({ ok: true, value: { source: 'bigquery-ad-impressions', rows: [{ format: 'rewarded', earnings: 2.5, impressions: 300 }, {}, { format: null, adUnit: null }] } });
+    expect(parseBigQueryRevenueRows({}).ok).toBe(false);
+    expect(parseBigQueryRevenueRows([{ date: '2026-11-01', revenue: 'x', currency: 'USD' }]).ok).toBe(false);
+    expect(parseBigQueryRevenueRows([null]).ok).toBe(false);
+    expect(parseBigQueryRevenueRows([{ date: '2026-11-01', revenue: Infinity, currency: 'USD' }]).ok).toBe(false);
+    expect(parseBigQueryRevenueRows([{ date: '2026-11-01', revenue: '', currency: 'USD' }]).ok).toBe(false);
+    expect(parseBigQueryRevenueRows([{ date: 20261101, revenue: 1, currency: 'USD' }]).ok).toBe(false);
+
+    expect(parseRevenueFile(admobNetworkReport(1))).toMatchObject({ ok: true, value: { source: 'admob-network-report' } });
+    expect(parseRevenueFile(bigQueryRows)).toMatchObject({ ok: true, value: { source: 'bigquery-ad-impressions' } });
+    expect(parseRevenueFile({ basis: 'confirmed', rows: [{ date: '2026-11-01', format: 'iap', earnings: 10, currency: 'KRW' }] }))
+      .toMatchObject({ ok: true, value: { source: 'normalized', basis: 'confirmed', rows: [{ earnings: 10, impressions: 0 }] } });
+    expect(parseRevenueFile({ rows: [{ date: '2026-11-01', earnings: 1, currency: 'KRW' }] })).toMatchObject({ ok: true, value: { basis: 'assumed' } });
+    expect(parseRevenueFile({ rows: [7] }).ok).toBe(false);
+    expect(parseRevenueFile('x').ok).toBe(false);
+  });
+
+  it('summarises by format and extrapolates to 30 days', () => {
+    const rows = parseAdMobNetworkReport(admobNetworkReport(10));
+    if (!rows.ok) throw new Error(rows.reason);
+    const s = summarizeRevenue(rows.value.rows);
+    expect(s).toMatchObject({ ok: true, value: { currency: 'USD', from: '2026-11-01', to: '2026-11-10', spanDays: 10, daysWithData: 10, earnings: 40, impressions: 5000, ecpm: 8, monthlyEstimate: 120 } });
+    if (!s.ok) return;
+    expect(s.value.byFormat).toEqual([
+      { format: 'rewarded', earnings: 30, impressions: 4000, ecpm: 7.5 },
+      { format: 'interstitial', earnings: 10, impressions: 1000, ecpm: 10 },
+    ]);
+    const gaps = summarizeRevenue([{ date: '2026-11-01', format: null, adUnit: null, earnings: 0, currency: 'USD', impressions: 0 }, { date: '2026-11-03', format: null, adUnit: null, earnings: 0, currency: 'USD', impressions: 0 }]);
+    expect(gaps).toMatchObject({ ok: true, value: { spanDays: 3, daysWithData: 2, ecpm: null, byFormat: [{ format: 'unknown', ecpm: null }] } });
+    // equal earnings sort by name
+    const tie = summarizeRevenue([{ date: '2026-11-01', format: 'b', adUnit: null, earnings: 1, currency: 'USD', impressions: 1 }, { date: '2026-11-01', format: 'a', adUnit: null, earnings: 1, currency: 'USD', impressions: 1 }]);
+    expect(tie.ok && tie.value.byFormat.map((f) => f.format)).toEqual(['a', 'b']);
+  });
+
+  it('refuses empty data and mixed currencies', () => {
+    expect(summarizeRevenue([])).toEqual({ ok: false, reason: 'no revenue rows' });
+    const mixed = summarizeRevenue([
+      { date: '2026-11-01', format: null, adUnit: null, earnings: 1, currency: 'USD', impressions: 1 },
+      { date: '2026-11-01', format: null, adUnit: null, earnings: 1, currency: 'KRW', impressions: 1 },
+    ]);
+    expect(mixed).toMatchObject({ ok: false, reason: expect.stringMatching(/mixed currencies/) });
+  });
+
+  it('builds BigQuery SQL from validated inputs only', () => {
+    const sql = bigQueryAdRevenueSql('my-project.analytics_123456', '2026-11-01', '2026-11-30');
+    expect(sql).toContain('FROM `my-project.analytics_123456.events_*`');
+    expect(sql).toContain("_TABLE_SUFFIX BETWEEN '20261101' AND '20261130'");
+    expect(sql).toContain("event_name = 'ad_impression'");
+    expect(() => bigQueryAdRevenueSql('x; DROP TABLE y', '2026-11-01', '2026-11-30')).toThrow(RangeError);
+    expect(() => bigQueryAdRevenueSql('my-project.ds', '2026-11-30', '2026-11-01')).toThrow(RangeError);
+    expect(() => bigQueryAdRevenueSql('my-project.ds', '20261101', '2026-11-30')).toThrow(RangeError);
+    expect(() => bigQueryAdRevenueSql('my-project.ds', "2026-11-01' OR '1", '2026-11-30')).toThrow(RangeError);
+  });
+
+  it('reads cost-optimizer savings', () => {
+    const r = parseCostOptimizerReport({ schemaVersion: '1.0.0', tool: { name: 'brilliance-cost-optimizer', version: '1' }, cost: { monthlyCurrent: 100, monthlyOptimized: 80, monthlySavings: 20 } });
+    expect(r).toMatchObject({ ok: true, value: { monthlyCost: 100, monthlyOptimized: 80, monthlySavings: 20 } });
+    const n = parseCostOptimizerReport({ schemaVersion: '1.0.0', tool: { name: 'brilliance-cost-optimizer' }, cost: { monthlyCurrent: 100, monthlyOptimized: null } });
+    expect(n).toMatchObject({ ok: true, value: { monthlyOptimized: null, monthlySavings: null } });
   });
 });

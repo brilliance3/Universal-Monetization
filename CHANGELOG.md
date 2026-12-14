@@ -2,7 +2,16 @@
 
 이 프로젝트는 [Semantic Versioning](https://semver.org/)과 [Changesets](https://github.com/changesets/changesets)를 사용합니다.
 
-## Unreleased — Phase 3
+## Unreleased — Phase 4
+
+### Added
+- revenue-engine: parsers for AdMob API network reports, BigQuery `ad_impression` rows and normalised revenue files; `summarizeRevenue()` (by format, eCPM, 30-day estimate); `bigQueryAdRevenueSql()`. The AdMob response shape was not checked against a live account.
+- `parseCostOptimizerReport()` also returns `monthlyOptimized` and `monthlySavings`.
+- CLI: `bum report` (local export files + operating cost → `monetization-revenue-report`; `--print-sql`), `bum optimize` (reduction-only Remote Config proposal, manual actions and approval items → `monetization-optimization`; never applied).
+- Report types `monetization-revenue-report` and `monetization-optimization` in `report.schema.json`.
+- Coverage threshold for revenue-engine.
+
+## Phase 3 (unreleased)
 
 ### Added
 - `@brilliance/monetization-adapter-firebase`: Remote Config source (Firebase JS SDK or `@capacitor-firebase/remote-config`; app-bundled defaults ignored) and a PII-free Firebase Analytics forwarder. Not verified against a real Firebase project.
