@@ -1,6 +1,6 @@
 # 아키텍처
 
-> 대상 버전: 0.1.0 (Phase 1). 이 문서는 **현재 코드에 존재하는 것만** 설명합니다. 계획 중인 구성 요소는 ⬜로 표시합니다.
+> 대상 버전: 0.1.0 (Phase 2). 이 문서는 **현재 코드에 존재하는 것만** 설명합니다. 계획 중인 구성 요소는 ⬜로 표시합니다.
 
 ## 1. 설계 원칙
 
@@ -14,7 +14,7 @@
 
 ```
                  ┌──────────────────────────── apps / examples ────────────────────────────┐
-                 │  examples/react-game                                                     │
+                 │  examples/react-game · examples/capacitor-game                           │
                  └───────────────┬──────────────────────────────────────┬──────────────────┘
                                  │                                      │
                     @brilliance/monetization-react             @brilliance/monetization-cli (bum)
@@ -24,6 +24,7 @@
                                   @brilliance/monetization  (core)
                      ┌──────────────┬───────────┼────────────┬──────────────┐
              adapter-storage   adapter-mock   policy-engine  reward-engine  revenue-engine
+             (adapter-admob: 앱이 직접 주입 — core는 의존하지 않음)
                                                │      │
                                   context-engine  frequency-controller
                                                │      │
@@ -37,7 +38,7 @@
 | 0 계약 | config-schema | 없음 |
 | 1 엔진 | context-engine, frequency-controller, reward-engine, revenue-engine | config-schema |
 | 1 엔진 | policy-engine | config-schema, context-engine, frequency-controller |
-| 1 어댑터 | adapter-storage, adapter-mock | config-schema |
+| 1 어댑터 | adapter-storage, adapter-mock, adapter-admob | config-schema (광고 SDK는 peer, 플러그인 객체 주입) |
 | 2 런타임 | core | 위 전부 |
 | 3 바인딩 | react | core (+ react peer) |
 | 3 도구 | cli | core 계열 엔진(번들 시 인라인) |
@@ -153,7 +154,8 @@ Kill switch(원격/로컬) = 어떤 경우에도 광고 끔. 원격 페이로드
 - e2e 테스트가 실제 통합 순서(React effect 순서)에서만 드러나는 버그 2건을 잡았습니다 → 통합 테스트로 회귀 방지.
 
 **위험과 부채**
-- `core/src/monetization.ts`가 약 800줄로 커졌습니다. Phase 2에서 공급자 레지스트리(초기화·circuit breaker)와 원격 설정 로더를 별도 모듈로 분리할 계획입니다.
+- (Phase 2에서 해소) `core/src/monetization.ts`를 494줄로 줄이고 공급자 레지스트리·원격 설정·영속 상태·권한·동의·보상 정산을 모듈로 분리했습니다.
+- 실제 광고 SDK 동작은 플러그인 소스에서 확인한 promise·이벤트 순서를 재현한 가짜 플러그인으로만 검증했습니다. 플러그인 버전이 바뀌면 계약 테스트(`tests/contract/admob-plugin.test.ts`)가 타입·이벤트 이름 차이를 잡지만, 순서 변화는 실기기(`bum test`)에서만 드러납니다.
 - 소비자(revenue) 데이터 파이프라인이 없습니다. `revenue-engine`은 입력을 받아 계산만 합니다. 실제 수익 수집(AdMob Reporting, BigQuery)은 Phase 4.
 - 빈도 상태는 기기 로컬입니다. 계정 단위 상한이 필요한 경우 서버가 필요합니다(Phase 3 Firebase).
 - `bum`의 소스 스캔은 정규식 기반입니다. AST 기반 분석이 아니므로 우회 가능합니다 — 감사 보조 도구로만 취급합니다.

@@ -77,6 +77,45 @@ describe('React bindings', () => {
     await waitFor(() => expect(result.current.d.code).toBe('ALLOWED'));
   });
 
+  it('preloads the rewarded ad only when the policy allows it, and again after each ad', async () => {
+    const provider = createMockProvider();
+    const m = createMonetization({ appId: 'react-preload', provider, storage: createMemoryStorage(), clock: createManualClock(), online: true });
+    const wrapper = ({ children }: { children: ReactNode }) => <MonetizationProvider monetization={m}>{children}</MonetizationProvider>;
+    const preloads = () => provider.calls.filter((c) => c.method === 'preload').length;
+    const { result } = renderHook(() => { useAppContext('home'); return { c: useAdConsent(), r: useRewardedAd({ reward: { type: 'hint', amount: 1 } }) }; }, { wrapper });
+    await waitFor(() => expect(result.current.r.decision.code).toBe('CONSENT_REQUIRED'));
+    expect(preloads()).toBe(0); // no ad request before consent
+    act(() => result.current.c.setConsent({ status: 'obtained', canRequestAds: true, personalizedAdsAllowed: false }));
+    await waitFor(() => expect(preloads()).toBe(1));
+    await act(async () => { await result.current.r.show(); });
+    await waitFor(() => expect(preloads()).toBe(2));
+  });
+
+  it('preload can be turned off', async () => {
+    const provider = createMockProvider();
+    const m = createMonetization({ appId: 'react-nopreload', provider, storage: createMemoryStorage(), clock: createManualClock(), online: true, initialConsent: { status: 'obtained', canRequestAds: true, personalizedAdsAllowed: false } });
+    const wrapper = ({ children }: { children: ReactNode }) => <MonetizationProvider monetization={m}>{children}</MonetizationProvider>;
+    const { result } = renderHook(() => { useAppContext('home'); return useRewardedAd({ reward: { type: 'hint', amount: 1 }, preload: false }); }, { wrapper });
+    await waitFor(() => expect(result.current.available).toBe(true));
+    expect(provider.calls.filter((c) => c.method === 'preload')).toHaveLength(0);
+  });
+
+  it('useAdConsent exposes the privacy options form', async () => {
+    const m = createMonetization({
+      appId: 'react-privacy', provider: createMockProvider(), storage: createMemoryStorage(), clock: createManualClock(), online: true,
+      consent: {
+        id: 'ump',
+        gather: async () => ({ status: 'obtained', canRequestAds: true, personalizedAdsAllowed: false, privacyOptionsRequired: true }),
+        showPrivacyOptions: async () => ({ status: 'denied', canRequestAds: false, personalizedAdsAllowed: false, privacyOptionsRequired: true }),
+      },
+    });
+    const wrapper = ({ children }: { children: ReactNode }) => <MonetizationProvider monetization={m}>{children}</MonetizationProvider>;
+    const { result } = renderHook(() => useAdConsent(), { wrapper });
+    await waitFor(() => expect(result.current.privacyOptionsRequired).toBe(true));
+    await act(async () => { await result.current.showPrivacyOptions(); });
+    await waitFor(() => expect(result.current.consent.status).toBe('denied'));
+  });
+
   it('useEntitlements sets and restores', async () => {
     const { wrapper } = setup();
     const { result } = renderHook(() => useEntitlements(), { wrapper });

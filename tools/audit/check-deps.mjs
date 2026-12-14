@@ -25,6 +25,7 @@ const ALLOWED = {
   'revenue-engine': [],
   'adapter-storage': ['config-schema'],
   'adapter-mock': ['config-schema'],
+  'adapter-admob': ['config-schema'],
   core: ['config-schema', 'context-engine', 'frequency-controller', 'policy-engine', 'reward-engine', 'adapter-storage', 'adapter-mock'],
   react: ['core'],
   cli: ['config-schema', 'revenue-engine'],

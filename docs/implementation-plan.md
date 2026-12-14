@@ -4,7 +4,7 @@
 
 > "자동 테스트 통과"는 **Mock Provider 기준**입니다. 실제 광고 공급자 계정과 네이티브 실기기가 필요한 항목은 자동 테스트 결과만으로 완료 처리하지 않습니다.
 
-## Phase 1 — Core SDK (현재)
+## Phase 1 — Core SDK (완료)
 
 | # | 산출물 (spec §23.4) | 상태 | 근거 |
 | --- | --- | --- | --- |
@@ -15,7 +15,7 @@
 | 5 | Mock Provider | ✅ | `packages/adapter-mock` |
 | 6 | 서비스 유형별 Preset | ✅ | `presets/*.json` 7종, 계약 테스트로 JSON = 내장 Preset 확인 |
 | 7 | JSON Schema | ✅ | `schemas/*.json` 5종, `tests/contract` (32) |
-| 8 | 기본 CLI | 🟡 | detect·init·validate·audit·doctor·simulate·disable ✅, integrate는 dry run만, report·optimize·test·migrate·update ⬜(종료 코드 2) |
+| 8 | 기본 CLI | ✅ | detect·init·validate·audit·doctor·simulate·disable. (Phase 2에서 integrate --apply·migrate·test 추가, report·optimize·update는 ⬜ 종료 코드 2) |
 | 9 | Claude Code Skill | ✅ | `skills/universal-monetization` (문서 산출물, 실행 테스트 대상 아님) |
 | 10 | 단위·통합 테스트 | ✅ | vitest 248개 + Playwright 10개 (`reports/test-report.json`) |
 | 11 | React 예제 | ✅ | `examples/react-game`, Mock Provider 사용 |
@@ -26,9 +26,9 @@
 
 | 항목 | 상태 | 비고 |
 | --- | --- | --- |
-| AdMob / AdSense / 기타 실제 광고 공급자 Adapter | ⬜ | Phase 2 |
-| Google UMP 동의 Adapter, iOS ATT | ⬜ | `ConsentAdapter` 계약만 존재. 앱이 `setConsent()`로 직접 상태 전달 가능 |
-| Capacitor / React Native / Flutter / Unity / 네이티브 바인딩 | ⬜ | |
+| AdMob / AdSense / 기타 실제 광고 공급자 Adapter | 🟡 | AdMob(Capacitor) Phase 2 구현 — 아래 표 참조. AdSense 등은 ⬜ |
+| Google UMP 동의 Adapter, iOS ATT | 🟡 | Phase 2 구현(Capacitor). 실기기 미검증 |
+| Capacitor / React Native / Flutter / Unity / 네이티브 바인딩 | 🟡 | Capacitor는 Adapter + 예제(Phase 2). 나머지 ⬜ |
 | 인앱결제(Google Play Billing, StoreKit) | ⬜ | `EntitlementSource` 계약과 `restorePurchases()` 위임만 존재 |
 | Firebase Remote Config / Analytics / Functions Adapter | ⬜ | `RemoteConfigSource` 계약 + 키 매핑(§11.1)만 존재 |
 | 서버 측 보상 검증(SSV) 엔드포인트 | ⬜ | 클라이언트 원장의 `pending_verification` → `confirmRewardVerification()`만 구현 |
@@ -37,7 +37,7 @@
 | 웹 광고(AdSense, GPT) 정책 매핑 | ⬜ | |
 | 다국어 동의·IAP 문자열 | ⬜ | universal-i18n 카탈로그 연동은 Phase 2 이후 |
 
-## Phase 2 — 공급자·동의·플랫폼 (제안)
+## Phase 2 — 공급자·동의·플랫폼 (구현, 실기기 검증 대기)
 
 **목표:** Capacitor 기반 Android/iOS 앱에서 AdMob 보상형 광고를 **테스트 광고 ID로** 정책 엔진을 통과해 표시하고, Google UMP·ATT 동의가 정책 단계 2에 실제로 연결되는 것.
 
@@ -51,6 +51,19 @@
 | 2.6 `bum migrate` (직접 AdMob 호출 → SDK) | cli | UM001 발견 지점에 대한 수정 계획 생성(자동 수정은 dry run 기본) |
 | 2.7 `bum test` (기기 검증 체크리스트 + 테스트 광고 실행) | cli | 실기기 결과는 `missing evidence`(종료 코드 3)로 남기고, 사람이 확인한 결과만 증거로 기록 |
 | 2.8 Capacitor 예제 앱 | ★ examples/capacitor-game | Android 에뮬레이터 빌드는 CI, 실기기 검증은 수동 체크리스트 |
+
+### Phase 2 현황
+
+| 작업 | 상태 | 근거 / 남은 것 |
+| --- | --- | --- |
+| 2.1 core 리팩터링 | ✅ | `monetization.ts` 817 → 494줄. `providers.ts`·`config-state.ts`·`persisted.ts`·`entitlements.ts`·`consent.ts`·`rewards.ts`·`util.ts`로 분리. 기존 테스트 그대로 통과 |
+| 2.2 AdMob Capacitor Adapter | 🟡 | `packages/adapter-admob` (계획의 두 패키지 adapter-admob-capacitor·adapter-consent-ump를 **하나로 합침**: 같은 플러그인 하나만 감싸므로). rewarded·interstitial·rewarded_interstitial·app_open. banner ⬜. testMode에서 Google 데모 ad unit 강제. 플러그인 동작을 재현한 가짜 플러그인 + 실제 v9 타입·enum 계약 테스트로 검증. **실제 광고 표시·실기기 미검증** |
+| 2.3 UMP + ATT ConsentAdapter | 🟡 | `createAdMobConsentAdapter`. `canRequestAds` 전 SDK 초기화·광고 요청 0회를 통합 테스트로 확인(`tests/integration/admob.test.ts`, 가짜 플러그인 호출 기록 기준). 실제 UMP 폼·ATT 프롬프트는 실기기 미검증 |
+| 2.4 Provider 계약 테스트 키트 | ✅ | `tests/contract/provider-kit.ts` — 결과 스키마, 상태별 노출·보상, 중복 콜백, 지연 보상, 멈춘 SDK, core 경유 보상 1회. Mock·AdMob 둘 다 통과 |
+| 2.5 `bum integrate --apply` | ✅ | 깨끗한 git 트리에서만 적용, 적용 전 diff 표시, 되돌리기 안내. 새 파일·package.json·`<App />` 1곳 감싸기만 수정. 의존성 설치는 하지 않음 |
+| 2.6 `bum migrate` | ✅ | UM001 지점별 교체 계획(읽기 전용). `--apply`는 ⬜(종료 코드 2) |
+| 2.7 `bum test` | ✅ | 기기 체크리스트 10항목, 사람이 기록한 결과만 증거(`monetization.device-evidence.json`), 증거 없으면 종료 코드 3 |
+| 2.8 Capacitor 예제 앱 | 🟡 | `examples/capacitor-game`: 웹 빌드·audit --strict·브라우저 스모크 ✅, Android 프로젝트 생성 ✅. **Gradle 빌드 미실행**(개발 환경에 Android SDK 없음, 수동 워크플로 `android-example.yml` 미실행), iOS 프로젝트 미생성, 실기기 ⬜ |
 
 **사용자 승인·자격 증명이 필요한 것 (자동 진행 안 함)**
 - AdMob 계정, 앱 등록, 운영 Ad Unit 생성

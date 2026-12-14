@@ -1,7 +1,7 @@
 import { basename, isAbsolute, join } from 'node:path';
 import { TOOL_NAME, TOOL_VERSION, gitCommit, readJsonFile, writeText, type Io } from './io.js';
 
-export type ReportType = 'monetization-audit' | 'monetization-detect' | 'monetization-simulation' | 'monetization-doctor' | 'monetization-integration-plan';
+export type ReportType = 'monetization-audit' | 'monetization-detect' | 'monetization-simulation' | 'monetization-doctor' | 'monetization-integration-plan' | 'monetization-migration-plan' | 'monetization-device-test';
 export type ReportStatus = 'pass' | 'warning' | 'fail' | 'blocked' | 'unknown' | 'not-run' | 'not-applicable' | 'unsupported';
 export type Severity = 'error' | 'warning' | 'info';
 

@@ -1,0 +1,46 @@
+{
+  "name": "@brilliance/monetization-adapter-admob",
+  "version": "0.1.0",
+  "description": "Google AdMob provider and UMP/ATT consent adapter for Capacitor (@capacitor-community/admob), driven by the Universal Monetization policy engine",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    }
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsup"
+  },
+  "dependencies": {
+    "@brilliance/monetization-config-schema": "workspace:*"
+  },
+  "peerDependencies": {
+    "@capacitor-community/admob": ">=9.0.0 <10"
+  },
+  "peerDependenciesMeta": {
+    "@capacitor-community/admob": {
+      "optional": true
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/brilliance3/universal-monetization.git",
+    "directory": "packages/adapter-admob"
+  }
+}

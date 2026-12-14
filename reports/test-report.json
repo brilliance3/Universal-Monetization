@@ -5,10 +5,10 @@
     "name": "brilliance-universal-monetization",
     "version": "0.1.0"
   },
-  "generatedAt": "2026-12-14T08:10:20.400Z",
+  "generatedAt": "2026-12-14T08:57:22.806Z",
   "project": {
     "root": ".",
-    "baseCommit": "2073de1",
+    "baseCommit": "8817c39",
     "workingTreeDirty": true
   },
   "status": "pass",
@@ -18,9 +18,9 @@
   },
   "summary": {
     "vitest": {
-      "files": 11,
-      "tests": 248,
-      "passed": 248,
+      "files": 15,
+      "tests": 318,
+      "passed": 318,
       "failed": 0,
       "skipped": 0
     },
@@ -30,20 +30,32 @@
       "failed": 0
     },
     "coverage": {
-      "statements": 98.23,
-      "branches": 93.84,
-      "functions": 96.13,
-      "lines": 99.48
+      "statements": 98.22,
+      "branches": 93.49,
+      "functions": 96.51,
+      "lines": 99.34
     }
   },
   "suites": {
     "contract": {
-      "files": 1,
-      "tests": 32,
-      "passed": 32,
+      "files": 3,
+      "tests": 56,
+      "passed": 56,
       "failed": 0,
       "skipped": 0,
       "fileResults": [
+        {
+          "file": "tests/contract/admob-plugin.test.ts",
+          "tests": 3,
+          "passed": 3,
+          "failed": 0
+        },
+        {
+          "file": "tests/contract/providers.test.ts",
+          "tests": 21,
+          "passed": 21,
+          "failed": 0
+        },
         {
           "file": "tests/contract/schemas.test.ts",
           "tests": 32,
@@ -53,33 +65,45 @@
       ]
     },
     "integration": {
-      "files": 2,
-      "tests": 81,
-      "passed": 81,
+      "files": 3,
+      "tests": 97,
+      "passed": 97,
       "failed": 0,
       "skipped": 0,
       "fileResults": [
         {
+          "file": "tests/integration/admob.test.ts",
+          "tests": 3,
+          "passed": 3,
+          "failed": 0
+        },
+        {
           "file": "tests/integration/cli.test.ts",
-          "tests": 33,
-          "passed": 33,
+          "tests": 39,
+          "passed": 39,
           "failed": 0
         },
         {
           "file": "tests/integration/sdk.test.ts",
-          "tests": 48,
-          "passed": 48,
+          "tests": 55,
+          "passed": 55,
           "failed": 0
         }
       ]
     },
     "unit": {
-      "files": 8,
-      "tests": 135,
-      "passed": 135,
+      "files": 9,
+      "tests": 165,
+      "passed": 165,
       "failed": 0,
       "skipped": 0,
       "fileResults": [
+        {
+          "file": "tests/unit/adapter-admob.test.ts",
+          "tests": 27,
+          "passed": 27,
+          "failed": 0
+        },
         {
           "file": "tests/unit/adapters.test.ts",
           "tests": 7,
@@ -112,8 +136,8 @@
         },
         {
           "file": "tests/unit/react.test.tsx",
-          "tests": 8,
-          "passed": 8,
+          "tests": 11,
+          "passed": 11,
           "failed": 0
         },
         {
@@ -133,12 +157,18 @@
   },
   "coverage": {
     "total": {
-      "statements": 98.23,
-      "branches": 93.84,
-      "functions": 96.13,
-      "lines": 99.48
+      "statements": 98.22,
+      "branches": 93.49,
+      "functions": 96.51,
+      "lines": 99.34
     },
     "byPackage": {
+      "adapter-admob": {
+        "statements": 97.53,
+        "branches": 92.26,
+        "functions": 95.12,
+        "lines": 99.18
+      },
       "adapter-mock": {
         "statements": 100,
         "branches": 94.74,
@@ -152,9 +182,9 @@
         "lines": 100
       },
       "cli": {
-        "statements": 97.15,
-        "branches": 88.82,
-        "functions": 94.74,
+        "statements": 97.68,
+        "branches": 89.6,
+        "functions": 96.46,
         "lines": 98.71
       },
       "config-schema": {
@@ -170,10 +200,10 @@
         "lines": 100
       },
       "core": {
-        "statements": 97.44,
-        "branches": 91.19,
-        "functions": 94.87,
-        "lines": 100
+        "statements": 97.33,
+        "branches": 92.08,
+        "functions": 95.83,
+        "lines": 99.7
       },
       "frequency-controller": {
         "statements": 99.09,
@@ -188,9 +218,9 @@
         "lines": 100
       },
       "react": {
-        "statements": 97.8,
-        "branches": 100,
-        "functions": 93.55,
+        "statements": 97.98,
+        "branches": 94.74,
+        "functions": 94.12,
         "lines": 100
       },
       "revenue-engine": {
@@ -241,6 +271,13 @@
         "branches": 90,
         "functions": 95,
         "lines": 95
+      },
+      {
+        "glob": "packages/adapter-admob/src/**",
+        "statements": 95,
+        "branches": 90,
+        "functions": 90,
+        "lines": 95
       }
     ],
     "thresholdsMet": true
@@ -256,8 +293,8 @@
     "passed": 10,
     "failed": 0,
     "flaky": 0,
-    "startedAt": "2026-12-14T08:09:54.051Z",
-    "durationMs": 10456,
+    "startedAt": "2026-12-14T08:55:49.392Z",
+    "durationMs": 9247,
     "results": [
       {
         "title": "consent gate: no rewarded entry point until consent is given",

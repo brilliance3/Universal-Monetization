@@ -27,7 +27,8 @@ Universal Monetization은 BADS(Brilliance App Development System)의 **수익화
 | `--format json` | stdout에는 JSON만 | 모든 `bum` 명령 |
 | 보고서 envelope | `schemaVersion`, `reportType`, `tool{name,version}`, `generatedAt`, `project`, `status`, `summary`, `findings`, `limitations` | `schemas/report.schema.json` |
 | 상태 어휘 | `pass` · `warning` · `fail` … | 보고서 `status` |
-| 구현 상태 정직성 | 미구현 명령은 종료 코드 2 + "not implemented yet" | `bum report/optimize/test/migrate/update` |
+| 구현 상태 정직성 | 미구현 명령은 종료 코드 2 + "not implemented yet" | `bum report/optimize/update`, `bum migrate --apply` |
+| 증거 부족 | 사람이 확인하지 않은 기기 검증은 종료 코드 3 | `bum test` (`monetization-device-test` 보고서) |
 | 로컬 우선 | 네트워크·유료 API 호출 없음 | `bum` 전체 |
 
 ## 연동 지점
@@ -42,12 +43,12 @@ Universal Monetization은 BADS(Brilliance App Development System)의 **수익화
 ### app-auditor (`baa`) ← `bum audit` 🟡 형식만 확인, 자동 연동 없음
 
 - baa에는 외부 플러그인 실행 기능이 없습니다. 외부 결과는 `.audit/manual-evidence.json` 항목(`target: "check:<id>"`, `status: pass|fail`, `type: "external-report"`, `verifiedBy`, `verifiedAt`, 선택 `commit`/`expiresAt`)으로만 넣을 수 있습니다(`app-auditor/src/core/evidence/manual.ts`, aa2510f).
-- baa 규칙 `PRIV-007`(광고·분석 SDK가 있는데 tracking 동의 없음)은 `bum audit` UM012와 같은 위험을 봅니다. baa는 `react-native-google-mobile-ads` 등 **광고 SDK 패키지 이름**으로 감지하므로, Phase 2에서 AdMob Adapter가 들어가면 PRIV-007이 적용됩니다.
+- baa 규칙 `PRIV-007`(광고·분석 SDK가 있는데 tracking 동의 없음)은 `bum audit` UM012와 같은 위험을 봅니다. baa는 `react-native-google-mobile-ads` 등 **광고 SDK 패키지 이름**으로 감지하므로, AdMob Adapter를 설치한 앱(`@capacitor-community/admob` 포함, 예: `examples/capacitor-game`)부터 PRIV-007이 적용됩니다. 동의 흐름은 `createAdMobConsentAdapter` 사용으로 충족합니다(교차 실행 검증은 아직 안 함).
 - 현재 `bum`은 manual-evidence 파일을 쓰지 않습니다. 사람이 `reports/monetization-audit.json`을 확인한 뒤 직접 기록하는 것이 baa의 원칙(사람이 검증)과 맞습니다.
 
 ### app-publisher (`bap`) 🟡 영향만 확인
 
-- bap 규칙 `PLAY-007`(Ads declaration, `checker: ads-declaration`)은 광고 SDK(`@capacitor-community/admob`, `react-native-google-mobile-ads`, `expo-ads-admob`)가 설치되어 있는데 `app.hasAds === false`이면 실패합니다. Universal Monetization 자체(Mock만 사용)는 감지되지 않으므로, **Phase 2 AdMob Adapter 설치 후 `hasAds: true` 선언**이 필요합니다.
+- bap 규칙 `PLAY-007`(Ads declaration, `checker: ads-declaration`)은 광고 SDK(`@capacitor-community/admob`, `react-native-google-mobile-ads`, `expo-ads-admob`)가 설치되어 있는데 `app.hasAds === false`이면 실패합니다. Universal Monetization 자체(Mock만 사용)는 감지되지 않으므로, **AdMob Adapter를 설치한 앱은 `hasAds: true` 선언**이 필요합니다(Phase 2부터 해당, bap와 교차 실행 검증은 아직 안 함).
 - `PLAY-008`(대상 연령·아동 정책)은 `privacy.audience`와 일치해야 합니다(수동 확인).
 
 ### app-architect (`barch`) ⬜ 미등록

@@ -2,6 +2,28 @@
 
 이 프로젝트는 [Semantic Versioning](https://semver.org/)과 [Changesets](https://github.com/changesets/changesets)를 사용합니다.
 
+## Unreleased — Phase 2
+
+### Added
+- `@brilliance/monetization-adapter-admob`: AdMob provider for `@capacitor-community/admob` v9 (rewarded, interstitial, rewarded interstitial, app open) and a Google UMP + iOS ATT consent adapter. Test mode forces Google demo ad units. Not yet verified on devices.
+- Provider contract test kit (`tests/contract/provider-kit.ts`), run against the mock and AdMob adapters.
+- `ConsentAdapter.showPrivacyOptions()`, `ConsentState.privacyOptionsRequired`, and `ConsentGatherOptions.underAgeOfConsent`. Core `showPrivacyOptions()`. React `useAdConsent().showPrivacyOptions` / `privacyOptionsRequired`.
+- React `useRewardedAd` / `useInterstitialAd` preload automatically when allowed (`preload: false` to opt out).
+- CLI:
+  - `bum integrate --apply` (clean git tree only, diff shown first).
+  - `bum migrate` (read-only plan; `--apply` not implemented).
+  - `bum test` (device checklist; human-recorded evidence; exit 3 when missing).
+- Report types `monetization-migration-plan` and `monetization-device-test`. Finding ids may be `DEV-xxx`.
+- `examples/capacitor-game` with a generated Android project, plus a manual Android build workflow (not yet run).
+
+### Changed
+- Core split into modules (`monetization.ts` 817 → 494 lines). No behaviour change, except for the fixes below.
+- Providers receive `requestOptions` at initialisation (child-directed / under-age tags).
+- `bum audit` recognises `create*ConsentAdapter` as a consent flow (UM012).
+
+### Fixed
+- `preload()` now passes privacy request options to the provider and skips suspended providers.
+
 ## 0.1.0 — Phase 1 (unreleased)
 
 ### Added

@@ -23,15 +23,15 @@ description: Add, review or tune ads/monetization in a game, app or web service 
 2. **검수(현재 상태)** — `bum audit`. UM001(직접 호출), UM003(비밀정보)이 있으면 먼저 보고. → `references/audit-checklist.md`
 3. **Preset 결정** — 서비스 유형과 대상 연령을 사용자에게 확인. 아동 포함 여부는 추측하지 않는다. → `references/policy-presets.md`
 4. **설정** — `bum init --preset <id>` → 필요한 값만 덮어쓰기 → `bum validate`(종료 코드 0).
-5. **통합** — `bum integrate --dry-run`으로 계획 확인 후 코드 변경. → `references/integration-workflow.md`
+5. **통합** — `bum integrate`로 계획·diff 확인 → 사용자 확인 후 깨끗한 git 트리에서 `bum integrate --apply`(또는 수동 변경). 기존 직접 광고 호출은 `bum migrate` 계획대로 옮긴다. → `references/integration-workflow.md`
    - SDK 생성(`testMode`는 빌드 환경에서 유도), `initialize()`
    - 앱 상태 → `setContext()`, 판/작업 완료 → `recordSessionCompleted()`
-   - 동의 → `setConsent()`, 연령 → `setAge()`, 구매 → `setEntitlements()`
+   - 동의 → Capacitor는 `createAdMobConsentAdapter`(UMP/ATT), 그 외 `setConsent()`. 연령 → `setAge()`, 구매 → `setEntitlements()`
    - 보상형 버튼은 `check('rewarded').allowed`일 때만 표시, 보상은 `onReward`에서만
    - `onAdStart`/`onAdEnd`로 오디오·타이머 정지/재개
 6. **검증** — 앱 테스트를 Mock Provider로 실행, gameplay 중 광고 없음 확인, `bum audit` 재실행. → `references/advertising-safety.md`
 7. **운영비** — 사용자가 수익·비용 수치를 주면 `bum simulate`. 권고는 보고만 하고 자동 적용하지 않는다. → `references/revenue-optimization.md`
-8. **보고** — 변경 파일, 검증 결과(자동/수동 구분), 남은 수동 확인(실기기, 스토어 선언, UMP 메시지)을 정리.
+8. **보고** — 변경 파일, 검증 결과(자동/수동 구분), 남은 수동 확인(`bum test` 체크리스트, 스토어 선언, UMP 메시지)을 정리. `bum test`의 기기 결과는 사람이 확인한 것만 기록한다.
 
 ## 명령 요약
 
@@ -43,8 +43,10 @@ description: Add, review or tune ads/monetization in a game, app or web service 
 | `bum audit [--strict]` | 정책·보안 검수 | 구현 |
 | `bum doctor` | 설정 진단 | 구현 |
 | `bum simulate` | 운영비 충당률 | 구현 |
-| `bum integrate --dry-run` | 통합 계획 | dry run만 |
+| `bum integrate [--apply]` | 통합 계획 + diff, 적용(깨끗한 git 트리만) | 구현 |
+| `bum migrate` | 직접 광고 호출(UM001) 교체 계획 | 구현(읽기 전용, `--apply` 미구현) |
+| `bum test [--record …]` | 실기기 체크리스트·증거 기록 | 구현(증거 없으면 종료 코드 3) |
 | `bum disable --apply` | 광고 끄기 | 구현 |
-| `bum report/optimize/test/migrate/update` | — | 미구현(종료 코드 2) |
+| `bum report/optimize/update` | — | 미구현(종료 코드 2) |
 
 종료 코드: 0 정상 · 1 위반 · 2 오류/미구현 · 3 근거 없음. 자동화에서는 `--format json`을 사용한다.

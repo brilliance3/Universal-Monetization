@@ -349,6 +349,37 @@ describe('Privacy First', () => {
     expect((await m.canShow('rewarded')).code).toBe('ALLOWED');
   });
 
+  it('passes the under-age-of-consent signal to the consent adapter', async () => {
+    const gather = vi.fn(async () => CONSENTED);
+    const { m } = make({ initialConsent: undefined, age: 'under_age_of_consent', consent: { id: 'ump', gather } });
+    await m.initialize();
+    expect(gather).toHaveBeenCalledWith({ underAgeOfConsent: true });
+  });
+
+  it('privacy options form: withdrawn consent stops third-party ads immediately', async () => {
+    const { m } = make({
+      initialConsent: undefined,
+      consent: { id: 'ump', gather: async () => ({ ...CONSENTED, privacyOptionsRequired: true }), showPrivacyOptions: async () => ({ status: 'denied', canRequestAds: false, personalizedAdsAllowed: false }) },
+    });
+    await m.initialize();
+    m.setContext('home');
+    expect(m.getDiagnostics().consent.privacyOptionsRequired).toBe(true);
+    const events: string[] = [];
+    m.on('state_changed', (e) => events.push(e.detail ?? ''));
+    const r = await m.showPrivacyOptions();
+    expect(r).toMatchObject({ status: 'shown', consent: { status: 'denied', canRequestAds: false } });
+    expect(events).toContain('consent');
+    expect((await m.canShow('rewarded')).code).toBe('CONSENT_REQUIRED');
+  });
+
+  it('privacy options: unsupported without a form, failed (state unchanged) when the form errors or hangs', async () => {
+    const plain = make();
+    expect((await plain.m.showPrivacyOptions()).status).toBe('unsupported');
+    const broken = make({ initialConsent: undefined, consent: { id: 'ump', gather: async () => CONSENTED, showPrivacyOptions: async () => { throw new Error('x'); } } });
+    await broken.m.initialize();
+    expect(await broken.m.showPrivacyOptions()).toMatchObject({ status: 'failed', consent: { status: 'obtained' } });
+  });
+
   it('consent not required by config → ads allowed without a consent flow', async () => {
     const { m } = make({ initialConsent: undefined, config: { privacy: { consentRequired: false } } });
     await m.initialize();
@@ -486,6 +517,47 @@ describe('connectivity, preload, sync check, events, diagnostics, dispose', () =
     expect(await m.preload('rewarded')).toBe(false);
     m.setOnline(true);
     expect(await m.preload('rewarded')).toBe(true);
+  });
+
+  it('preload carries the current privacy request options (ads are personalised at load time)', async () => {
+    const { m, provider } = make({ age: 'under_age_of_consent' });
+    await m.initialize();
+    m.setContext('home');
+    expect(await m.preload('rewarded')).toBe(true);
+    const req = provider.calls.find((c) => c.method === 'preload')!.request!;
+    expect(req.options).toEqual({ personalized: false, childDirectedTreatment: false, underAgeOfConsent: true, testMode: true });
+  });
+
+  it('providers start with request options derived from privacy state', async () => {
+    const { m, provider } = make({ config: { privacy: { audience: 'mixed' } } });
+    await m.initialize();
+    expect(provider.config?.requestOptions).toMatchObject({ childDirectedTreatment: true, personalized: false, testMode: true });
+  });
+
+  it('preload is skipped while the provider is suspended by the circuit breaker', async () => {
+    const provider = createMockProvider();
+    const { m } = make({ provider, circuitBreakerThreshold: 1 });
+    await m.initialize();
+    m.setContext('home');
+    provider.enqueue('rewarded', 'throw');
+    await m.showRewarded({ reward: { type: 'hint', amount: 1 } });
+    expect(await m.preload('rewarded')).toBe(false);
+  });
+
+  it('corrupt or unreadable cached state is ignored (fail safe)', async () => {
+    const storage = createMemoryStorage();
+    await storage.set('um:test-game:remote:v1', '{not json');
+    await storage.set('um:test-game:entitlements:v1', JSON.stringify({ adsRemoved: 'yes' }));
+    const a = make({ storage });
+    expect((await a.m.initialize()).ok).toBe(true);
+    expect(a.m.getEntitlements().adsRemoved).toBe(false);
+    expect(a.m.getPolicy().remoteStatus).toBe('none');
+
+    const failing = { get: async () => { throw new Error('io'); }, set: async () => { throw new Error('io'); }, remove: async () => undefined };
+    const b = make({ storage: failing });
+    expect((await b.m.initialize()).ok).toBe(true);
+    await b.m.setEntitlements({ adsRemoved: true });
+    expect(b.m.getEntitlements().adsRemoved).toBe(true);
   });
 
   it('preload failures are swallowed', async () => {

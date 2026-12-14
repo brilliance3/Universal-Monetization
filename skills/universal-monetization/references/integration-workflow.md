@@ -9,7 +9,7 @@ import config from '../monetization.config.json';
 export const monetization = createMonetization({
   appId: 'my-app',
   config,
-  provider: createMockProvider(),          // Phase 2: AdMob Adapter로 교체
+  provider: createMockProvider(),          // Capacitor: createAdMobProvider({ plugin: AdMob, platform })
   testMode: !import.meta.env.PROD,          // 하드코딩된 false 금지(UM011)
   onAdStart: () => pauseAudio(),
   onAdEnd: () => resumeAudio(),

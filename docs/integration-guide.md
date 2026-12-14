@@ -2,7 +2,9 @@
 
 기존 게임·앱에 Universal Monetization을 붙이는 절차입니다. Claude Code를 쓰는 경우 `skills/universal-monetization/SKILL.md`가 같은 절차를 따릅니다.
 
-> **Phase 1 한계:** 실제 광고 공급자(AdMob 등), 동의 SDK(UMP/ATT), 인앱결제, Firebase Adapter는 아직 없습니다. 지금 통합하면 Mock Provider로 정책 흐름·UI·빈도 제한을 완성해 두고, Phase 2 Adapter가 나오면 `provider`만 바꾸는 구조가 됩니다.
+> **현재 범위:** Capacitor 앱은 AdMob + UMP/ATT Adapter(`@brilliance/monetization-adapter-admob`, 테스트 광고 전용, 실기기 미검증)를 쓸 수 있습니다. 그 외 플랫폼은 Mock Provider로 정책 흐름을 완성해 두고 Adapter가 나오면 `provider`만 바꿉니다. 인앱결제·Firebase Adapter는 아직 없습니다.
+>
+> 자동 적용: 깨끗한 git 트리에서 `bum integrate`로 diff를 확인하고 `bum integrate --apply`로 적용합니다. 기존 직접 광고 호출은 `bum migrate`가 교체 계획을 만듭니다.
 
 ## 0. 사전 확인
 
@@ -67,7 +69,7 @@ bum validate
 ## 4. 동의·연령·권한
 
 ```ts
-monetization.setConsent(consentState);   // Phase 2에서는 ConsentAdapter(UMP/ATT)가 대신함
+monetization.setConsent(consentState);   // Capacitor: createAdMobConsentAdapter(UMP/ATT)를 consent 옵션으로 넘기면 자동
 monetization.setAge('adult');            // 'unknown' | 'child' | 'under_age_of_consent' | 'adult'
 await monetization.setEntitlements({ adsRemoved: true, source: 'store' }); // 광고 제거 구매
 ```
@@ -95,7 +97,7 @@ await monetization.setEntitlements({ adsRemoved: true, source: 'store' }); // �
 - [ ] 앱 테스트에서 Mock Provider 사용, 실제 광고 요청 0건
 - [ ] gameplay 동안 광고가 나오지 않는 e2e (예제의 `tests/e2e/react-game.spec.ts` 참조)
 
-수동 (실기기, Phase 2 이후):
+수동 (실기기 — `bum test --list`로 체크리스트 확인, `bum test --record`로 결과 기록):
 - [ ] 동의 전 광고 네트워크 요청 0건 (프록시로 확인)
 - [ ] 광고 종료 후 오디오·게임 루프 복구
 - [ ] 보상 중복 지급 없음 (앱 강제 종료 후 재실행)

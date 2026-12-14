@@ -30,6 +30,6 @@
 | 항목 | 상태 |
 | --- | --- |
 | 정책 엔진의 동의·아동 차단 로직 | ✅ 단위·통합 테스트 |
-| 동의 전 네트워크 요청 0건 | 🟡 Mock 기준 검증(Playwright가 외부 요청 없음을 확인). 실제 AdMob SDK의 동작은 실기기 프록시 검증 필요 |
-| UMP / ATT 연동 | ⬜ Phase 2 |
+| 동의 전 네트워크 요청 0건 | 🟡 Mock 기준 검증(Playwright가 외부 요청 없음을 확인). AdMob Adapter는 `canRequestAds` 전 SDK 초기화·광고 요청 호출 0회를 가짜 플러그인으로 확인. 실제 SDK의 네트워크 동작은 실기기 프록시 검증 필요(`bum test` DEV-002) |
+| UMP / ATT 연동 | 🟡 구현(Capacitor, `createAdMobConsentAdapter`): UMP 폼 → iOS ATT(미결정·광고 가능·동의 연령 이상일 때만), 개인정보 옵션 폼 재진입. 실기기 미검증 |
 | 스토어 심사 통과 | ⬜ 해당 없음(실제 앱 아님) |

@@ -243,6 +243,8 @@ export interface ConsentState {
   personalizedAdsAllowed: boolean;
   /** Apple App Tracking Transparency status — tracked separately from consent. */
   attStatus?: 'not_determined' | 'restricted' | 'denied' | 'authorized' | 'not_applicable';
+  /** The app must offer an entry point to the privacy options form (UMP `privacyOptionsRequirementStatus`). */
+  privacyOptionsRequired?: boolean;
 }
 
 export type AgeSignal = 'unknown' | 'child' | 'under_age_of_consent' | 'adult';
@@ -325,10 +327,20 @@ export interface RemoteConfigSource {
   fetch(): Promise<RemoteValues>;
 }
 
+export interface ConsentGatherOptions {
+  /** GDPR "tag for under age of consent" — derived from the app's age signal. */
+  underAgeOfConsent: boolean;
+}
+
 export interface ConsentAdapter {
   readonly id: string;
-  /** Gather / refresh consent (e.g. Google UMP). Must resolve, never reject. */
-  gather(): Promise<ConsentState>;
+  /** Gather / refresh consent (e.g. Google UMP, then ATT). Should resolve; a rejection is treated as "no consent". */
+  gather(options?: ConsentGatherOptions): Promise<ConsentState>;
+  /**
+   * Show the consent management platform's privacy options form so the user can
+   * change or withdraw consent (required by GDPR when `privacyOptionsRequired`).
+   */
+  showPrivacyOptions?(): Promise<ConsentState>;
 }
 
 export interface EntitlementSource {

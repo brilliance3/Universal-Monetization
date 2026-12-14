@@ -6,6 +6,10 @@ import { EXIT, TOOL_VERSION, defaultIo, exists, readJsonFile, writeText, type Io
 import { makeReport, reportMarkdown, saveReport, statusFromFindings, type Finding, type Report } from './report.js';
 import { audit, stripSchema } from './commands/audit.js';
 import { detect, detectText } from './commands/detect.js';
+import { gitClean, planIntegrationChanges } from './commands/integrate.js';
+import { planMigration } from './commands/migrate.js';
+import { DEVICE_CHECKLIST, EVIDENCE_FILE, evaluateChecklist, readEvidence, writeEvidence, type DevicePlatform } from './commands/device-test.js';
+import { unifiedDiff } from './diff.js';
 
 export { audit, detect, makeReport, type Report, type Finding, type Io };
 export { EXIT } from './io.js';
@@ -14,18 +18,20 @@ const HELP = `bum ${TOOL_VERSION} — Brilliance Universal Monetization CLI
 
 Usage: bum <command> [options]
 
-Implemented (Phase 1):
+Implemented:
   detect                 Detect platform, frameworks, Firebase, ad/IAP/consent SDKs
   init                   Create monetization.config.json from a preset
   validate               Validate monetization.config.json (schema + safety limits)
   audit                  Policy & security audit → reports/monetization-audit.{json,md}
   doctor                 Diagnose SDK setup and environment
   simulate               Cost-recovery simulation → reports/revenue-simulation.json
-  integrate              Print an integration plan (dry run only in Phase 1)
+  integrate              Integration plan + diff; --apply writes it (clean git tree only)
+  migrate                Plan to route direct ad-SDK calls (UM001) through the SDK
+  test                   Device verification checklist; record human-verified results
   disable                Turn ads off in monetization.config.json (dry run unless --apply)
 
 Planned (not implemented yet — exit code 2):
-  report, optimize, test, migrate, update
+  report, optimize, update
 
 Common options:
   --root <dir>           Project root (default: cwd)
@@ -40,8 +46,6 @@ Exit codes: 0 ok · 1 policy violation · 2 usage/internal error · 3 missing ev
 const PLANNED: Record<string, string> = {
   report: 'Phase 4 (revenue & cost reporting)',
   optimize: 'Phase 4/6 (policy optimisation)',
-  test: 'Phase 2 (device / provider integration tests)',
-  migrate: 'Phase 2 (migration from direct AdMob integrations)',
   update: 'Phase 5 (SDK and schema updates)',
 };
 
@@ -56,7 +60,7 @@ export async function run(argv: string[], io: Io = defaultIo): Promise<number> {
     io.err(`bum ${cmd}: not implemented yet — planned for ${PLANNED[cmd]}. See docs/implementation-plan.md.`);
     return EXIT.ERROR;
   }
-  const commands: Record<string, Command> = { detect: cmdDetect, init: cmdInit, validate: cmdValidate, audit: cmdAudit, doctor: cmdDoctor, simulate: cmdSimulate, integrate: cmdIntegrate, disable: cmdDisable };
+  const commands: Record<string, Command> = { detect: cmdDetect, init: cmdInit, validate: cmdValidate, audit: cmdAudit, doctor: cmdDoctor, simulate: cmdSimulate, integrate: cmdIntegrate, migrate: cmdMigrate, test: cmdTest, disable: cmdDisable };
   const command = commands[cmd];
   if (!command) { io.err(`bum: unknown command "${cmd}"\n\n${HELP}`); return EXIT.ERROR; }
   try {
@@ -293,52 +297,143 @@ async function cmdSimulate(argv: string[], io: Io): Promise<number> {
 
 async function cmdIntegrate(argv: string[], io: Io): Promise<number> {
   const { flags } = parse(argv, { preset: { type: 'string' }, apply: { type: 'boolean' }, 'dry-run': { type: 'boolean' } }, io.cwd);
-  if (flags.help) { io.out('bum integrate [--preset id] [--dry-run]   (--apply is not available in Phase 1)'); return EXIT.OK; }
-  if (flags['apply']) {
-    io.err('bum integrate --apply is not implemented in Phase 1. Use the generated plan (reports/integration-plan.md) and apply it manually or with the Claude Code skill.');
-    return EXIT.ERROR;
-  }
+  if (flags.help) { io.out('bum integrate [--preset id] [--dry-run | --apply]   Shows the plan and the diff; --apply writes it (git tree must be clean).'); return EXIT.OK; }
   const root = rootOf(flags, io);
   const d = detect(root);
   const preset = ((flags['preset'] as string | undefined) ?? d.suggestedPreset) as PresetId;
   if (!(PRESET_IDS as readonly string[]).includes(preset)) throw new UsageError(`unknown preset "${preset}"`);
+  const apply = flags['apply'] === true && flags['dry-run'] !== true;
+  const plan = planIntegrationChanges(root, preset, d.packageManager);
+  if (apply) {
+    const git = gitClean(root);
+    if (!git.ok) { io.err(`bum integrate --apply refused: ${git.reason}. Nothing was changed.`); return EXIT.VIOLATION; }
+  }
   const a = audit({ root });
   const bypasses = a.findings.filter((f) => f.id === 'UM001');
-  const pm = d.packageManager === 'pnpm' ? 'pnpm add' : d.packageManager === 'yarn' ? 'yarn add' : 'npm install';
-  const react = d.frameworks.includes('react');
-  const steps: { title: string; files: string[]; detail: string }[] = [];
-  steps.push({ title: 'Install the SDK', files: ['package.json'], detail: `${pm} @brilliance/monetization${react ? ' @brilliance/monetization-react' : ''}` });
-  if (!d.monetizationConfig) steps.push({ title: 'Create the policy config', files: ['monetization.config.json'], detail: `bum init --preset ${preset}  (then confirm privacy.audience)` });
-  steps.push({ title: 'Create the monetization instance', files: ['src/monetization.ts (new)'], detail: `createMonetization({ appId, preset: '${preset}', provider: createMockProvider(), testMode: true }) — real providers arrive in Phase 2.` });
-  if (react) steps.push({ title: 'Wrap the app root', files: ['src/main.tsx (or App root)'], detail: '<MonetizationProvider monetization={monetization}>…</MonetizationProvider>' });
-  steps.push({ title: 'Report app state', files: ['game/screen state transitions'], detail: "Call setContext('gameplay' | 'game_completed' | 'home' | …) on every state change (or useAppContext in React). Unknown state blocks forced ads." });
-  steps.push({ title: 'Record completed sessions', files: ['game-over / task-complete handler'], detail: 'monetization.recordSessionCompleted()' });
-  steps.push({ title: 'Add an opt-in rewarded entry point', files: ['result / home screen'], detail: "Show the button only when useRewardedAd(...).available (or check('rewarded').allowed); grant in onReward." });
-  steps.push({ title: 'Pause/restore game state around ads', files: ['audio/input/timer managers'], detail: 'Use onAdStart / onAdEnd callbacks to mute audio, pause timers and restore orientation/input.' });
-  if (bypasses.length) steps.push({ title: 'Route existing ad calls through the SDK', files: [...new Set(bypasses.map((b) => b.file ?? '?'))], detail: 'These files call an ad SDK directly (UM001) and bypass the Policy Engine.' });
-  steps.push({ title: 'Verify', files: [], detail: 'bum validate && bum audit' });
+  const diff = plan.changes.map((c) => `# ${c.path} — ${c.reason}\n${unifiedDiff(c.path, c.before, c.after)}`).join('\n\n');
+  if (apply) for (const c of plan.changes) writeText(join(root, c.path), c.after);
+  const manual = [...plan.manual, ...(bypasses.length ? [`Route direct ad-SDK calls through the SDK (UM001 in ${[...new Set(bypasses.map((b) => b.file ?? '?'))].join(', ')}): see \`bum migrate\`.`] : []), 'Verify: bum validate && bum audit, then on devices: bum test.'];
   const untouched = ['game logic', 'UI design system', 'authentication', 'Firebase Security Rules'];
   const md = [
-    '# Integration plan (dry run)',
+    `# Integration plan (${apply ? 'applied' : 'dry run'})`,
     '',
-    `Preset: **${preset}** · Stack: ${d.frameworks.join(', ') || 'unknown'} · Package manager: ${d.packageManager ?? 'unknown'}`,
+    `Preset: **${preset}** · Stack: ${d.frameworks.join(', ') || 'unknown'} · Provider: ${plan.provider} (test mode) · Package manager: ${d.packageManager ?? 'unknown'}`,
     '',
-    'No files were changed. `--apply` is not available in Phase 1.',
+    apply ? `${plan.changes.length} file(s) written. Review with \`git diff\`; undo with \`git checkout -- . && git clean -fd\` (only bum's changes exist, the tree was clean).` : `No files were changed. Re-run with \`--apply\` on a clean git tree to write the ${plan.changes.length} change(s) below.`,
     '',
-    ...steps.map((s, i) => `${i + 1}. **${s.title}**${s.files.length ? ` — ${s.files.map((f) => `\`${f}\``).join(', ')}` : ''}\n   - ${s.detail}`),
+    '## File changes',
+    '',
+    plan.changes.length ? `\`\`\`diff\n${diff}\n\`\`\`` : '_Nothing to change: already integrated._',
+    '',
+    '## Remaining manual steps',
+    '',
+    ...manual.map((m, i) => `${i + 1}. ${m}`),
     '',
     `Out of scope (never modified): ${untouched.join(', ')}.`,
     '',
   ].join('\n');
   const report = makeReport(io, root, 'monetization-integration-plan', {
-    status: 'not-run',
-    summary: { preset, steps: steps.length, directSdkCalls: bypasses.length, applied: false },
-    data: { steps, detection: d },
-    limitations: ['Dry run only. Automatic application (--apply) is planned for a later phase.'],
+    status: apply ? 'pass' : 'not-run',
+    summary: { preset, provider: plan.provider, fileChanges: plan.changes.length, manualSteps: manual.length, directSdkCalls: bypasses.length, applied: apply },
+    data: { changes: plan.changes.map((c) => ({ path: c.path, action: c.before === null ? 'create' : 'modify', reason: c.reason })), manualSteps: manual, detection: d },
+    limitations: [
+      'Dependencies are added to package.json but not installed.',
+      'Only new files, package.json and a single <App /> root wrap are edited; everything else is a manual step.',
+      'The published @brilliance packages are not on a registry yet; use the workspace packages until release.',
+    ],
   });
   const saved = flags.save ? [...saveReport(root, flags.out, 'integration-plan', report), (() => { const p = join(isAbsolute(flags.out) ? flags.out : join(root, flags.out), 'integration-plan.md'); writeText(p, md); return p; })()] : [];
   emit(io, flags, report, md, md);
   savedNote(io, flags, saved, root);
+  return EXIT.OK;
+}
+
+async function cmdMigrate(argv: string[], io: Io): Promise<number> {
+  const { flags } = parse(argv, { apply: { type: 'boolean' } }, io.cwd);
+  if (flags.help) { io.out('bum migrate [--format text|json|md] [--no-save]   Read-only plan for direct ad-SDK calls (UM001).'); return EXIT.OK; }
+  if (flags['apply']) { io.err('bum migrate --apply: not implemented yet — automatic rewriting is planned; apply the plan by hand (or with the Claude Code skill).'); return EXIT.ERROR; }
+  const root = rootOf(flags, io);
+  const { sites, filesScanned } = planMigration(root);
+  const report = makeReport(io, root, 'monetization-migration-plan', {
+    status: sites.length ? 'warning' : 'pass',
+    summary: { sites: sites.length, files: new Set(sites.map((s) => s.file)).size, filesScanned },
+    data: { sites },
+    limitations: ['Read-only: no file is modified.', 'Pattern-based detection (same rules as bum audit UM001); calls built dynamically are not found.'],
+  });
+  const body = sites.length
+    ? sites.map((s, i) => `${i + 1}. \`${s.file}${s.line ? `:${s.line}` : ''}\` (${s.kind})\n   - now: \`${s.code}\`\n   - use: ${s.replacement}`).join('\n')
+    : 'No direct ad-SDK use found outside the adapter layer.';
+  const md = reportMarkdown(report, 'Migration plan (dry run)', `## Sites\n\n${body}\n\nAfter migrating, run \`bum audit\` — UM001 must be gone.\n`);
+  const saved = flags.save ? saveReport(root, flags.out, 'migration-plan', report, md) : [];
+  emit(io, flags, report, `Migration plan: ${sites.length} site(s) in ${report.summary['files']} file(s)\n\n${body}`, md);
+  savedNote(io, flags, saved, root);
+  return EXIT.OK;
+}
+
+async function cmdTest(argv: string[], io: Io): Promise<number> {
+  const { flags } = parse(argv, {
+    platform: { type: 'string' }, record: { type: 'string' }, result: { type: 'string' }, by: { type: 'string' }, device: { type: 'string' }, notes: { type: 'string' }, list: { type: 'boolean' },
+  }, io.cwd);
+  if (flags.help) {
+    io.out([
+      'bum test [--platform android|ios] [--format text|json|md] [--no-save]   Evaluate the device checklist',
+      'bum test --list                                                     Show the checks and how to run them',
+      `bum test --record DEV-001 --platform android --result pass|fail --by <initials> [--device "Pixel 8, Android 16"] [--notes ...]`,
+      `Evidence is stored in ${EVIDENCE_FILE}. Unverified checks exit 3 (missing evidence).`,
+    ].join('\n'));
+    return EXIT.OK;
+  }
+  const root = rootOf(flags, io);
+  const platformFlag = flags['platform'] as string | undefined;
+  if (platformFlag !== undefined && platformFlag !== 'android' && platformFlag !== 'ios') throw new UsageError('--platform must be android or ios');
+  if (flags['list']) {
+    io.out(flags.format === 'json' ? JSON.stringify(DEVICE_CHECKLIST, null, 2) : DEVICE_CHECKLIST.map((c) => `${c.id} [${c.platforms.join(', ')}] ${c.title}\n    ${c.how}`).join('\n'));
+    return EXIT.OK;
+  }
+  const ev = readEvidence(root);
+  if (!ev.ok) { io.err(`${EVIDENCE_FILE}: ${ev.reason}`); return EXIT.ERROR; }
+
+  if (flags['record'] !== undefined) {
+    const id = flags['record'] as string;
+    const item = DEVICE_CHECKLIST.find((c) => c.id === id);
+    if (!item) throw new UsageError(`unknown check "${id}" (see bum test --list)`);
+    if (!platformFlag || !item.platforms.includes(platformFlag)) throw new UsageError(`--platform must be one of ${item.platforms.join(', ')} for ${id}`);
+    const result = flags['result'] as string | undefined;
+    if (result !== 'pass' && result !== 'fail') throw new UsageError('--result must be pass or fail');
+    const by = ((flags['by'] as string | undefined) ?? '').trim();
+    if (!by) throw new UsageError('--by is required: only results a person verified are recorded');
+    if (by.includes('@')) throw new UsageError('--by: use initials or a role, not an e-mail address');
+    ev.value.entries.push({ id, platform: platformFlag, result, verifiedBy: by, verifiedAt: io.now().toISOString(), ...(flags['device'] ? { device: flags['device'] as string } : {}), ...(flags['notes'] ? { notes: flags['notes'] as string } : {}) });
+    writeEvidence(root, ev.value);
+    const entry = ev.value.entries.at(-1)!;
+    io.out(flags.format === 'json' ? JSON.stringify({ recorded: entry, evidenceFile: EVIDENCE_FILE }) : `Recorded ${id} (${platformFlag}): ${result} — ${EVIDENCE_FILE}`);
+    return EXIT.OK;
+  }
+
+  const d = detect(root);
+  const platforms: DevicePlatform[] = platformFlag ? [platformFlag] : (['android', 'ios'] as const).filter((p) => d.platforms[p]);
+  if (platforms.length === 0) { io.err('bum test: no android/ or ios/ project found — pass --platform to evaluate the checklist anyway.'); return EXIT.MISSING_EVIDENCE; }
+  const items = evaluateChecklist(platforms, ev.value.entries);
+  const n = (s: string) => items.filter((i) => i.status === s).length;
+  const status = n('fail') ? 'fail' : n('missing-evidence') ? 'unknown' : 'pass';
+  const report = makeReport(io, root, 'monetization-device-test', {
+    status,
+    summary: { platforms: platforms.join(', '), checks: items.length, pass: n('pass'), fail: n('fail'), missingEvidence: n('missing-evidence') },
+    findings: items.filter((i) => i.status !== 'pass').map((i) => ({ id: i.id, severity: i.status === 'fail' ? 'error' : 'warning', title: `${i.title} (${i.platform})`, message: i.status === 'fail' ? `Recorded as failed by ${i.evidence!.verifiedBy}${i.evidence!.notes ? `: ${i.evidence!.notes}` : ''}` : 'Not verified on a device yet (missing evidence).', remediation: i.how })),
+    data: { items, evidenceFile: EVIDENCE_FILE },
+    limitations: [
+      'This command does not run ads or drive a device: results come only from people who ran the checks and recorded them.',
+      'Automated tests (fake plugin, mock provider) are not counted as device evidence.',
+    ],
+  });
+  const icon = { pass: '✔', fail: '✖', 'missing-evidence': '?' } as const;
+  const text = [`Device checklist: ${status.toUpperCase()} — ${n('pass')} pass, ${n('fail')} fail, ${n('missing-evidence')} missing evidence`, ...items.map((i) => `  ${icon[i.status]} ${i.id} ${i.platform.padEnd(7)} ${i.title}`)].join('\n');
+  const md = reportMarkdown(report, 'Device verification');
+  const saved = flags.save ? saveReport(root, flags.out, 'device-test', report, md) : [];
+  emit(io, flags, report, text, md);
+  savedNote(io, flags, saved, root);
+  if (status === 'fail') return EXIT.VIOLATION;
+  if (status === 'unknown') return EXIT.MISSING_EVIDENCE;
   return EXIT.OK;
 }
 

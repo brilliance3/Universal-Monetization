@@ -3,8 +3,8 @@
 게임·일반 앱·교육 앱·AI 서비스·웹 서비스에 공통으로 적용하는 **이용자 경험 우선** 광고·수익화 SDK입니다.
 광고를 많이 보여주는 것이 아니라, **서비스 운영비를 충당하는 최소한의 광고**를 안전하게 운영하는 것이 목표입니다.
 
-> 상태: **Phase 1 (Core SDK) — v0.1.0, 실험 단계.** 실제 광고 공급자(AdMob 등), 인앱결제, Firebase 연동은 아직 구현되지 않았습니다.
-> 현재는 Mock Provider로 정책 엔진 전체를 검증할 수 있습니다. 구현 현황은 [docs/implementation-plan.md](docs/implementation-plan.md)를 보세요.
+> 상태: **Phase 2 — v0.1.0, 실험 단계.** Capacitor용 AdMob + UMP/ATT Adapter가 있지만 **테스트 광고 전용이며 실기기 검증 전**입니다. 인앱결제·Firebase 연동은 아직 없습니다.
+> 정책 엔진 전체는 Mock Provider와 AdMob 플러그인 가짜 구현으로 자동 검증됩니다. 구현 현황은 [docs/implementation-plan.md](docs/implementation-plan.md)를 보세요.
 
 ## 무엇이 다른가
 
@@ -54,7 +54,10 @@ bum validate                   # 스키마 + 안전 한도 검증
 bum audit                      # 정책·보안 검수 → reports/monetization-audit.{json,md}
 bum doctor                     # 설정 진단
 bum simulate --revenue 75000 --cost 50000   # 운영비 충당률 시뮬레이션
-bum integrate --dry-run        # 통합 계획 (Phase 1은 dry run만)
+bum integrate                  # 통합 계획 + diff (dry run)
+bum integrate --apply          # 적용 (깨끗한 git 트리에서만)
+bum migrate                    # 직접 광고 SDK 호출 → SDK 교체 계획
+bum test --list                # 실기기 검증 체크리스트 (증거 없으면 종료 코드 3)
 bum disable --apply            # 광고 비활성화
 ```
 
@@ -73,10 +76,11 @@ bum disable --apply            # 광고 비활성화
 | `@brilliance/monetization-revenue-engine` | 운영비 충당률 계산 및 규칙 기반 권고 |
 | `@brilliance/monetization-adapter-storage` | 메모리 / Web Storage / 비동기 KV 저장소 |
 | `@brilliance/monetization-adapter-mock` | 네트워크를 쓰지 않는 결정론적 Mock Provider |
+| `@brilliance/monetization-adapter-admob` | AdMob(Capacitor) Provider + UMP/ATT ConsentAdapter (테스트 광고 강제, 실기기 미검증) |
 | `@brilliance/monetization-react` | React 바인딩 |
 | `@brilliance/monetization-cli` | `bum` CLI |
 
-공통 스키마: [`schemas/`](schemas) · Preset: [`presets/`](presets) · 예제: [`examples/react-game`](examples/react-game) · Claude Code Skill: [`skills/universal-monetization`](skills/universal-monetization)
+공통 스키마: [`schemas/`](schemas) · Preset: [`presets/`](presets) · 예제: [`examples/react-game`](examples/react-game), [`examples/capacitor-game`](examples/capacitor-game) · Claude Code Skill: [`skills/universal-monetization`](skills/universal-monetization)
 
 ## 개발
 

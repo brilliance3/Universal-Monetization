@@ -37,6 +37,10 @@ jobs:
         run: pnpm test:coverage
       - name: Monetization audit of the example app
         run: node packages/cli/dist/bin.js audit --root examples/react-game --strict --no-save
+      - name: Monetization audit of the Capacitor example
+        run: node packages/cli/dist/bin.js audit --root examples/capacitor-game --strict --no-save
+      - name: Capacitor example web build
+        run: pnpm --filter @brilliance/example-capacitor-game build
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -28,6 +28,8 @@
     "report:tests": "vitest run --coverage --reporter=default --reporter=json --outputFile.json=test-results/vitest-results.json && node tools/scripts/test-report.mjs"
   },
   "devDependencies": {
+    "@capacitor-community/admob": "9.0.1",
+    "@capacitor/core": "^9.2.0",
     "@changesets/cli": "3.2.0",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "1.63.0",

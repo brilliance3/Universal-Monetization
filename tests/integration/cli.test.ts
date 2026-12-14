@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -41,13 +42,13 @@ describe('bum — general', () => {
     expect((await bum(tmpdir(), 'detect', '--format', 'xml')).code).toBe(EXIT.ERROR);
   });
 
-  it.each(['report', 'optimize', 'test', 'migrate', 'update'])('planned command %s reports "not implemented" (exit 2)', async (cmd) => {
+  it.each(['report', 'optimize', 'update'])('planned command %s reports "not implemented" (exit 2)', async (cmd) => {
     const r = await bum(tmpdir(), cmd);
     expect(r.code).toBe(EXIT.ERROR);
     expect(r.stderr).toMatch(/not implemented yet/);
   });
 
-  it.each(['detect', 'init', 'validate', 'audit', 'doctor', 'simulate', 'integrate', 'disable'])('%s --help', async (cmd) => {
+  it.each(['detect', 'init', 'validate', 'audit', 'doctor', 'simulate', 'integrate', 'migrate', 'test', 'disable'])('%s --help', async (cmd) => {
     const r = await bum(tmpdir(), cmd, '--help');
     expect(r.code).toBe(EXIT.OK);
     expect(r.stdout).toMatch(new RegExp(`bum ${cmd}`));
@@ -246,8 +247,142 @@ describe('bum integrate', () => {
     expect(readFileSync(join(dir, 'src/ads.ts'), 'utf8')).toBe(before);
     expect(existsSync(join(dir, 'reports/integration-plan.md'))).toBe(true);
     expect(reportSchema(JSON.parse(readFileSync(join(dir, 'reports/integration-plan.json'), 'utf8')))).toBe(true);
-    expect((await bum(dir, 'integrate', '--apply')).code).toBe(EXIT.ERROR);
     expect((await bum(dir, 'integrate', '--preset', 'x')).code).toBe(EXIT.ERROR);
     expect((await bum(project({ 'package.json': pkg({}), 'package-lock.json': '' }), 'integrate', '--no-save', '--format', 'json')).json().summary.preset).toBe('utility-app');
+  });
+});
+
+const git = (dir: string, ...args: string[]) => execFileSync('git', ['-c', 'user.name=bum-test', '-c', 'user.email=bum-test@example.invalid', '-c', 'commit.gpgsign=false', ...args], { cwd: dir, stdio: 'pipe' }).toString();
+function gitProject(files: Record<string, string>): string {
+  const dir = project(files);
+  git(dir, 'init', '-q');
+  git(dir, 'add', '-A');
+  git(dir, 'commit', '-q', '-m', 'init');
+  return dir;
+}
+
+const capacitorReactApp = {
+  'package.json': JSON.stringify({ name: 'cap-game', dependencies: { react: '19', 'react-dom': '19', '@capacitor/core': '8', '@capacitor-community/admob': '9', phaser: '3' } }, null, 2) + '\n',
+  'tsconfig.json': '{}\n',
+  'src/main.tsx': "import { createRoot } from 'react-dom/client';\nimport { App } from './App';\n\ncreateRoot(document.getElementById('root')!).render(<App />);\n",
+  'src/App.tsx': 'export function App() { return null; }\n',
+  '.gitignore': 'reports/\n',
+};
+
+describe('bum integrate --apply', () => {
+  it('refuses outside git or with uncommitted changes, and changes nothing', async () => {
+    const plain = project(capacitorReactApp);
+    const r = await bum(plain, 'integrate', '--apply', '--no-save');
+    expect(r.code).toBe(EXIT.VIOLATION);
+    expect(r.stderr).toMatch(/not a git repository/);
+    expect(existsSync(join(plain, 'src/monetization.provider.ts'))).toBe(false);
+
+    const dirty = gitProject(capacitorReactApp);
+    writeFileSync(join(dirty, 'src/App.tsx'), 'export function App() { return 1; }\n');
+    const d = await bum(dirty, 'integrate', '--apply', '--no-save');
+    expect(d.code).toBe(EXIT.VIOLATION);
+    expect(d.stderr).toMatch(/uncommitted changes/);
+    expect(existsSync(join(dirty, 'monetization.config.json'))).toBe(false);
+  });
+
+  it('dry run shows the diff without writing; --apply writes exactly that, and is idempotent', async () => {
+    const dir = gitProject(capacitorReactApp);
+    const dry = await bum(dir, 'integrate', '--no-save');
+    expect(dry.code).toBe(EXIT.OK);
+    expect(dry.stdout).toMatch(/No files were changed/);
+    expect(dry.stdout).toMatch(/\+\+\+ b\/src\/monetization\.provider\.ts/);
+    expect(dry.stdout).toMatch(/-createRoot\(document\.getElementById\('root'\)!\)\.render\(<App \/>\);/);
+    expect(git(dir, 'status', '--porcelain')).toBe('');
+
+    const r = await bum(dir, 'integrate', '--apply', '--format', 'json');
+    expect(r.code).toBe(EXIT.OK);
+    const rep = r.json();
+    expect(reportSchema(rep)).toBe(true);
+    expect(rep.summary).toMatchObject({ applied: true, provider: 'admob', fileChanges: 4 });
+    const provider = readFileSync(join(dir, 'src/monetization.provider.ts'), 'utf8');
+    expect(provider).toMatch(/createAdMobProvider\(\{ plugin: AdMob, platform \}\)/);
+    expect(provider).toMatch(/testMode: true/);
+    expect(provider).not.toMatch(/ca-app-pub-/);
+    expect(readFileSync(join(dir, 'src/main.tsx'), 'utf8')).toMatch(/<MonetizationProvider monetization=\{monetization\}><App \/><\/MonetizationProvider>/);
+    const pkgJson = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'));
+    expect(pkgJson.dependencies).toMatchObject({ '@brilliance/monetization': '^0.1.0', '@brilliance/monetization-react': '^0.1.0', '@brilliance/monetization-adapter-admob': '^0.1.0', phaser: '3' });
+    expect(JSON.parse(readFileSync(join(dir, 'monetization.config.json'), 'utf8')).enabled).toBe(true);
+
+    // The generated wiring is adapter-layer code: the audit does not flag it as a bypass.
+    const audited = await bum(dir, 'audit', '--no-save', '--format', 'json');
+    expect(audited.json().findings.filter((f: { id: string }) => f.id === 'UM001' || f.id === 'UM012')).toEqual([]);
+
+    git(dir, 'add', '-A');
+    git(dir, 'commit', '-q', '-m', 'integrate');
+    const again = await bum(dir, 'integrate', '--apply', '--no-save', '--format', 'json');
+    expect(again.json().summary.fileChanges).toBe(0);
+  });
+
+  it('uses the mock provider without AdMob and leaves a manual step when the root cannot be wrapped safely', async () => {
+    const dir = gitProject({ 'package.json': pkg({ dependencies: { react: '19' } }), 'src/main.jsx': 'render(<App />); render(<App />);\n', '.gitignore': 'reports/\n' });
+    const r = await bum(dir, 'integrate', '--apply', '--format', 'json');
+    expect(r.json().summary).toMatchObject({ provider: 'mock', fileChanges: 3 });
+    expect(readFileSync(join(dir, 'src/monetization.provider.js'), 'utf8')).toMatch(/createMockProvider\(\)/);
+    expect(r.json().data.manualSteps.join('\n')).toMatch(/could not find exactly one <App \/>/);
+  });
+});
+
+describe('bum migrate', () => {
+  it('plans a replacement for every direct ad-SDK use and changes nothing', async () => {
+    const ads = "import { AdMob } from '@capacitor-community/admob';\nexport async function between() {\n  await AdMob.showInterstitial();\n}\nexport const reward = () => AdMob.showRewardVideoAd();\n";
+    const dir = project({ 'package.json': pkg({ dependencies: { '@capacitor-community/admob': '9' } }), 'src/ads.ts': ads, 'src/adapters/admob.ts': "import { AdMob } from '@capacitor-community/admob';\nAdMob.showInterstitial();\n" });
+    const r = await bum(dir, 'migrate', '--format', 'json');
+    expect(r.code).toBe(EXIT.OK);
+    const rep = r.json();
+    expect(reportSchema(rep)).toBe(true);
+    expect(rep.status).toBe('warning');
+    const sites = rep.data.sites as { file: string; kind: string; replacement: string }[];
+    expect(sites.every((s) => s.file === 'src/ads.ts')).toBe(true);
+    expect(sites.map((s) => s.kind).sort()).toEqual(['import', 'show']);
+    expect(sites.find((s) => s.kind === 'show')!.replacement).toMatch(/showInterstitial/);
+    expect(readFileSync(join(dir, 'src/ads.ts'), 'utf8')).toBe(ads);
+    expect(existsSync(join(dir, 'reports/migration-plan.md'))).toBe(true);
+    expect((await bum(dir, 'migrate', '--apply')).stderr).toMatch(/not implemented yet/);
+    expect((await bum(project({ 'package.json': pkg({}) }), 'migrate', '--no-save', '--format', 'json')).json().status).toBe('pass');
+  });
+});
+
+describe('bum test (device checklist)', () => {
+  it('reports missing evidence (exit 3) until a person records results', async () => {
+    const dir = project({ 'package.json': pkg({}), 'android/app/src/main/AndroidManifest.xml': '<manifest/>' });
+    const r = await bum(dir, 'test', '--format', 'json');
+    expect(r.code).toBe(EXIT.MISSING_EVIDENCE);
+    const rep = r.json();
+    expect(reportSchema(rep)).toBe(true);
+    expect(rep.status).toBe('unknown');
+    expect(rep.summary).toMatchObject({ platforms: 'android', pass: 0, fail: 0 });
+    expect(rep.data.items.every((i: { platform: string }) => i.platform === 'android')).toBe(true);
+
+    const checks = rep.data.items.map((i: { id: string }) => i.id) as string[];
+    for (const id of checks) expect((await bum(dir, 'test', '--record', id, '--platform', 'android', '--result', 'pass', '--by', 'QA')).code).toBe(EXIT.OK);
+    expect((await bum(dir, 'test', '--no-save')).code).toBe(EXIT.OK);
+
+    const rec = await bum(dir, 'test', '--record', 'DEV-004', '--platform', 'android', '--result', 'fail', '--by', 'QA', '--notes', 'reward granted twice after rotation', '--format', 'json');
+    expect(rec.json().recorded).toMatchObject({ id: 'DEV-004', result: 'fail', verifiedBy: 'QA' });
+    const failed = await bum(dir, 'test', '--no-save', '--format', 'json');
+    expect(failed.code).toBe(EXIT.VIOLATION);
+    expect(failed.json().findings[0]).toMatchObject({ id: 'DEV-004', severity: 'error' });
+  });
+
+  it('validates recording input and handles projects without native platforms', async () => {
+    const dir = project({ 'package.json': pkg({}) });
+    expect((await bum(dir, 'test')).code).toBe(EXIT.MISSING_EVIDENCE);
+    expect((await bum(dir, 'test', '--platform', 'ios', '--no-save', '--format', 'json')).json().summary.platforms).toBe('ios');
+    expect((await bum(dir, 'test', '--platform', 'web')).code).toBe(EXIT.ERROR);
+    expect((await bum(dir, 'test', '--record', 'DEV-999', '--platform', 'ios', '--result', 'pass', '--by', 'QA')).code).toBe(EXIT.ERROR);
+    expect((await bum(dir, 'test', '--record', 'DEV-009', '--platform', 'ios', '--result', 'pass', '--by', 'QA')).code).toBe(EXIT.ERROR);
+    expect((await bum(dir, 'test', '--record', 'DEV-001', '--platform', 'ios', '--result', 'ok', '--by', 'QA')).code).toBe(EXIT.ERROR);
+    expect((await bum(dir, 'test', '--record', 'DEV-001', '--platform', 'ios', '--result', 'pass')).code).toBe(EXIT.ERROR);
+    expect((await bum(dir, 'test', '--record', 'DEV-001', '--platform', 'ios', '--result', 'pass', '--by', 'qa@example.invalid')).code).toBe(EXIT.ERROR);
+    expect(existsSync(join(dir, 'monetization.device-evidence.json'))).toBe(false);
+    expect((await bum(dir, 'test', '--list')).stdout).toMatch(/DEV-008/);
+    expect(JSON.parse((await bum(dir, 'test', '--list', '--format', 'json')).stdout)).toHaveLength(10);
+    writeFileSync(join(dir, 'monetization.device-evidence.json'), '{"entries": 3}');
+    expect((await bum(dir, 'test', '--platform', 'ios')).code).toBe(EXIT.ERROR);
   });
 });

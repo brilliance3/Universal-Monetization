@@ -24,7 +24,9 @@
         "monetization-detect",
         "monetization-simulation",
         "monetization-doctor",
-        "monetization-integration-plan"
+        "monetization-integration-plan",
+        "monetization-migration-plan",
+        "monetization-device-test"
       ]
     },
     "tool": {
@@ -108,7 +110,8 @@
         "properties": {
           "id": {
             "type": "string",
-            "pattern": "^UM\\d{3}$"
+            "pattern": "^(UM\\d{3}|DEV-\\d{3})$",
+            "description": "UMxxx: audit rules; DEV-xxx: device verification checks (bum test)"
           },
           "severity": {
             "enum": [

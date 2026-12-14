@@ -1,4 +1,6 @@
-# 개발 보고서 — Phase 1 (Core SDK)
+# 개발 보고서 — Phase 1 (Core SDK) · Phase 2 (공급자·동의·플랫폼)
+
+> Phase 2 결과는 맨 아래 §9에 있습니다. §1–8은 Phase 1 종료 시점 기록입니다.
 
 - 작성일: 2026-12-14
 - 범위: spec §23.4 Phase 1 산출물 13종
@@ -136,3 +138,61 @@ node packages/cli/dist/bin.js audit --root examples/react-game --out "$PWD/repor
 ```
 
 환경: Node 22, pnpm 10.28, TypeScript 5.9.3 고정. TypeScript 7은 typescript-eslint 8.x가 지원하지 않습니다. Playwright 1.63.0과 Chromium을 사용했습니다.
+
+## 9. Phase 2 결과
+
+- 작성일: 2026-12-14
+- 기반 커밋: `8817c39` (Phase 1)
+- 수치 출처: `reports/test-report.json` (`pnpm report:tests`로 다시 생성)
+
+### 9.1 검증 결과
+
+| 항목 | 결과 |
+| --- | --- |
+| 패키지 | 12개 (adapter-admob 추가). 런타임 서드파티 의존성 0. AdMob 플러그인은 optional peer이며, 플러그인 객체를 주입받음 |
+| `pnpm verify` | ✅ presets → deps("12 packages … acyclic") → lint → typecheck → build → test:coverage |
+| 단위·통합·계약 테스트 | ✅ 318 / 318 (unit 165, integration 97, contract 56) |
+| 커버리지 | ✅ statements 98.22 · branches 93.49 · functions 96.51 · lines 99.34. adapter-admob 임계값(95/90/90/95) 신설, 충족 |
+| E2E (Playwright, React 예제) | ✅ 10 / 10 |
+| Capacitor 예제 | ✅ 웹 빌드, `tsc`, `bum audit --strict` PASS, 브라우저 스모크(보상 지급, 외부 요청 0건) · ✅ `cap add android` 생성 · ⬜ Gradle 빌드 미실행 |
+| `pnpm audit` | ✅ No known vulnerabilities (prod, all) |
+
+### 9.2 구현 내역
+
+| 작업 | 상태 | 내용 |
+| --- | --- | --- |
+| 2.1 core 리팩터링 | ✅ | `monetization.ts` 817 → 494줄. `preload()`가 개인정보 요청 옵션을 전달하지 않던 버그와 일시 중단된 공급자에도 preload하던 문제를 함께 수정 |
+| 2.2 AdMob Adapter | 🟡 | 완료 판정은 dismissed 이벤트로 한다. 조기 종료는 보상 없음. 지연 보상은 500ms 동안 인정한다. no fill은 실패로 세지 않는다. 동의 철회 시 미리 로드한 개인화 광고는 폐기한다. 로드 타임아웃 15s, 표시 상한 110s를 둔다. testMode에서는 데모 unit을 강제한다 |
+| 2.3 UMP/ATT | 🟡 | 순서: UMP → 폼(필요 시) → iOS ATT. ATT는 미결정·광고 가능·동의 연령 이상일 때만 묻는다. 개인정보 옵션 폼 재진입(core `showPrivacyOptions()`, React `useAdConsent`) 지원. 동의 연령 미만 신호를 UMP와 SDK 초기화에 전달 |
+| 2.4 계약 테스트 키트 | ✅ | Mock과 AdMob 모두 같은 21개 행동 테스트를 통과 |
+| 2.5 `integrate --apply` | ✅ | git 트리가 깨끗할 때만 적용. 적용 전 diff 표시. 같은 명령을 다시 실행해도 결과가 같다(멱등). 생성 코드는 `bum audit`에서 UM001·UM012가 없다 |
+| 2.6 `migrate` | ✅ | 읽기 전용 계획. `--apply`는 미구현(종료 코드 2) |
+| 2.7 `test` | ✅ | 체크리스트 10항목. 사람이 기록한 결과만 증거로 친다. 증거가 없으면 3, 실패면 1 |
+| 2.8 Capacitor 예제 | 🟡 | 위 9.1 참조 |
+
+계획과 다른 점:
+- 계획은 Adapter 패키지 2개(adapter-admob-capacitor, adapter-consent-ump)였으나 하나로 합쳤다. 둘 다 같은 플러그인 하나만 감싸기 때문이다.
+- 계약 테스트는 `provider.schema.json`의 `adResult`로 결과를 검증한다.
+
+### 9.3 검증되지 않은 것 (자동 테스트만으로 완료 처리하지 않음)
+
+- **실제 AdMob 광고 표시, UMP 폼, ATT 프롬프트:** 실기기에서 실행하지 않았다.
+  - 검증 근거는 두 가지다.
+    - 플러그인 소스(v9.0.1)에서 확인한 promise·이벤트 순서를 재현한 가짜 플러그인
+    - 실제 플러그인 타입·enum과의 계약 테스트
+  - 남은 확인은 `bum test` 체크리스트 DEV-001~010이다.
+- **Android Gradle 빌드:** 개발 환경에 Android SDK가 없어 실행하지 못했다.
+  - 수동 워크플로 `.github/workflows/android-example.yml`을 추가했지만 아직 실행하지 않았다.
+  - Capacitor 9 CLI는 Node 24 이상이 필요하다. 저장소 CI는 Node 22이므로, 프로젝트 생성은 `npx -p node@24`로 했다.
+- **iOS 프로젝트:** 생성하지 않았다. macOS가 필요하다.
+- **Google 샘플 AdMob 앱 ID** (`strings.xml`의 `~3347511713`): 오프라인 자료로 확인하지 못했다. 첫 기기 실행 전에 Google 문서와 대조해야 한다.
+- **SDK 재초기화 시 태그 갱신 여부:** 앱을 시작한 뒤 연령 신호가 바뀌면 `initialize()`를 다시 불렀을 때 아동·동의 연령 미만 태그가 갱신되는지 확인하지 않았다. 문서에는 한계로 표기했다.
+- **GitHub Actions:** 이번 변경분은 아직 실행되지 않았다.
+- **app-publisher PLAY-007, app-auditor PRIV-007:** 이제 적용 대상이다(광고 SDK 설치 예제가 있음). 교차 실행은 하지 않았다.
+
+### 9.4 사용자 승인이 필요해 진행하지 않은 것
+
+- AdMob 계정·앱 등록·운영 ad unit 생성
+- UMP 메시지 게시
+- `app-ads.txt` 게시
+- 실기기 테스트, 스토어 제출

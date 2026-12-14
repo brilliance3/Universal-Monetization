@@ -56,12 +56,37 @@ mock.calls;   // 호출 기록 (테스트 검증용)
 
 `presenter` 옵션으로 UI에 가짜 광고를 띄워 사람이 닫는 흐름을 재현할 수 있습니다(예제 게임 참조).
 
+## AdMob (Capacitor)
+
+```ts
+import { AdMob } from '@capacitor-community/admob';
+import { Capacitor } from '@capacitor/core';
+import { createAdMobConsentAdapter, createAdMobProvider } from '@brilliance/monetization-adapter-admob';
+
+const platform = Capacitor.getPlatform();
+createMonetization({
+  appId, preset: 'casual-game',
+  provider: createAdMobProvider({ plugin: AdMob, platform }),
+  consent: createAdMobConsentAdapter({ plugin: AdMob, platform }),
+});
+```
+
+- 플러그인 객체를 주입받으므로 패키지 런타임 의존성은 0개입니다(`@capacitor-community/admob` v9는 optional peer).
+- testMode에서는 앱이 설정한 ad unit과 관계없이 Google 데모 ad unit + `isTesting`을 씁니다.
+- 완료 여부는 `show*()` promise가 아니라 **dismissed 이벤트**로 판단합니다(플러그인의 보상형 promise는 보상 시점에 resolve되고, 일찍 닫으면 `REWARDED_AD_CANCELLED`로 reject).
+- 노출 기록은 showed 또는 impression 이벤트, no fill은 공급자 실패로 세지 않습니다.
+- 상세 동작표: [`packages/adapter-admob/README.md`](../packages/adapter-admob/README.md).
+
+## 계약 테스트 키트
+
+새 공급자 Adapter는 `tests/contract/provider-kit.ts`의 `describeProviderContract(harness)`로 같은 행동 테스트를 통과해야 합니다. harness는 다음 광고 결과(`completed`·`dismissed`·`failed`·`no_fill`·`hang`)를 지정하는 방법만 제공하면 됩니다. 실제 광고 네트워크는 호출하지 않습니다.
+
 ## 계획된 Adapter
 
 | Adapter | Phase | 상태 |
 | --- | --- | --- |
-| AdMob (Capacitor) | 2 | ⬜ |
-| Google UMP / ATT ConsentAdapter | 2 | ⬜ |
+| AdMob (Capacitor) — `@brilliance/monetization-adapter-admob` | 2 | 🟡 구현·자동 테스트 완료, 실기기 미검증 |
+| Google UMP / ATT ConsentAdapter (같은 패키지) | 2 | 🟡 구현·자동 테스트 완료, 실기기 미검증 |
 | Firebase Remote Config `RemoteConfigSource` | 3 | ⬜ |
 | AdSense / Google Publisher Tag (웹) | 6 | ⬜ |
 | AdMob (React Native / Flutter / Unity) | 6 | ⬜ |

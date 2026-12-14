@@ -15,7 +15,7 @@ const AD_UNIT_RE = /ca-app-pub-(\d{16})[/~](\d{8,12})/g;
 const DIRECT_SHOW_RE = /\b(AdMob\.(showInterstitial|showRewardVideoAd|showRewardInterstitialAd|showBanner|prepareInterstitial)|InterstitialAd\.(createForAdRequest|load)|RewardedAd\.(createForAdRequest|load)|AppOpenAd\.(createForAdRequest|load)|RewardedAd\.load|InterstitialAd\.load|GADInterstitialAd|GADRewardedAd)\b/;
 
 /** Consent API usage (Google UMP / Apple ATT / this SDK's ConsentAdapter). Ad plugins bundle UMP, so usage matters, not presence. */
-const CONSENT_API_RE = /\b(requestConsentInfo(Update)?|showConsentForm|loadAndShowConsentFormIfRequired|AdsConsent\.|ConsentInformation|UMPConsentInformation|requestTrackingAuthorization|trackingAuthorizationStatus|ConsentAdapter|initialConsent)\b/;
+const CONSENT_API_RE = /\b(requestConsentInfo(Update)?|showConsentForm|loadAndShowConsentFormIfRequired|AdsConsent\.|ConsentInformation|UMPConsentInformation|requestTrackingAuthorization|trackingAuthorizationStatus|ConsentAdapter|create\w*ConsentAdapter|initialConsent)\b/;
 
 const SECRET_PATTERNS: [RegExp, string][] = [
   [/-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----/, 'private key'],

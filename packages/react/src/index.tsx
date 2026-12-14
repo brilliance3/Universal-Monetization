@@ -80,6 +80,22 @@ export function useAdDecision(format: AdFormat): PolicyDecision {
 
 export type AdHookStatus = 'idle' | 'showing' | 'finished';
 
+export interface AdHookOptions {
+  /**
+   * Load the ad ahead of time whenever the policy currently allows the format, and again
+   * after each ad (ads are single-use). Loads only happen when an ad could be shown, so no
+   * request is made without consent, for children or for premium users. Default true.
+   */
+  preload?: boolean;
+}
+
+function useAutoPreload(m: Monetization, format: AdFormat, allowed: boolean, status: AdHookStatus, enabled: boolean, placement?: string): void {
+  useEffect(() => {
+    if (!enabled || !allowed || status === 'showing') return;
+    void m.preload(format, placement ? { placement } : {});
+  }, [m, format, allowed, status, enabled, placement]);
+}
+
 export interface UseInterstitialAd {
   decision: PolicyDecision;
   available: boolean;
@@ -88,10 +104,11 @@ export interface UseInterstitialAd {
   show: () => Promise<ShowResult>;
 }
 
-export function useInterstitialAd(options: ShowOptions = {}): UseInterstitialAd {
+export function useInterstitialAd(options: ShowOptions & AdHookOptions = {}): UseInterstitialAd {
   const m = useMonetization();
   const decision = useAdDecision('interstitial');
   const [status, setStatus] = useState<AdHookStatus>('idle');
+  useAutoPreload(m, 'interstitial', decision.allowed, status, options.preload !== false, options.placement);
   const [lastResult, setLast] = useState<ShowResult | null>(null);
   const opts = useRef(options);
   opts.current = options;
@@ -114,10 +131,11 @@ export interface UseRewardedAd {
   show: () => Promise<RewardedShowResult>;
 }
 
-export function useRewardedAd(options: RewardedShowOptions): UseRewardedAd {
+export function useRewardedAd(options: RewardedShowOptions & AdHookOptions): UseRewardedAd {
   const m = useMonetization();
   const decision = useAdDecision('rewarded');
   const [status, setStatus] = useState<AdHookStatus>('idle');
+  useAutoPreload(m, 'rewarded', decision.allowed, status, options.preload !== false, options.placement);
   const [lastResult, setLast] = useState<RewardedShowResult | null>(null);
   const opts = useRef(options);
   opts.current = options;
@@ -131,7 +149,16 @@ export function useRewardedAd(options: RewardedShowOptions): UseRewardedAd {
   return { decision, available: decision.allowed, status, lastResult, show };
 }
 
-export function useAdConsent(): { consent: ConsentState; setConsent: (s: ConsentState) => void } {
+export interface UseAdConsent {
+  consent: ConsentState;
+  setConsent: (s: ConsentState) => void;
+  /** Show a "Privacy options" entry point (e.g. in settings) when true — required under GDPR. */
+  privacyOptionsRequired: boolean;
+  /** Open the consent platform's privacy options form (needs a ConsentAdapter that supports it). */
+  showPrivacyOptions: () => ReturnType<Monetization['showPrivacyOptions']>;
+}
+
+export function useAdConsent(): UseAdConsent {
   const m = useMonetization();
   const [consent, setLocal] = useState<ConsentState>(() => m.getDiagnostics().consent);
   const version = useMonetizationVersion(m);
@@ -140,7 +167,8 @@ export function useAdConsent(): { consent: ConsentState; setConsent: (s: Consent
     m.setConsent(s);
     setLocal({ ...s });
   }, [m]);
-  return { consent, setConsent };
+  const showPrivacyOptions = useCallback(() => m.showPrivacyOptions(), [m]);
+  return { consent, setConsent, privacyOptionsRequired: consent.privacyOptionsRequired === true, showPrivacyOptions };
 }
 
 export function useEntitlements(): {

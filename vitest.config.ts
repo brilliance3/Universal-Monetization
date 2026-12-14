@@ -9,7 +9,7 @@ export default defineConfig({
       { find: /^@brilliance\/monetization$/, replacement: pkg('core/src/index.ts') },
       { find: /^@brilliance\/monetization-react$/, replacement: pkg('react/src/index.tsx') },
       { find: /^@brilliance\/monetization-cli$/, replacement: pkg('cli/src/index.ts') },
-      ...['config-schema', 'context-engine', 'frequency-controller', 'policy-engine', 'reward-engine', 'revenue-engine', 'adapter-storage', 'adapter-mock'].map(
+      ...['config-schema', 'context-engine', 'frequency-controller', 'policy-engine', 'reward-engine', 'revenue-engine', 'adapter-storage', 'adapter-mock', 'adapter-admob'].map(
         (name) => ({ find: new RegExp(`^@brilliance/monetization-${name}$`), replacement: pkg(`${name}/src/index.ts`) }),
       ),
     ],
@@ -29,6 +29,8 @@ export default defineConfig({
         'packages/context-engine/src/**': { statements: 95, branches: 95, functions: 95, lines: 95 },
         'packages/config-schema/src/**': { statements: 95, branches: 90, functions: 95, lines: 95 },
         'packages/reward-engine/src/**': { statements: 95, branches: 90, functions: 95, lines: 95 },
+        // Provider adapters: behaviour is pinned by the contract kit and the fake plugin.
+        'packages/adapter-admob/src/**': { statements: 95, branches: 90, functions: 90, lines: 95 },
       },
     },
   },
