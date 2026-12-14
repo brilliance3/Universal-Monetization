@@ -1,0 +1,4 @@
+{
+  "functions": [{ "source": ".", "runtime": "nodejs22", "predeploy": ["pnpm run build"] }],
+  "firestore": { "rules": "firestore.rules" }
+}

@@ -1,0 +1,80 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Verify (lint · typecheck · build · tests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Presets in sync
+        run: pnpm presets:check
+      - name: Version constants in sync
+        run: pnpm versions:check
+      - name: Package dependency rules
+        run: pnpm deps:check
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm build
+      - name: Unit, integration and contract tests with coverage thresholds
+        run: pnpm test:coverage
+      - name: Package tarballs (what npm would receive)
+        run: node tools/scripts/check-pack.mjs
+      - name: Monetization audit of the example app
+        run: node packages/cli/dist/bin.js audit --root examples/react-game --strict --no-save
+      - name: Monetization audit of the Capacitor example
+        run: node packages/cli/dist/bin.js audit --root examples/capacitor-game --strict --no-save
+      - name: Capacitor example web build
+        run: pnpm --filter @brilliance/example-capacitor-game build
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage
+          path: coverage/
+          retention-days: 14
+
+  e2e:
+    name: E2E (React example, mock ads only)
+    runs-on: ubuntu-latest
+    needs: verify
+    timeout-minutes: 20
+    env:
+      CI: 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm --filter @brilliance/example-react-game build
+      - name: Install Chromium for Playwright
+        run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:e2e
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e2e-results
+          path: test-results/
+          retention-days: 14

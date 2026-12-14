@@ -1,0 +1,117 @@
+# 통합 가이드
+
+기존 게임·앱에 Universal Monetization을 붙이는 절차입니다. Claude Code를 쓰는 경우 `skills/universal-monetization/SKILL.md`가 같은 절차를 따릅니다.
+
+> **현재 범위:** Capacitor 앱은 AdMob + UMP/ATT Adapter(`@brilliance/monetization-adapter-admob`, 테스트 광고 전용, 실기기 미검증)를 쓸 수 있습니다. 그 외 플랫폼은 Mock Provider로 정책 흐름을 완성해 두고 Adapter가 나오면 `provider`만 바꿉니다. Firebase Remote Config·Analytics(`@brilliance/monetization-adapter-firebase`)와 AdMob SSV 서버 검증(`@brilliance/monetization-ssv`, `examples/firebase-functions`)은 Phase 3에서 추가됐고, 실제 Firebase 프로젝트에서는 검증하지 않았습니다. 인앱결제 Adapter는 아직 없습니다.
+>
+> 자동 적용: 깨끗한 git 트리에서 `bum integrate`로 diff를 확인하고 `bum integrate --apply`로 적용합니다. 기존 직접 광고 호출은 `bum migrate`가 교체 계획을 만듭니다.
+
+## 0. 사전 확인
+
+```bash
+bum detect --root .           # platforms, frameworks, firebase, adSdks, iapSdks, consentSdks, 추천 preset
+bum audit  --root .           # 기존 코드의 직접 광고 호출(UM001), 비밀정보(UM003) 등
+```
+
+- 이미 광고 SDK를 직접 호출하고 있다면(UM001) 그 호출을 Provider Adapter 뒤로 옮기는 것이 첫 작업입니다.
+- `audit` 종료 코드 1이면 정책 위반이 있습니다. 통합 전에 해결하세요.
+
+## 1. 서비스 유형과 대상 연령 결정
+
+| 질문 | 설정 |
+| --- | --- |
+| 아동 대상 앱인가? (스토어 Families/Kids 정책 포함) | `child-safe` Preset. 서드파티 광고 전부 차단 |
+| 아동이 포함될 수 있는 일반 앱인가? | `privacy.audience: "mixed"` + 앱이 `setAge('child' / 'under_age_of_consent')`를 전달 |
+| 실시간 대전/협동 게임인가? | `multiplayer-game` |
+| 서버 비용이 큰 AI 서비스인가? | `ai-service` — 보상은 `requiresServerVerification: true` |
+
+`privacy.audience`는 개발자가 명시해야 하며 SDK가 추측하지 않습니다.
+
+## 2. 설정 파일
+
+```bash
+bum init --preset <id>
+bum validate
+```
+
+자주 바꾸는 값:
+
+```json
+{
+  "preset": "casual-game",
+  "placements": { "rewarded": ["game_completed", "game_failed", "level_completed", "home"] },
+  "frequency": { "maxRewardedPerDay": 10 }
+}
+```
+
+빈도 값은 안전 범위로 clamp됩니다(예: 전면 광고 쿨다운 최소 120초, 하루 최대 12회, 세션 최대 4회, 보상형 하루 최대 30회). `bum validate`가 warning으로 알려 줍니다.
+
+## 3. 앱 상태 매핑
+
+광고 위치를 코드에 흩뿌리지 말고 **앱 상태**만 알려 주세요. 광고를 낼지는 정책이 결정합니다.
+
+| 앱 상황 | context |
+| --- | --- |
+| 실제 플레이 중 | `gameplay` (모든 광고 차단) |
+| 일시정지 | `game_paused` (강제 광고 차단) |
+| 판 종료 / 실패 / 레벨 완료 | `game_completed` / `game_failed` / `level_completed` |
+| 실시간 매치 중 | `multiplayer_active` (모든 광고 차단) |
+| 결제 진행 / 로그인 | `payment_active` / `authentication` (모든 광고 차단) |
+| 화면 공유·미러링 | `screen_mirroring` (모든 광고 차단) |
+| 홈·메뉴 | `home` |
+| 콘텐츠 열람 / 완료 | `content_browsing` / `content_completed` |
+| 앱이 백그라운드로 감 | `background` — 앱이 직접 전달(웹 `visibilitychange`, Capacitor `appStateChange`). Core는 온라인/오프라인만 자동 감지 |
+
+전체 목록은 `APP_CONTEXTS`(config-schema)와 `schemas/monetization.schema.json`을 보세요. 알 수 없는 문자열은 `unknown`으로 정규화되며 강제 광고가 차단됩니다.
+
+세션이 하나 끝날 때마다 `recordSessionCompleted()`를 호출하세요(신규 사용자 보호).
+
+## 4. 동의·연령·권한
+
+```ts
+monetization.setConsent(consentState);   // Capacitor: createAdMobConsentAdapter(UMP/ATT)를 consent 옵션으로 넘기면 자동
+monetization.setAge('adult');            // 'unknown' | 'child' | 'under_age_of_consent' | 'adult'
+await monetization.setEntitlements({ adsRemoved: true, source: 'store' }); // 광고 제거 구매
+```
+
+- 광고 제거 구매자는 강제 광고를 보지 않습니다. 보상형은 `entitlements.keepRewardedForPremium`(대부분의 Preset에서 true)에 따라 선택적으로 유지됩니다.
+- 권한은 로컬에 캐시되어 오프라인에서도 프리미엄 사용자가 광고를 보지 않습니다.
+- `EntitlementSource`를 넘기면 `initialize()`와 `restorePurchases()`가 그것을 사용합니다.
+
+## 5. 광고 호출
+
+- 보상형: 버튼은 `check('rewarded').allowed`일 때만 보이세요. 보상은 `onReward`에서만 지급합니다.
+- 전면형: 자연스러운 중단 지점에서 `showInterstitial()`을 호출하고 결과와 무관하게 다음 화면으로 진행하세요. 차단되어도 앱 흐름이 멈추지 않아야 합니다.
+- 서버 비용이 있는 보상: `reward.requiresServerVerification: true` → 서버 검증 후 `confirmRewardVerification(txId, true)`. AdMob은 `createAdMobProvider({ ..., ssv: {} })`로 `verificationRef`를 `custom_data`에 실어 보내고, `showRewarded()` 결과의 `verificationRef`로 서버 판정(`examples/firebase-functions`의 `rewardVerdict`)을 조회합니다.
+- Remote Config 템플릿: `bum remote-config` → `remoteconfig.template.json`(게시하지 않음. 콘솔에서 검토 후 게시하세요. `firebase deploy --only remoteconfig`는 템플릿 전체를 교체합니다).
+- 경쟁 결과에 영향을 주는 보상(`affectsCompetitiveOutcome`)은 SDK가 거부합니다.
+- 자체 홍보: 카탈로그(`schemas/house-ad-catalog.schema.json`)를 `useCrossPromotion({ catalog })`에 넘기세요. 정책(`house_ad`)·프리미엄·아동 제한·하루 노출 상한이 적용됩니다.
+- 웹 게임: `createAdSenseH5Provider({ client })`(테스트 모드 기본). `adBreak()`를 앱 코드에서 직접 부르지 마세요(UM001).
+- 인앱결제: RevenueCat을 쓰면 `entitlementSource: createRevenueCatEntitlementSource({ plugin: Purchases, removeAdsEntitlements: 'no_ads' })`. 구매 직후에는 `setEntitlements(entitlementsFromCustomerInfo(customerInfo, …))`.
+- React Native·다른 언어: `docs/cross-platform.md`.
+
+## 6. Remote Config (선택)
+
+`RemoteConfigSource`(`{ id, fetch(): Promise<Record<string, string|number|boolean>> }`)를 넘기면 spec §11.1 키를 해석합니다. 키 하나라도 잘못되면 그 페이로드 전체를 무시하고 캐시/로컬 설정을 씁니다(`monetization_kill_switch`는 예외적으로 항상 존중). 앱이 원격으로 바뀌면 안 되는 값은 `lockedPolicy`에 두세요.
+
+## 7. 검증 체크리스트
+
+자동:
+- [ ] `bum validate` → 종료 코드 0
+- [ ] `bum audit` → 종료 코드 0 (또는 warning만)
+- [ ] 앱 테스트에서 Mock Provider 사용, 실제 광고 요청 0건
+- [ ] gameplay 동안 광고가 나오지 않는 e2e (예제의 `tests/e2e/react-game.spec.ts` 참조)
+
+수동 (실기기 — `bum test --list`로 체크리스트 확인, `bum test --record`로 결과 기록):
+- [ ] 동의 전 광고 네트워크 요청 0건 (프록시로 확인)
+- [ ] 광고 종료 후 오디오·게임 루프 복구
+- [ ] 보상 중복 지급 없음 (앱 강제 종료 후 재실행)
+- [ ] 스토어 정책: 아동·가족 정책, 광고 표시 고지
+
+## 8. 비활성화
+
+```bash
+bum disable --apply          # "enabled": false
+```
+
+런타임에서는 `setEnabled(false)` 또는 Remote Config `monetization_kill_switch=true`.

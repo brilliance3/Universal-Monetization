@@ -1,0 +1,65 @@
+{
+  "$schema": "../schemas/monetization.schema.json",
+  "schemaVersion": "1.0.0",
+  "enabled": true,
+  "privacy": {
+    "audience": "child_directed",
+    "childDirectedAdsEnabled": false,
+    "unknownAgeMode": "restricted",
+    "personalizedAdsDefault": false,
+    "consentRequired": true,
+    "allowHouseAdsForChildren": false
+  },
+  "entitlements": {
+    "keepRewardedForPremium": false,
+    "hideHouseAdsForPremium": true
+  },
+  "failSafe": {
+    "allowAppUsageWithoutAds": true,
+    "disableAdsOnInvalidConfig": true
+  },
+  "preset": "child-safe",
+  "mode": "disabled",
+  "formats": {
+    "rewarded": false,
+    "interstitial": false,
+    "banner": false,
+    "native": false,
+    "appOpen": false,
+    "rewardedInterstitial": false,
+    "houseAd": false
+  },
+  "frequency": {
+    "minimumCompletedSessions": 3,
+    "minimumUsageSeconds": 600,
+    "interstitialCooldownSeconds": 600,
+    "maxInterstitialPerDay": 0,
+    "maxInterstitialPerSession": 0,
+    "maxRewardedPerDay": 0,
+    "rewardedCooldownSeconds": 0
+  },
+  "placements": {},
+  "blockedContexts": [
+    "app_start",
+    "home",
+    "idle",
+    "gameplay",
+    "game_paused",
+    "game_completed",
+    "game_failed",
+    "level_completed",
+    "multiplayer_active",
+    "multiplayer_completed",
+    "screen_mirroring",
+    "content_browsing",
+    "content_completed",
+    "editor_active",
+    "learning_active",
+    "learning_completed",
+    "ai_processing",
+    "payment_active",
+    "authentication",
+    "background",
+    "unknown"
+  ]
+}

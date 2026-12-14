@@ -1,0 +1,66 @@
+{
+  "$schema": "../schemas/monetization.schema.json",
+  "schemaVersion": "1.0.0",
+  "enabled": true,
+  "privacy": {
+    "audience": "general",
+    "childDirectedAdsEnabled": false,
+    "unknownAgeMode": "restricted",
+    "personalizedAdsDefault": false,
+    "consentRequired": true,
+    "allowHouseAdsForChildren": false
+  },
+  "entitlements": {
+    "keepRewardedForPremium": true,
+    "hideHouseAdsForPremium": false
+  },
+  "failSafe": {
+    "allowAppUsageWithoutAds": true,
+    "disableAdsOnInvalidConfig": true
+  },
+  "preset": "education-app",
+  "mode": "rewarded_only",
+  "formats": {
+    "rewarded": false,
+    "interstitial": false,
+    "banner": false,
+    "native": false,
+    "appOpen": false,
+    "rewardedInterstitial": false,
+    "houseAd": true
+  },
+  "frequency": {
+    "minimumCompletedSessions": 3,
+    "minimumUsageSeconds": 600,
+    "interstitialCooldownSeconds": 600,
+    "maxInterstitialPerDay": 2,
+    "maxInterstitialPerSession": 1,
+    "maxRewardedPerDay": 3,
+    "rewardedCooldownSeconds": 0
+  },
+  "placements": {
+    "interstitial": [
+      "learning_completed"
+    ],
+    "rewarded": [
+      "home",
+      "learning_completed"
+    ],
+    "houseAd": [
+      "home",
+      "learning_completed"
+    ]
+  },
+  "blockedContexts": [
+    "app_start",
+    "gameplay",
+    "game_paused",
+    "multiplayer_active",
+    "screen_mirroring",
+    "payment_active",
+    "authentication",
+    "background",
+    "unknown",
+    "learning_active"
+  ]
+}

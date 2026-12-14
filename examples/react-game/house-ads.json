@@ -1,0 +1,8 @@
+{
+  "$schema": "../../schemas/house-ad-catalog.schema.json",
+  "schemaVersion": "1.0.0",
+  "items": [
+    { "id": "puzzlory", "title": "Puzzlory", "body": "Puzzles made from your own photos", "cta": "Have a look", "url": "/promo/puzzlory", "weight": 2, "childSafe": true },
+    { "id": "word-garden", "title": "Word Garden", "body": "A calm word game, no timers", "cta": "Have a look", "url": "/promo/word-garden", "childSafe": true }
+  ]
+}

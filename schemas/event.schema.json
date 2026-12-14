@@ -1,0 +1,124 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/brilliance3/universal-monetization/schemas/event.schema.json",
+  "title": "Telemetry event",
+  "description": "Events emitted by the SDK. additionalProperties is false on purpose: events must never carry personal data (device ids, advertising ids, user ids, free text).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "type",
+    "at",
+    "appId",
+    "sessionId"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "type": {
+      "enum": [
+        "initialized",
+        "config_applied",
+        "context_changed",
+        "state_changed",
+        "decision",
+        "ad_start",
+        "ad_end",
+        "impression",
+        "reward",
+        "provider_error",
+        "provider_suspended"
+      ]
+    },
+    "at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "appId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sessionId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "format": {
+      "enum": [
+        "rewarded",
+        "interstitial",
+        "banner",
+        "native",
+        "app_open",
+        "rewarded_interstitial",
+        "house_ad"
+      ]
+    },
+    "context": {
+      "enum": [
+        "app_start",
+        "home",
+        "idle",
+        "gameplay",
+        "game_paused",
+        "game_completed",
+        "game_failed",
+        "level_completed",
+        "multiplayer_active",
+        "multiplayer_completed",
+        "screen_mirroring",
+        "content_browsing",
+        "content_completed",
+        "editor_active",
+        "learning_active",
+        "learning_completed",
+        "ai_processing",
+        "payment_active",
+        "authentication",
+        "background",
+        "unknown"
+      ]
+    },
+    "code": {
+      "enum": [
+        "ALLOWED",
+        "ADS_DISABLED",
+        "ACTIVE_GAMEPLAY",
+        "MULTIPLAYER_ACTIVE",
+        "UNSAFE_CONTEXT",
+        "COOLDOWN_ACTIVE",
+        "DAILY_LIMIT_REACHED",
+        "SESSION_LIMIT_REACHED",
+        "NEW_USER_PROTECTION",
+        "CONSENT_REQUIRED",
+        "CHILD_PROTECTION",
+        "PREMIUM_USER",
+        "PROVIDER_NOT_READY",
+        "UNSUPPORTED_FORMAT",
+        "OFFLINE",
+        "AD_ALREADY_SHOWING",
+        "NO_FILL"
+      ]
+    },
+    "status": {
+      "enum": [
+        "completed",
+        "dismissed",
+        "failed",
+        "no_fill",
+        "blocked",
+        "unsupported"
+      ]
+    },
+    "providerId": {
+      "type": "string"
+    },
+    "placementId": {
+      "type": "string"
+    },
+    "detail": {
+      "type": "string",
+      "maxLength": 120
+    }
+  }
+}

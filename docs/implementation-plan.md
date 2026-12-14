@@ -1,0 +1,137 @@
+# 구현 계획과 현황
+
+상태 표기: ✅ 구현 + 자동 테스트로 검증 · 🟡 일부 구현 또는 자동 검증만으로는 완료 판단 불가 · ⬜ 미구현
+
+> "자동 테스트 통과"는 **Mock Provider 기준**입니다. 실제 광고 공급자 계정과 네이티브 실기기가 필요한 항목은 자동 테스트 결과만으로 완료 처리하지 않습니다.
+
+## Phase 1 — Core SDK (완료)
+
+| # | 산출물 (spec §23.4) | 상태 | 근거 |
+| --- | --- | --- | --- |
+| 1 | Core SDK | ✅ | `packages/core`, `tests/integration/sdk.test.ts` (48) |
+| 2 | Policy Engine | ✅ | `packages/policy-engine`, `tests/unit/policy-engine.test.ts` (47), 커버리지 100% |
+| 3 | Context Engine | ✅ | `packages/context-engine`, 커버리지 100% |
+| 4 | Frequency Controller | ✅ | `packages/frequency-controller`, 커버리지 99.1/97.5/100/100 |
+| 5 | Mock Provider | ✅ | `packages/adapter-mock` |
+| 6 | 서비스 유형별 Preset | ✅ | `presets/*.json` 7종, 계약 테스트로 JSON = 내장 Preset 확인 |
+| 7 | JSON Schema | ✅ | `schemas/*.json` 5종, `tests/contract` (32) |
+| 8 | 기본 CLI | ✅ | detect·init·validate·audit·doctor·simulate·disable. (Phase 2에서 integrate --apply·migrate·test 추가, Phase 3에서 remote-config, Phase 4에서 report·optimize, Phase 5에서 update 추가) |
+| 9 | Claude Code Skill | ✅ | `skills/universal-monetization` (문서 산출물, 실행 테스트 대상 아님) |
+| 10 | 단위·통합 테스트 | ✅ | vitest 248개 + Playwright 10개 (`reports/test-report.json`) |
+| 11 | React 예제 | ✅ | `examples/react-game`, Mock Provider 사용 |
+| 12 | GitHub Actions CI | 🟡 | 워크플로 작성 완료. **GitHub에서 아직 실행되지 않음**(첫 push 후 확인 필요) |
+| 13 | README·CLAUDE.md·개발/통합 문서 | ✅ | |
+
+### Phase 1 범위 밖 (명시적 미구현)
+
+| 항목 | 상태 | 비고 |
+| --- | --- | --- |
+| AdMob / AdSense / 기타 실제 광고 공급자 Adapter | 🟡 | AdMob(Capacitor) Phase 2, AdSense H5(웹) Phase 6 — 아래 표 참조. GPT·기타 ⬜ |
+| Google UMP 동의 Adapter, iOS ATT | 🟡 | Phase 2 구현(Capacitor). 실기기 미검증 |
+| Capacitor / React Native / Flutter / Unity / 네이티브 바인딩 | 🟡 | Capacitor는 Adapter + 예제(Phase 2). React Native는 문서화만(Phase 6, 미검증). Flutter·Unity ⬜ (정책 적합성 벡터 제공) |
+| 인앱결제(Google Play Billing, StoreKit) | 🟡 | Phase 6: RevenueCat(Capacitor) `EntitlementSource`. 스토어 직접 연동·실제 구매 미검증 |
+| Firebase Remote Config / Analytics / Functions Adapter | 🟡 | Phase 3 구현 — 아래 표 참조. 실제 프로젝트 미검증 |
+| 서버 측 보상 검증(SSV) 엔드포인트 | 🟡 | Phase 3 구현(`packages/ssv`, Functions 예제). 배포·실제 콜백 미검증 |
+| 자체 홍보(House Ad / Cross Promotion) 콘텐츠·`useCrossPromotion` | ✅ | Phase 6: `packages/house-ads` 카탈로그·순환, `useCrossPromotion`, 예제·E2E |
+| 수익 수집·대시보드(`bum report`) | 🟡 | Phase 4: 내보내기 파일 기반 보고서. API 직접 수집·대시보드 UI는 없음 |
+| 웹 광고(AdSense, GPT) 정책 매핑 | 🟡 | Phase 6: AdSense H5 Ad Placement API Adapter(가짜 런타임으로만 검증). GPT ⬜ |
+| 다국어 동의·IAP 문자열 | ⬜ | universal-i18n 카탈로그 연동은 Phase 2 이후 |
+
+## Phase 2 — 공급자·동의·플랫폼 (구현, 실기기 검증 대기)
+
+**목표:** Capacitor 기반 Android/iOS 앱에서 AdMob 보상형 광고를 **테스트 광고 ID로** 정책 엔진을 통과해 표시하고, Google UMP·ATT 동의가 정책 단계 2에 실제로 연결되는 것.
+
+| 작업 | 패키지 (신규는 ★) | 완료 조건 |
+| --- | --- | --- |
+| 2.1 core 리팩터링: 공급자 레지스트리·원격 설정 로더 분리 | core | 동작 변경 없음, 기존 테스트 그대로 통과, monetization.ts < 500줄 |
+| 2.2 AdMob Capacitor Adapter (rewarded, interstitial, 이후 banner) | ★ adapter-admob-capacitor | Mock 대체 시 계약 테스트(`provider.schema.json`) 통과. testMode에서 Google 테스트 ad unit 강제. 운영 ID는 빌드 설정에서만 주입 |
+| 2.3 Google UMP + ATT ConsentAdapter | ★ adapter-consent-ump | `canRequestAds` 전에는 SDK 초기화·요청 0회(네트워크 감시 테스트). ATT는 동의와 별도 상태로 기록 |
+| 2.4 Provider 계약 테스트 키트 | tests/contract | 모든 Adapter가 공유하는 행동 테스트(타임아웃, 중복 콜백, 보상 이벤트 순서) |
+| 2.5 `bum integrate --apply` (Capacitor + React) | cli | 변경 전 diff 표시, git 깨끗할 때만 적용, 되돌리기 안내. 예제 프로젝트 사본에서 e2e |
+| 2.6 `bum migrate` (직접 AdMob 호출 → SDK) | cli | UM001 발견 지점에 대한 수정 계획 생성(자동 수정은 dry run 기본) |
+| 2.7 `bum test` (기기 검증 체크리스트 + 테스트 광고 실행) | cli | 실기기 결과는 `missing evidence`(종료 코드 3)로 남기고, 사람이 확인한 결과만 증거로 기록 |
+| 2.8 Capacitor 예제 앱 | ★ examples/capacitor-game | Android 에뮬레이터 빌드는 CI, 실기기 검증은 수동 체크리스트 |
+
+### Phase 2 현황
+
+| 작업 | 상태 | 근거 / 남은 것 |
+| --- | --- | --- |
+| 2.1 core 리팩터링 | ✅ | `monetization.ts` 817 → 494줄. `providers.ts`·`config-state.ts`·`persisted.ts`·`entitlements.ts`·`consent.ts`·`rewards.ts`·`util.ts`로 분리. 기존 테스트 그대로 통과 |
+| 2.2 AdMob Capacitor Adapter | 🟡 | `packages/adapter-admob` (계획의 두 패키지 adapter-admob-capacitor·adapter-consent-ump를 **하나로 합침**: 같은 플러그인 하나만 감싸므로). rewarded·interstitial·rewarded_interstitial·app_open. banner ⬜. testMode에서 Google 데모 ad unit 강제. 플러그인 동작을 재현한 가짜 플러그인 + 실제 v9 타입·enum 계약 테스트로 검증. **실제 광고 표시·실기기 미검증** |
+| 2.3 UMP + ATT ConsentAdapter | 🟡 | `createAdMobConsentAdapter`. `canRequestAds` 전 SDK 초기화·광고 요청 0회를 통합 테스트로 확인(`tests/integration/admob.test.ts`, 가짜 플러그인 호출 기록 기준). 실제 UMP 폼·ATT 프롬프트는 실기기 미검증 |
+| 2.4 Provider 계약 테스트 키트 | ✅ | `tests/contract/provider-kit.ts` — 결과 스키마, 상태별 노출·보상, 중복 콜백, 지연 보상, 멈춘 SDK, core 경유 보상 1회. Mock·AdMob 둘 다 통과 |
+| 2.5 `bum integrate --apply` | ✅ | 깨끗한 git 트리에서만 적용, 적용 전 diff 표시, 되돌리기 안내. 새 파일·package.json·`<App />` 1곳 감싸기만 수정. 의존성 설치는 하지 않음 |
+| 2.6 `bum migrate` | ✅ | UM001 지점별 교체 계획(읽기 전용). `--apply`는 ⬜(종료 코드 2) |
+| 2.7 `bum test` | ✅ | 기기 체크리스트 10항목, 사람이 기록한 결과만 증거(`monetization.device-evidence.json`), 증거 없으면 종료 코드 3 |
+| 2.8 Capacitor 예제 앱 | 🟡 | `examples/capacitor-game`: 웹 빌드·audit --strict·브라우저 스모크 ✅, Android 프로젝트 생성 ✅. **Gradle 빌드 미실행**(개발 환경에 Android SDK 없음, 수동 워크플로 `android-example.yml` 미실행), iOS 프로젝트 미생성, 실기기 ⬜ |
+
+**사용자 승인·자격 증명이 필요한 것 (자동 진행 안 함)**
+- AdMob 계정, 앱 등록, 운영 Ad Unit 생성
+- UMP 메시지(GDPR·US 주법) 게시 — AdMob 콘솔 작업
+- 실기기(Android/iOS) 테스트와 앱 스토어 심사 제출
+- `app-ads.txt` 게시 도메인
+
+**Phase 2에서 하지 않는 것:** 미디에이션, 배너 자동 새로고침 튜닝, 수익 최적화 자동화.
+
+## Phase 3 — Firebase (구현, 실제 프로젝트 검증 대기)
+
+| 작업 | 상태 | 근거 / 남은 것 |
+| --- | --- | --- |
+| 3.1 Remote Config Adapter | 🟡 | ★ `packages/adapter-firebase` `createRemoteConfigSource` — Firebase JS SDK(`fromFirebaseWeb`)와 `@capacitor-firebase/remote-config`(`fromCapacitorFirebase`). §11.1 키만 읽고, 앱 내장 기본값(`default`/`static`)은 무시. 실제 SDK 타입과 계약 테스트, core 경유 통합 테스트(kill switch, 안전 하한선, 잘못된 페이로드, fetch 실패). **실제 Firebase 프로젝트 미검증** |
+| 3.1b `bum remote-config` | ✅ | 현재 설정과 같은 값의 Remote Config 템플릿 파일 생성. 왕복(템플릿 → `parseRemoteValues` → 같은 설정) 테스트. 게시는 하지 않음 |
+| 3.2 Analytics 이벤트 매핑 | 🟡 | `createAnalyticsForwarder`: 이벤트 → `um_*` 이벤트, 열거형 파라미터만, 허용 문자 외 값 폐기, 앱 ID·세션 ID 미전송, `allowed()` 동의 게이트. 실제 Firebase 콘솔 수신 미검증 |
+| 3.3 보상 서버 검증(SSV) | 🟡 | ★ `packages/ssv`(Node): ECDSA 서명 검증, Google 공개 키 캐시·갱신, 타임스탬프·ad unit 확인, 트랜잭션 중복 제거, 판정 조회. 클라이언트: AdMob `ssv` 옵션이 `custom_data`에 `verificationRef`를 넣고 `showRewarded()`가 반환. `examples/firebase-functions`(Firestore 저장, 타입 검사만). 로컬 생성 키로 단위·종단 테스트. **콜백·키 파일 형식은 기억에 기반, 실제 AdMob 콜백·Google 키 파일과 대조하지 않음. 배포하지 않음** |
+| 3.4 계정 단위 빈도 상한 (선택) | ⬜ | 하지 않음. 서버 상태·계정 식별·오프라인 동작 설계가 필요하고, 사용자 보호 목적상 기기 단위 상한으로 충분한지 먼저 판단해야 함 |
+
+**사용자 승인·자격 증명이 필요한 것 (자동 진행 안 함)**
+- Firebase 프로젝트 선택·생성, Blaze 요금제, Functions·Firestore 규칙 배포
+- Remote Config 템플릿 게시
+- AdMob 콘솔에서 보상형 ad unit별 SSV 콜백 URL 설정
+
+## Phase 4 — 수익·운영비 보고 (구현, 실제 계정 데이터 미검증)
+
+| 작업 | 상태 | 근거 / 남은 것 |
+| --- | --- | --- |
+| 4.1 AdMob Reporting / BigQuery 수집 | 🟡 | `revenue-engine`: AdMob API `networkReport` 응답 파서, BigQuery 결과 파서, 정규화 파일, 일·형식별 요약(eCPM, 30일 환산), BigQuery SQL 생성(`bum report --print-sql`, 입력 검증). **수집(API 호출·쿼리 실행)은 하지 않음**: BADS 로컬 우선 규약과 인증정보 미보유. 응답 형식은 문서 기억에 기반한 고정 데이터로만 테스트, 실제 계정 응답과 대조하지 않음 |
+| 4.2 cost-optimizer 보고서 결합 | ✅ | `monthlyOptimized`/`monthlySavings`를 읽어 절감 적용 시 충당률을 함께 계산. 필드는 cost-optimizer 스키마에서 확인 |
+| 4.3 `bum report` | ✅ | 내보내기 파일 + 운영비 → `monetization-revenue-report`. 통화 불일치·데이터 없음은 종료 코드 3, 짧은 기간은 외삽 표시 |
+| 4.4 `bum optimize` | ✅ | 권고 → Remote Config 감소 변경안, 수동 조치, 승인 항목. 적용·게시 안 함. 제안이 현재보다 느슨하지 않은지 검증 |
+
+**사용자 승인·자격 증명이 필요한 것:** AdMob API OAuth 클라이언트·토큰, Firebase–BigQuery 내보내기 연결, BigQuery 쿼리 비용.
+
+## Phase 5 — 배포·업데이트 (구현, 게시하지 않음)
+
+| 작업 | 상태 | 근거 / 남은 것 |
+| --- | --- | --- |
+| 5.1 changesets 릴리스 | 🟡 | `pnpm release:version`(버전 + 버전 상수 재생성 + lockfile), `versions:check`(verify에 포함), `tools/scripts/check-pack.mjs`(실제 `pnpm pack` tarball 검사, CI·게시 전 실행). 저장소 사본에서 `release:version` → 0.2.0 → 상수 동기화 → 빌드 → tarball 검사까지 수행해 확인. 이 검사로 11개 패키지의 README 누락을 발견해 추가함. **npm 게시는 하지 않음**(사용자 승인·NPM_TOKEN 필요), GitHub 워크플로 미실행 |
+| 5.2 `bum update` | ✅ | 프로젝트의 SDK 패키지(설치 버전/선언 범위)를 이 CLI의 릴리스 세트와 비교(older/newer/mixed), 설정 스키마 상태, Remote Config 템플릿 키 비교. `--apply`는 설정 마이그레이션만. 레지스트리 조회·패키지 설치 없음 |
+| 5.3 스키마 버전 마이그레이션 | ✅ | `migrateConfig()` + `CONFIG_MIGRATIONS`(현재 단계 없음 — 1.x가 첫 major). 빈도 상태·보상 원장의 상위 버전 상태를 초기화하지 않고 읽고 보존 |
+
+**사용자 승인이 필요한 것:** npm `@brilliance` 스코프·NPM_TOKEN, `release` 환경 보호 규칙, 첫 게시.
+
+## Phase 6 — 확장 (구현, 실제 계정·기기 검증 대기)
+
+| 작업 | 상태 | 근거 / 남은 것 |
+| --- | --- | --- |
+| 6.1 House Ad 카탈로그·`useCrossPromotion` | ✅ | `packages/house-ads`(엔진: 카탈로그 검증, 기간·로캘·플랫폼·컨텍스트·아동 안전 필터, 가중치 선택, 24시간 노출 상한·직전 항목 회피, 시계 되감기 안전). `schemas/house-ad-catalog.schema.json` 계약 테스트. React `useCrossPromotion`(정책 `house_ad` 판단 + 프리미엄·아동 제한). react-game 예제·E2E |
+| 6.2 웹 광고 | 🟡 | `packages/adapter-adsense`: AdSense H5 Games Ad Placement API(rewarded·interstitial), 동의 후에만 스크립트 로드, 기본 테스트 모드(`data-adbreak-test="on"`), 비개인화 요청, 아동 대상 요청 거부. 가짜 런타임 + 공급자 계약 키트로 검증. `bum audit`가 `adBreak(`·`adsbygoogle.push(`·`googletag.display` 직접 호출을 UM001로 검출. **API 형식은 문서 기억에 기반, Google 스크립트·AdSense 계정으로 실행하지 않음.** GPT ⬜, 웹 CMP ⬜ |
+| 6.3 인앱결제 Adapter | 🟡 | `packages/adapter-revenuecat`: RevenueCat Capacitor `getCustomerInfo`/`restorePurchases` → `Entitlements`(활성 entitlement만, remove-ads 매핑). 실제 `@revenuecat/purchases-capacitor@15.2.0` 타입 계약 테스트, SDK 통합 테스트(remove-ads → 전면 광고 차단, 오프라인 시 캐시 유지). **RevenueCat 프로젝트·스토어 샌드박스 구매·실기기 미검증.** StoreKit/Play Billing 직접 연동 ⬜ |
+| 6.4 React Native·Flutter·Unity | 🟡 | `schemas/conformance/policy-vectors.json`(239개, TS 엔진에서 생성, `pnpm conformance:sync`, 계약 테스트가 불일치 검출) — 다른 언어 포팅의 기준. React Native 사용법 문서(`docs/cross-platform.md`, RN 런타임 미검증). **Flutter·Unity 바인딩 ⬜**(SDK·런타임 없음). 빈도 제어 벡터 ⬜ |
+
+**하지 않은 것(의도):** 엔진 패키지를 RN 전용으로 복제하지 않음(같은 코드 사용), 실제 광고·결제 계정 사용 없음.
+
+## Phase 3–6 개요 (원 계획)
+
+| Phase | 내용 |
+| --- | --- |
+| 3 | Firebase: Remote Config Adapter, Analytics 이벤트 매핑(PII 없는 스키마 유지), Cloud Functions 보상 서버 검증(SSV), 계정 단위 빈도 상한(선택) |
+| 4 | 수익·운영비 보고: AdMob Reporting/BigQuery 수집, cost-optimizer 보고서 결합, `bum report`, `bum optimize`(권고만, 확대는 승인 필요) |
+| 5 | 배포·업데이트: changesets 릴리스, `bum update`, 스키마 버전 마이그레이션 |
+| 6 | 확장: 웹 광고(AdSense/GPT), React Native·Flutter·Unity 바인딩, House Ad 카탈로그·`useCrossPromotion`, 인앱결제 Adapter |
+
+## 운영 단계 롤아웃 (spec §24 권장)
+
+1. 보상형 + 자체 홍보만 (모든 Preset 기본값)
+2. 운영비 충당률·리텐션 측정 (최소 7일·30일 창, 30일 노출 1,000회 이상)
+3. 충당률 100% 미만이면 비용 절감 먼저 검토 → 그래도 부족하면 관리자 승인 후 전면 광고를 Remote Config로 제한적으로 활성화
+4. 충당률이 목표(130%)를 넘으면 강제 광고를 줄임

@@ -1,0 +1,40 @@
+name: Android example build
+
+# Builds examples/capacitor-game as a debug APK with Google demo ads (test mode).
+# Manual for now: it has not been run yet, so it is not a required check.
+# Real-device behaviour is verified by people with `bum test`, never by this job.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  assemble-debug:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24 # Capacitor 9 CLI requires Node >= 24
+          cache: pnpm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm --filter @brilliance/example-capacitor-game build
+      - name: Sync web assets and plugins into the Android project
+        working-directory: examples/capacitor-game
+        run: npx cap sync android
+      - name: Assemble debug APK
+        working-directory: examples/capacitor-game/android
+        run: ./gradlew assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: capacitor-game-debug-apk
+          path: examples/capacitor-game/android/app/build/outputs/apk/debug/*.apk
+          retention-days: 7

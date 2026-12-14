@@ -1,0 +1,85 @@
+# Changelog
+
+이 프로젝트는 [Semantic Versioning](https://semver.org/)과 [Changesets](https://github.com/changesets/changesets)를 사용합니다.
+
+## Unreleased — Phase 6
+
+### Added
+- New package `@brilliance/monetization-house-ads`: house-ad catalog validation (`schemas/house-ad-catalog.schema.json`), eligibility (dates, locale, platform, context, child-safe), weighted selection that avoids repeating the last item, and a rolling 24-hour per-item cap that survives clock rollback. Re-exported by the core.
+- React: `useCrossPromotion({ catalog })` — a house ad only when the policy allows `house_ad`, hidden for premium users if configured, child-safe items only for restricted audiences; `onClick()` records the click and returns the URL.
+- New package `@brilliance/monetization-adapter-adsense`: web rewarded and interstitial ads through the AdSense H5 Games Ad Placement API. Test mode by default, script loaded only after consent, non-personalised requests unless allowed, child-directed requests refused. Not run against Google's script or an AdSense account.
+- New package `@brilliance/monetization-adapter-revenuecat`: an `EntitlementSource` from RevenueCat (`@revenuecat/purchases-capacitor` v15) and `entitlementsFromCustomerInfo()`. Not verified with store purchases.
+- Policy conformance vectors (`schemas/conformance/policy-vectors.json`, 239 vectors, `pnpm conformance:sync`) for ports to other languages; `docs/cross-platform.md` with React Native setup (not tested in React Native).
+- `bum audit` / `bum detect`: AdSense and Google Publisher Tag scripts are detected; direct `adBreak(`, `adsbygoogle.push(` and `googletag.display(` calls are UM001.
+
+### Security
+- Reward transaction ids and AdMob SSV `verificationRef` no longer fall back to `Math.random()` (found by CodeQL, `js/insecure-randomness`). New `secureRandomId()` in config-schema uses Web Crypto only. Without Web Crypto the AdMob adapter sends no SSV reference, so the reward stays pending instead of relying on a guessable key, and transaction ids use a time-and-sequence id that is unique but not secret.
+
+### Not implemented
+- Flutter and Unity bindings, Google Publisher Tag slots, StoreKit / Play Billing without RevenueCat, frequency-controller conformance vectors.
+
+## Phase 5 (unreleased)
+
+### Added
+- CLI: `bum update [--apply]` compares the project's SDK packages, config schema and Remote Config template with this CLI's release set (no registry query, no installs; `--apply` migrates the config file only). Report type `monetization-update`, finding ids `UPD-xxx`.
+- config-schema: `migrateConfig()` and `CONFIG_MIGRATIONS` (versioning contract: additive within a major).
+- Release tooling: `pnpm versions:sync` / `versions:check` (generated `SDK_VERSION` and `TOOL_VERSION`), `pnpm release:version`, `tools/scripts/check-pack.mjs` (`pnpm pack:check`), run in CI and before publishing.
+- READMEs for the 11 packages that lacked one (found by the pack check).
+
+### Changed
+- Frequency state and reward ledger written by a newer SDK version are read and preserved instead of being discarded, so downgrading the SDK no longer resets limits or deletes pending verifications.
+- `bum integrate` pins the SDK range from the release set instead of a hard-coded version.
+
+## Phase 4 (unreleased)
+
+### Added
+- revenue-engine: parsers for AdMob API network reports, BigQuery `ad_impression` rows and normalised revenue files; `summarizeRevenue()` (by format, eCPM, 30-day estimate); `bigQueryAdRevenueSql()`. The AdMob response shape was not checked against a live account.
+- `parseCostOptimizerReport()` also returns `monthlyOptimized` and `monthlySavings`.
+- CLI: `bum report` (local export files + operating cost → `monetization-revenue-report`; `--print-sql`), `bum optimize` (reduction-only Remote Config proposal, manual actions and approval items → `monetization-optimization`; never applied).
+- Report types `monetization-revenue-report` and `monetization-optimization` in `report.schema.json`.
+- Coverage threshold for revenue-engine.
+
+## Phase 3 (unreleased)
+
+### Added
+- `@brilliance/monetization-adapter-firebase`: Remote Config source (Firebase JS SDK or `@capacitor-firebase/remote-config`; app-bundled defaults ignored) and a PII-free Firebase Analytics forwarder. Not verified against a real Firebase project.
+- `@brilliance/monetization-ssv`: AdMob server-side verification for Node (signature, key cache, timestamp, ad-unit allowlist, duplicate callbacks, verdict lookup). Not verified against live AdMob callbacks.
+- `examples/firebase-functions`: `admobSsv` and `rewardVerdict` HTTPS functions with a Firestore store. Not deployed.
+- AdMob adapter `ssv` option: a random `verificationRef` is sent as SSV `custom_data`; `showRewarded()` returns it (`RewardedShowResult.verificationRef`), and the reward ledger stores it (`findByVerificationRef`).
+- `AdResult.verificationRef` in `provider.schema.json`.
+- `remoteValuesFromConfig()` and `REMOTE_KEY_TYPES` in config-schema.
+- CLI: `bum remote-config` writes a Remote Config template matching the current config (never publishes).
+
+## Phase 2 (unreleased)
+
+### Added
+- `@brilliance/monetization-adapter-admob`: AdMob provider for `@capacitor-community/admob` v9 (rewarded, interstitial, rewarded interstitial, app open) and a Google UMP + iOS ATT consent adapter. Test mode forces Google demo ad units. Not yet verified on devices.
+- Provider contract test kit (`tests/contract/provider-kit.ts`), run against the mock and AdMob adapters.
+- `ConsentAdapter.showPrivacyOptions()`, `ConsentState.privacyOptionsRequired`, and `ConsentGatherOptions.underAgeOfConsent`. Core `showPrivacyOptions()`. React `useAdConsent().showPrivacyOptions` / `privacyOptionsRequired`.
+- React `useRewardedAd` / `useInterstitialAd` preload automatically when allowed (`preload: false` to opt out).
+- CLI:
+  - `bum integrate --apply` (clean git tree only, diff shown first).
+  - `bum migrate` (read-only plan; `--apply` not implemented).
+  - `bum test` (device checklist; human-recorded evidence; exit 3 when missing).
+- Report types `monetization-migration-plan` and `monetization-device-test`. Finding ids may be `DEV-xxx`.
+- `examples/capacitor-game` with a generated Android project, plus a manual Android build workflow (not yet run).
+
+### Changed
+- Core split into modules (`monetization.ts` 817 → 494 lines). No behaviour change, except for the fixes below.
+- Providers receive `requestOptions` at initialisation (child-directed / under-age tags).
+- `bum audit` recognises `create*ConsentAdapter` as a consent flow (UM012).
+
+### Fixed
+- `preload()` now passes privacy request options to the provider and skips suspended providers.
+
+## 0.1.0 — Phase 1 (unreleased)
+
+### Added
+- Core SDK `@brilliance/monetization`: `createMonetization`, `initialize`, `setContext`, `check`, `canShow`, `show`, `showInterstitial`, `showRewarded`, `preload`, `recordSessionCompleted`, `setConsent`, `setAge`, `setOnline`, `getEntitlements`, `setEntitlements`, `restorePurchases`, `getPolicy`, `getDiagnostics`, `setEnabled`, `refreshRemoteConfig`, `confirmRewardVerification`, `on`, `dispose`.
+- 7단계 Policy Engine, Context Engine, Frequency Controller, Reward Ledger, Revenue Engine(충당률·권고).
+- 안전 하한선, Remote Config 키 매핑(spec §11.1)과 우선순위 해석(spec §11.2), Kill Switch.
+- 7개 서비스 유형 Preset, JSON Schema 5종(config, policy, event, provider, report).
+- Mock Provider, 저장소 어댑터, React 바인딩.
+- `bum` CLI: detect, init, validate, audit, doctor, simulate, integrate(dry run), disable.
+- Claude Code Skill `universal-monetization`.
+- React 예제 게임과 Playwright e2e.

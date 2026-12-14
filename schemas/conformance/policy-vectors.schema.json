@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/brilliance3/universal-monetization/schemas/conformance/policy-vectors.schema.json",
+  "title": "Policy engine conformance vectors",
+  "description": "Shape of policy-vectors.json. Each configs entry is a MonetizationConfig (monetization.schema.json); each expected value is a PolicyDecision (policy.schema.json) without reason.",
+  "type": "object",
+  "required": ["version", "description", "configs", "vectors"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "version": { "const": 1 },
+    "description": { "type": "string" },
+    "configs": { "type": "object", "minProperties": 1, "additionalProperties": { "type": "object" } },
+    "vectors": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "config", "input", "expected"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9_+./-]+$" },
+          "config": { "type": "string" },
+          "input": {
+            "type": "object",
+            "required": ["format", "context", "killSwitch", "runtimeEnabled", "consent", "age", "entitlements", "newUser", "frequency", "adShowing", "online", "testMode"],
+            "additionalProperties": false,
+            "properties": {
+              "format": { "type": "string" },
+              "context": { "type": "string" },
+              "killSwitch": { "type": "boolean" },
+              "runtimeEnabled": { "type": "boolean" },
+              "consent": { "type": "object" },
+              "age": { "type": "string" },
+              "entitlements": { "type": "object" },
+              "newUser": { "$ref": "#/$defs/limit" },
+              "frequency": { "$ref": "#/$defs/limit" },
+              "adShowing": { "type": "boolean" },
+              "online": { "type": "boolean" },
+              "provider": {
+                "type": "object",
+                "required": ["available", "suspended", "supports", "ready"],
+                "additionalProperties": false,
+                "properties": {
+                  "available": { "type": "boolean" },
+                  "suspended": { "type": "boolean" },
+                  "supports": { "type": "boolean" },
+                  "ready": { "type": ["boolean", "null"] }
+                }
+              },
+              "testMode": { "type": "boolean" }
+            }
+          },
+          "expected": {
+            "type": "object",
+            "required": ["allowed", "code", "step", "format", "context"],
+            "additionalProperties": false,
+            "properties": {
+              "allowed": { "type": "boolean" },
+              "code": { "type": "string" },
+              "step": { "type": ["string", "null"] },
+              "format": { "type": "string" },
+              "context": { "type": "string" },
+              "retryAfterMs": { "type": "integer", "minimum": 1 },
+              "requestOptions": { "type": "object" }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "limit": {
+      "type": "object",
+      "required": ["ok"],
+      "additionalProperties": false,
+      "properties": {
+        "ok": { "type": "boolean" },
+        "code": { "type": "string" },
+        "reason": { "type": "string" },
+        "retryAfterMs": { "type": "integer", "minimum": 0 }
+      }
+    }
+  }
+}

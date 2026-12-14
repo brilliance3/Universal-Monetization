@@ -1,0 +1,485 @@
+{
+  "schemaVersion": "1.0.0",
+  "reportType": "test-report",
+  "tool": {
+    "name": "brilliance-universal-monetization",
+    "version": "0.1.0"
+  },
+  "generatedAt": "2026-12-14T11:35:28.243Z",
+  "project": {
+    "root": ".",
+    "baseCommit": "89d4c55",
+    "workingTreeDirty": true
+  },
+  "status": "pass",
+  "environment": {
+    "node": "v22.23.5",
+    "platform": "linux"
+  },
+  "summary": {
+    "vitest": {
+      "files": 24,
+      "tests": 485,
+      "passed": 485,
+      "failed": 0,
+      "skipped": 0
+    },
+    "e2e": {
+      "tests": 10,
+      "passed": 10,
+      "failed": 0
+    },
+    "coverage": {
+      "statements": 98.53,
+      "branches": 94.52,
+      "functions": 97.4,
+      "lines": 99.33
+    }
+  },
+  "suites": {
+    "contract": {
+      "files": 6,
+      "tests": 91,
+      "passed": 91,
+      "failed": 0,
+      "skipped": 0,
+      "fileResults": [
+        {
+          "file": "tests/contract/admob-plugin.test.ts",
+          "tests": 3,
+          "passed": 3,
+          "failed": 0
+        },
+        {
+          "file": "tests/contract/conformance.test.ts",
+          "tests": 4,
+          "passed": 4,
+          "failed": 0
+        },
+        {
+          "file": "tests/contract/firebase.test.ts",
+          "tests": 2,
+          "passed": 2,
+          "failed": 0
+        },
+        {
+          "file": "tests/contract/providers.test.ts",
+          "tests": 31,
+          "passed": 31,
+          "failed": 0
+        },
+        {
+          "file": "tests/contract/revenuecat.test.ts",
+          "tests": 1,
+          "passed": 1,
+          "failed": 0
+        },
+        {
+          "file": "tests/contract/schemas.test.ts",
+          "tests": 50,
+          "passed": 50,
+          "failed": 0
+        }
+      ]
+    },
+    "unit": {
+      "files": 14,
+      "tests": 268,
+      "passed": 268,
+      "failed": 0,
+      "skipped": 0,
+      "fileResults": [
+        {
+          "file": "tests/unit/adapter-admob.test.ts",
+          "tests": 31,
+          "passed": 31,
+          "failed": 0
+        },
+        {
+          "file": "tests/unit/adapter-adsense.test.ts",
+          "tests": 9,
+          "passed": 9,
+          "failed": 0
+        },
+        {
+          "file": "tests/unit/adapter-firebase.test.ts",
+          "tests": 11,
+          "passed": 11,
+          "failed": 0
+        },
+        {
+          "file": "tests/unit/adapter-revenuecat.test.ts",
+          "tests": 13,
+          "passed": 13,
+          "failed": 0
+        },
+        {
+          "file": "tests/unit/adapters.test.ts",
+          "tests": 7,
+          "passed": 7,
+          "failed": 0
+        },
+        {
+          "file": "tests/unit/config-schema.test.ts",
+          "tests": 40,
+          "passed": 40,
+          "failed": 0
+        },
+        {
+          "file": "tests/unit/context-engine.test.ts",
+          "tests": 5,
+          "passed": 5,
+          "failed": 0
+        },
+        {
+          "file": "tests/unit/frequency-controller.test.ts",
+          "tests": 16,
+          "passed": 16,
+          "failed": 0
+        },
+        {
+          "file": "tests/unit/house-ads.test.ts",
+          "tests": 29,
+          "passed": 29,
+          "failed": 0
+        },
+        {
+          "file": "tests/unit/policy-engine.test.ts",
+          "tests": 47,
+          "passed": 47,
+          "failed": 0
+        },
+        {
+          "file": "tests/unit/react.test.tsx",
+          "tests": 14,
+          "passed": 14,
+          "failed": 0
+        },
+        {
+          "file": "tests/unit/revenue-engine.test.ts",
+          "tests": 22,
+          "passed": 22,
+          "failed": 0
+        },
+        {
+          "file": "tests/unit/reward-engine.test.ts",
+          "tests": 15,
+          "passed": 15,
+          "failed": 0
+        },
+        {
+          "file": "tests/unit/ssv.test.ts",
+          "tests": 9,
+          "passed": 9,
+          "failed": 0
+        }
+      ]
+    },
+    "integration": {
+      "files": 4,
+      "tests": 126,
+      "passed": 126,
+      "failed": 0,
+      "skipped": 0,
+      "fileResults": [
+        {
+          "file": "tests/integration/admob.test.ts",
+          "tests": 5,
+          "passed": 5,
+          "failed": 0
+        },
+        {
+          "file": "tests/integration/cli.test.ts",
+          "tests": 61,
+          "passed": 61,
+          "failed": 0
+        },
+        {
+          "file": "tests/integration/firebase.test.ts",
+          "tests": 5,
+          "passed": 5,
+          "failed": 0
+        },
+        {
+          "file": "tests/integration/sdk.test.ts",
+          "tests": 55,
+          "passed": 55,
+          "failed": 0
+        }
+      ]
+    }
+  },
+  "coverage": {
+    "total": {
+      "statements": 98.53,
+      "branches": 94.52,
+      "functions": 97.4,
+      "lines": 99.33
+    },
+    "byPackage": {
+      "adapter-admob": {
+        "statements": 97.06,
+        "branches": 92.53,
+        "functions": 95.24,
+        "lines": 98.45
+      },
+      "adapter-adsense": {
+        "statements": 100,
+        "branches": 94.03,
+        "functions": 100,
+        "lines": 100
+      },
+      "adapter-firebase": {
+        "statements": 100,
+        "branches": 100,
+        "functions": 100,
+        "lines": 100
+      },
+      "adapter-mock": {
+        "statements": 100,
+        "branches": 94.74,
+        "functions": 100,
+        "lines": 100
+      },
+      "adapter-revenuecat": {
+        "statements": 100,
+        "branches": 100,
+        "functions": 100,
+        "lines": 100
+      },
+      "adapter-storage": {
+        "statements": 100,
+        "branches": 100,
+        "functions": 100,
+        "lines": 100
+      },
+      "cli": {
+        "statements": 97.66,
+        "branches": 90.53,
+        "functions": 96.58,
+        "lines": 98.71
+      },
+      "config-schema": {
+        "statements": 98.82,
+        "branches": 98.33,
+        "functions": 95.56,
+        "lines": 99.16
+      },
+      "context-engine": {
+        "statements": 100,
+        "branches": 100,
+        "functions": 100,
+        "lines": 100
+      },
+      "core": {
+        "statements": 98.05,
+        "branches": 93.42,
+        "functions": 96.67,
+        "lines": 99.7
+      },
+      "frequency-controller": {
+        "statements": 99.09,
+        "branches": 97.59,
+        "functions": 100,
+        "lines": 100
+      },
+      "house-ads": {
+        "statements": 100,
+        "branches": 99.45,
+        "functions": 100,
+        "lines": 100
+      },
+      "policy-engine": {
+        "statements": 100,
+        "branches": 100,
+        "functions": 100,
+        "lines": 100
+      },
+      "react": {
+        "statements": 98.43,
+        "branches": 97.78,
+        "functions": 95,
+        "lines": 100
+      },
+      "revenue-engine": {
+        "statements": 100,
+        "branches": 99.43,
+        "functions": 100,
+        "lines": 100
+      },
+      "reward-engine": {
+        "statements": 100,
+        "branches": 100,
+        "functions": 95.24,
+        "lines": 100
+      },
+      "ssv": {
+        "statements": 98.1,
+        "branches": 94.44,
+        "functions": 100,
+        "lines": 98.8
+      }
+    },
+    "thresholds": [
+      {
+        "glob": "packages/policy-engine/src/**",
+        "statements": 95,
+        "branches": 95,
+        "functions": 95,
+        "lines": 95
+      },
+      {
+        "glob": "packages/frequency-controller/src/**",
+        "statements": 95,
+        "branches": 95,
+        "functions": 95,
+        "lines": 95
+      },
+      {
+        "glob": "packages/context-engine/src/**",
+        "statements": 95,
+        "branches": 95,
+        "functions": 95,
+        "lines": 95
+      },
+      {
+        "glob": "packages/config-schema/src/**",
+        "statements": 95,
+        "branches": 90,
+        "functions": 95,
+        "lines": 95
+      },
+      {
+        "glob": "packages/reward-engine/src/**",
+        "statements": 95,
+        "branches": 90,
+        "functions": 95,
+        "lines": 95
+      },
+      {
+        "glob": "packages/revenue-engine/src/**",
+        "statements": 95,
+        "branches": 90,
+        "functions": 95,
+        "lines": 95
+      },
+      {
+        "glob": "packages/house-ads/src/**",
+        "statements": 95,
+        "branches": 90,
+        "functions": 95,
+        "lines": 95
+      },
+      {
+        "glob": "packages/adapter-admob/src/**",
+        "statements": 95,
+        "branches": 90,
+        "functions": 90,
+        "lines": 95
+      },
+      {
+        "glob": "packages/adapter-firebase/src/**",
+        "statements": 95,
+        "branches": 90,
+        "functions": 95,
+        "lines": 95
+      },
+      {
+        "glob": "packages/adapter-adsense/src/**",
+        "statements": 95,
+        "branches": 90,
+        "functions": 90,
+        "lines": 95
+      },
+      {
+        "glob": "packages/adapter-revenuecat/src/**",
+        "statements": 95,
+        "branches": 90,
+        "functions": 95,
+        "lines": 95
+      },
+      {
+        "glob": "packages/ssv/src/**",
+        "statements": 95,
+        "branches": 90,
+        "functions": 95,
+        "lines": 95
+      }
+    ],
+    "thresholdsMet": true
+  },
+  "e2e": {
+    "status": "pass",
+    "tool": "playwright",
+    "projects": [
+      "chromium",
+      "mobile"
+    ],
+    "tests": 10,
+    "passed": 10,
+    "failed": 0,
+    "flaky": 0,
+    "startedAt": "2026-12-14T11:34:38.576Z",
+    "durationMs": 9719,
+    "results": [
+      {
+        "title": "consent gate: no rewarded entry point until consent is given",
+        "project": "chromium",
+        "status": "passed"
+      },
+      {
+        "title": "declining consent keeps third-party ads off",
+        "project": "chromium",
+        "status": "passed"
+      },
+      {
+        "title": "no ad of any kind appears during gameplay",
+        "project": "chromium",
+        "status": "passed"
+      },
+      {
+        "title": "rewarded ad: reward granted once on completion, not on early close",
+        "project": "chromium",
+        "status": "passed"
+      },
+      {
+        "title": "daily rewarded limit hides the entry point and survives a reload",
+        "project": "chromium",
+        "status": "passed"
+      },
+      {
+        "title": "consent gate: no rewarded entry point until consent is given",
+        "project": "mobile",
+        "status": "passed"
+      },
+      {
+        "title": "declining consent keeps third-party ads off",
+        "project": "mobile",
+        "status": "passed"
+      },
+      {
+        "title": "no ad of any kind appears during gameplay",
+        "project": "mobile",
+        "status": "passed"
+      },
+      {
+        "title": "rewarded ad: reward granted once on completion, not on early close",
+        "project": "mobile",
+        "status": "passed"
+      },
+      {
+        "title": "daily rewarded limit hides the entry point and survives a reload",
+        "project": "mobile",
+        "status": "passed"
+      }
+    ]
+  },
+  "notVerified": [
+    "Real ad providers (AdMob, AdSense): no adapter exists; all ad tests use the deterministic Mock Provider and make no network requests.",
+    "Google UMP / Apple ATT consent flows: not implemented; consent is injected via setConsent() in tests.",
+    "Native devices (Android/iOS), Capacitor, React Native, Flutter, Unity: not built or run.",
+    "In-app purchases and receipt verification: not implemented.",
+    "Firebase Remote Config / Analytics / Cloud Functions: not implemented; RemoteConfigSource is tested with in-memory fakes.",
+    "GitHub Actions workflows: written but not yet executed on GitHub."
+  ]
+}

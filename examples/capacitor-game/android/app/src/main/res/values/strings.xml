@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Tap Rush</string>
+    <string name="title_activity_main">Tap Rush</string>
+    <string name="package_name">com.example.brilliance.capgame</string>
+    <string name="custom_url_scheme">com.example.brilliance.capgame</string>
+    <!-- Google's sample AdMob app id (test ads only). Replace only for a reviewed release build. -->
+    <string name="admob_app_id">ca-app-pub-3940256099942544~3347511713</string>
+</resources>
