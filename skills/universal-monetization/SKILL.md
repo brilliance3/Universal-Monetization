@@ -26,7 +26,8 @@ description: Add, review or tune ads/monetization in a game, app or web service 
 5. **통합** — `bum integrate`로 계획·diff 확인 → 사용자 확인 후 깨끗한 git 트리에서 `bum integrate --apply`(또는 수동 변경). 기존 직접 광고 호출은 `bum migrate` 계획대로 옮긴다. → `references/integration-workflow.md`
    - SDK 생성(`testMode`는 빌드 환경에서 유도), `initialize()`
    - 앱 상태 → `setContext()`, 판/작업 완료 → `recordSessionCompleted()`
-   - 동의 → Capacitor는 `createAdMobConsentAdapter`(UMP/ATT), 그 외 `setConsent()`. 연령 → `setAge()`, 구매 → `setEntitlements()`
+   - 동의 → Capacitor는 `createAdMobConsentAdapter`(UMP/ATT), 그 외(웹 CMP 포함) `setConsent()`. 연령 → `setAge()`, 구매 → RevenueCat이면 `createRevenueCatEntitlementSource`, 아니면 `setEntitlements()`
+   - 웹 게임 광고 → `createAdSenseH5Provider`. 자체 홍보 → `useCrossPromotion({ catalog })`
    - 보상형 버튼은 `check('rewarded').allowed`일 때만 표시, 보상은 `onReward`에서만
    - `onAdStart`/`onAdEnd`로 오디오·타이머 정지/재개
 6. **검증** — 앱 테스트를 Mock Provider로 실행, gameplay 중 광고 없음 확인, `bum audit` 재실행. → `references/advertising-safety.md`

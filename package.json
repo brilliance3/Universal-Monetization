@@ -2,7 +2,7 @@
   "name": "universal-monetization",
   "version": "0.0.0",
   "private": true,
-  "description": "Brilliance Universal Monetization \u2014 user-experience-first ad, IAP and cost-recovery SDK monorepo",
+  "description": "Brilliance Universal Monetization — user-experience-first ad, IAP and cost-recovery SDK monorepo",
   "license": "MIT",
   "type": "module",
   "packageManager": "pnpm@10.28.0",
@@ -29,7 +29,8 @@
     "changeset": "changeset",
     "release:version": "changeset version && pnpm versions:sync && pnpm install --lockfile-only",
     "release": "pnpm verify && node tools/scripts/check-pack.mjs && changeset publish",
-    "report:tests": "vitest run --coverage --reporter=default --reporter=json --outputFile.json=test-results/vitest-results.json && node tools/scripts/test-report.mjs"
+    "report:tests": "vitest run --coverage --reporter=default --reporter=json --outputFile.json=test-results/vitest-results.json && node tools/scripts/test-report.mjs",
+    "conformance:sync": "UPDATE_CONFORMANCE=1 vitest run tests/contract/conformance.test.ts"
   },
   "devDependencies": {
     "@capacitor-community/admob": "9.0.1",
@@ -39,6 +40,7 @@
     "@changesets/cli": "3.2.0",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "1.63.0",
+    "@revenuecat/purchases-capacitor": "15.2.0",
     "@testing-library/react": "^16.3.3",
     "@types/node": "^22.20.8",
     "@types/react": "^19.3.3",

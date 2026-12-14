@@ -4,14 +4,17 @@ export const TOOL_VERSION = "0.1.0";
 /** Published packages of this release set (changesets "linked") and their versions. */
 export const PACKAGE_VERSIONS: Readonly<Record<string, string>> = {
   "@brilliance/monetization-adapter-admob": "0.1.0",
+  "@brilliance/monetization-adapter-adsense": "0.1.0",
   "@brilliance/monetization-adapter-firebase": "0.1.0",
   "@brilliance/monetization-adapter-mock": "0.1.0",
+  "@brilliance/monetization-adapter-revenuecat": "0.1.0",
   "@brilliance/monetization-adapter-storage": "0.1.0",
   "@brilliance/monetization-cli": "0.1.0",
   "@brilliance/monetization-config-schema": "0.1.0",
   "@brilliance/monetization-context-engine": "0.1.0",
   "@brilliance/monetization": "0.1.0",
   "@brilliance/monetization-frequency-controller": "0.1.0",
+  "@brilliance/monetization-house-ads": "0.1.0",
   "@brilliance/monetization-policy-engine": "0.1.0",
   "@brilliance/monetization-react": "0.1.0",
   "@brilliance/monetization-revenue-engine": "0.1.0",

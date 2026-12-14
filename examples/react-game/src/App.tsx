@@ -1,7 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { AppContext } from '@brilliance/monetization';
-import { useAdConsent, useAdDecision, useAppContext, useMonetization, useRewardedAd } from '@brilliance/monetization-react';
-import { mockAdOverlay } from './monetization';
+import { useAdConsent, useAdDecision, useAppContext, useCrossPromotion, useMonetization, useRewardedAd } from '@brilliance/monetization-react';
+import { houseAdCatalog, houseAdRotation, mockAdOverlay } from './monetization';
 
 type Screen = 'home' | 'gameplay' | 'game_completed';
 const ROUND_MS = 5000;
@@ -71,13 +71,16 @@ function RewardButton({ label, onReward }: { label: string; onReward: () => void
 }
 
 function HouseAd() {
-  const d = useAdDecision('house_ad');
-  if (!d.allowed) return null;
+  // Shown only where the policy allows house ads; rotates through house-ads.json.
+  const promo = useCrossPromotion({ catalog: houseAdCatalog, rotation: houseAdRotation, locale: navigator.language });
+  if (!promo.item) return null;
   return (
     <aside className="house-ad" data-testid="house-ad">
       <span className="badge">Our own promotion</span>
-      <strong>Puzzlory</strong>
-      <span>Puzzles made from your own photos</span>
+      <strong>{promo.item.title}</strong>
+      {promo.item.body && <span>{promo.item.body}</span>}
+      {/* Demo only: a real app would navigate to the returned link. */}
+      {promo.item.cta && <button className="link" data-testid="house-ad-cta" onClick={() => promo.onClick()}>{promo.item.cta}</button>}
     </aside>
   );
 }

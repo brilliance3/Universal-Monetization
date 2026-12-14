@@ -16,7 +16,7 @@ export default tseslint.config(
   },
   {
     // Engine packages must stay platform-independent (spec §2.1).
-    files: ['packages/{config-schema,context-engine,frequency-controller,policy-engine,reward-engine,revenue-engine}/src/**/*.ts'],
+    files: ['packages/{config-schema,context-engine,frequency-controller,policy-engine,reward-engine,revenue-engine,house-ads}/src/**/*.ts'],
     rules: {
       'no-restricted-imports': ['error', { patterns: [
         { group: ['react', 'react-*', 'firebase', 'firebase/*', '@capacitor/*', '@capacitor-community/*', 'react-native', 'react-native-*', 'node:*', 'fs', 'path'], message: 'Engine packages must not depend on a platform, framework or provider.' },

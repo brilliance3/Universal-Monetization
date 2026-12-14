@@ -24,7 +24,8 @@
 - **대상 연령 선언** — `privacy.audience`와 스토어(Google Play 대상 연령, App Store 연령 등급) 선언을 일치시키세요.
 - **연령 신호** — 연령 확인 방식(자기 신고, 계정 정보)은 앱의 몫입니다. SDK는 받은 신호만 적용합니다.
 - **개인정보처리방침·스토어 데이터 안전 섹션** — 광고 SDK가 수집하는 데이터(광고 ID 등)를 신고하세요. Universal Monetization 자체는 원격으로 데이터를 보내지 않습니다.
-- **app-ads.txt** — AdMob 사용 시 개발자 웹사이트에 게시(Phase 2).
+- **app-ads.txt** — AdMob 사용 시 개발자 웹사이트에 게시(Phase 2). 웹(AdSense)은 `ads.txt`.
+- **웹 동의(CMP)** — AdSense Adapter는 동의를 수집하지 않습니다. 유럽 등에서는 Google 인증 CMP(TCF)를 쓰고 결과를 `setConsent()`로 전달하세요. Adapter는 동의 후에만 `adsbygoogle.js`를 로드하고, 개인화 불가 시 비개인화 요청을 설정합니다(Phase 6, 실제 스크립트 미검증).
 - **지역별 규정** — GDPR/ePrivacy, 영국, 미국 주법(CCPA/CPRA 등), 한국 개인정보보호법. UMP 메시지 설정은 AdMob 콘솔에서 운영자가 해야 합니다.
 
 ## 검증 상태
@@ -35,4 +36,6 @@
 | 동의 전 네트워크 요청 0건 | 🟡 Mock 기준 검증(Playwright가 외부 요청 없음을 확인). AdMob Adapter는 `canRequestAds` 전 SDK 초기화·광고 요청 호출 0회를 가짜 플러그인으로 확인. 실제 SDK의 네트워크 동작은 실기기 프록시 검증 필요(`bum test` DEV-002) |
 | UMP / ATT 연동 | 🟡 구현(Capacitor, `createAdMobConsentAdapter`): UMP 폼 → iOS ATT(미결정·광고 가능·동의 연령 이상일 때만), 개인정보 옵션 폼 재진입. 실기기 미검증 |
 | Analytics 이벤트에 개인정보 없음 | ✅ 단위·통합 테스트(허용 값 외 폐기, 식별자 미전송). 실제 Firebase 프로젝트에서는 미검증 |
+| 웹 광고(AdSense) 동의 전 스크립트 미로드·아동 요청 거부 | 🟡 가짜 런타임 단위 테스트. 실제 Google 스크립트 미검증 |
+| 자체 홍보의 아동 제한(childSafe 항목만) | ✅ 단위 테스트(`useCrossPromotion`) |
 | 스토어 심사 통과 | ⬜ 해당 없음(실제 앱 아님) |

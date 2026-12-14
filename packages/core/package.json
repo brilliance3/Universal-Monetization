@@ -33,6 +33,7 @@
     "@brilliance/monetization-frequency-controller": "workspace:*",
     "@brilliance/monetization-policy-engine": "workspace:*",
     "@brilliance/monetization-reward-engine": "workspace:*",
+    "@brilliance/monetization-house-ads": "workspace:*",
     "@brilliance/monetization-adapter-storage": "workspace:*",
     "@brilliance/monetization-adapter-mock": "workspace:*"
   },

@@ -34,3 +34,24 @@ describeProviderContract({
     };
   },
 });
+
+describeProviderContract({
+  name: 'adsense h5 (fake Ad Placement runtime)',
+  formats: ['rewarded', 'interstitial'],
+  settlesHungShowItself: true,
+  rewardCallback: false,
+  async create() {
+    const { createAdSenseH5Provider } = await import('@brilliance/monetization-adapter-adsense');
+    const { FakeAdSenseRuntime } = await import('../fixtures/fake-adsense.js');
+    const rt = new FakeAdSenseRuntime();
+    const provider = createAdSenseH5Provider({ client: 'ca-pub-0000000000000000', window: { adsbygoogle: rt }, maxShowMs: 40, loadScript: async () => {} });
+    return {
+      provider,
+      script(format: AdFormat, outcome: ScriptedOutcome) {
+        const kind = format === 'rewarded' ? 'reward' : 'interstitial';
+        rt.next[kind] = outcome === 'completed' ? 'viewed' : outcome === 'dismissed' ? 'dismissed' : outcome === 'no_fill' ? 'noAdPreloaded' : outcome === 'failed' ? 'error' : 'hang';
+      },
+      duplicateCallbacks: () => { rt.duplicate = true; },
+    };
+  },
+});

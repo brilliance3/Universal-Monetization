@@ -24,7 +24,7 @@
                                   @brilliance/monetization  (core)
                      ┌──────────────┬───────────┼────────────┬──────────────┐
              adapter-storage   adapter-mock   policy-engine  reward-engine  revenue-engine
-             (adapter-admob: 앱이 직접 주입 — core는 의존하지 않음)
+             (adapter-admob·adsense·revenuecat·firebase: 앱이 직접 주입 — core는 의존하지 않음)
                                                │      │
                                   context-engine  frequency-controller
                                                │      │
@@ -36,9 +36,9 @@
 | 레이어 | 패키지 | 허용 의존성 |
 | --- | --- | --- |
 | 0 계약 | config-schema | 없음 |
-| 1 엔진 | context-engine, frequency-controller, reward-engine, revenue-engine | config-schema |
+| 1 엔진 | context-engine, frequency-controller, reward-engine, revenue-engine, house-ads | config-schema |
 | 1 엔진 | policy-engine | config-schema, context-engine, frequency-controller |
-| 1 어댑터 | adapter-storage, adapter-mock, adapter-admob | config-schema (광고 SDK는 peer, 플러그인 객체 주입) |
+| 1 어댑터 | adapter-storage, adapter-mock, adapter-admob, adapter-adsense, adapter-revenuecat, adapter-firebase | config-schema (광고·결제 SDK는 선택적 peer 또는 런타임 주입, 구조적 타입) |
 | 2 런타임 | core | 위 전부 |
 | 3 바인딩 | react | core (+ react peer) |
 | 3 도구 | cli | core 계열 엔진(번들 시 인라인) |
@@ -143,8 +143,10 @@ Kill switch(원격/로컬) = 어떤 경우에도 광고 끔. 원격 페이로드
 | `event.schema.json` | 텔레메트리 이벤트 | SDK가 발생시킨 이벤트를 ajv로 검증 |
 | `provider.schema.json` | Provider 설정·`AdResult` | Mock 결과를 ajv로 검증 |
 | `report.schema.json` | CLI 보고서 envelope (BADS 공통) | CLI 출력 검증 |
+| `house-ad-catalog.schema.json` | 자체 홍보 카탈로그 | ajv 결과 = `validateCatalog` 결과 |
+| `conformance/policy-vectors.json` | 정책 판단 적합성 벡터 239개 (포팅 기준) | 엔진 출력과 파일 일치, 설정·판단을 위 스키마로 검증 |
 
-다른 플랫폼(Flutter, Unity, 네이티브) 구현은 이 스키마와 Preset JSON을 공유하는 것을 전제로 합니다(⬜ 미구현).
+다른 플랫폼(Flutter, Unity, 네이티브) 구현은 이 스키마·Preset JSON·적합성 벡터를 공유하는 것을 전제로 합니다(⬜ 미구현, `docs/cross-platform.md`).
 
 ## 10. 아키텍처 검토 (Phase 1 종료 시점)
 

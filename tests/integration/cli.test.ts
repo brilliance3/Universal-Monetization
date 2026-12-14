@@ -178,6 +178,22 @@ describe('bum audit', () => {
     expect(rep.findings[0].severity).toBe('error');
   });
 
+  it('flags direct web ad calls (AdSense H5, GPT) in app code but not in adapters (Phase 6)', async () => {
+    const dir = project({
+      'package.json': pkg({}),
+      'index.html': '<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-0000000000000000"></script>',
+      'src/game.ts': 'export function levelEnd() { adBreak({ type: "next", name: "level" }); }\n',
+      'src/banner.ts': 'export const show = () => (window.adsbygoogle = window.adsbygoogle || []).push({});\n',
+      'src/gpt.ts': 'export const s = () => googletag.display("slot");\n',
+      'src/providers/adsense.ts': 'export const run = () => adBreak({ type: "reward", name: "r" });\n',
+    });
+    const r = await bum(dir, 'audit', '--format', 'json', '--no-save');
+    const ids = r.json().findings.map((f: { id: string; file?: string }) => `${f.id}:${f.file ?? ''}`);
+    expect(ids).toEqual(expect.arrayContaining(['UM001:src/game.ts', 'UM001:src/banner.ts', 'UM001:src/gpt.ts']));
+    expect(ids).not.toContain('UM001:src/providers/adsense.ts');
+    expect((await bum(dir, 'detect', '--format', 'json', '--no-save')).json().data.adSdks).toContain('AdSense (web)');
+  });
+
   it('--strict fails on warnings; config problems are reported', async () => {
     const withInterstitial = project({ 'monetization.config.json': JSON.stringify({ ...getPreset('casual-game'), formats: { ...getPreset('casual-game').formats, interstitial: true, banner: true }, privacy: { ...getPreset('casual-game').privacy, personalizedAdsDefault: true, consentRequired: false } }) });
     expect((await bum(withInterstitial, 'audit', '--no-save')).code).toBe(0);

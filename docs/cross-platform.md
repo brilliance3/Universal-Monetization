@@ -1,0 +1,74 @@
+# Cross-platform support
+
+The policy, frequency, context, reward and house-ad engines are plain TypeScript with no React, DOM, Node,
+Capacitor or Firebase dependency. That is what lets them run anywhere JavaScript runs, and what makes a
+port to another language checkable.
+
+| Platform | Status | How |
+| --- | --- | --- |
+| Web (React / plain JS) | ✅ | `@brilliance/monetization` + `-react`; web ads via `-adapter-adsense` (🟡 not run against Google's script) |
+| Capacitor (iOS/Android) | ✅ code, ⬜ devices | `-adapter-admob`, `-adapter-firebase`, `-adapter-revenuecat`; not verified on real devices or accounts |
+| React Native | 🟡 documented, not tested | Same core + React packages; you supply storage, app-state, connectivity and an ad provider (below) |
+| Flutter (Dart) | ⬜ not implemented | Port the engines; prove the port with the conformance vectors |
+| Unity (C#) | ⬜ not implemented | Same as Flutter |
+
+## Conformance vectors (for ports)
+
+`schemas/conformance/policy-vectors.json` holds 239 policy decisions generated from the TypeScript engine:
+the full context × format matrix, every preset, every policy step and every decision code the engine returns, privacy/age/consent/ATT
+combinations, purchases, and the ordering of checks when several fail at once.
+
+```text
+for each vector:
+  decision = evaluatePolicy(configs[vector.config] + vector.input)
+  assert decision (without reason) == vector.expected
+```
+
+- `input.provider` absent means steps 1–6 only (the pre-check `canShow` uses).
+- `reason` is human-readable and not compared; everything else is.
+- The file's shape is `schemas/conformance/policy-vectors.schema.json`; configs follow `monetization.schema.json`
+  and decisions follow `policy.schema.json`.
+- `pnpm conformance:sync` rewrites the file after an intended engine change. The contract test
+  (`tests/contract/conformance.test.ts`) fails when the file and the engine disagree, so a behaviour change is
+  always visible in review, and a port can pin the file version it passes.
+
+Frequency limits are inputs here (`frequency`, `newUser`): a port must also reproduce the frequency
+controller's rules (`docs/advertising-policy.md`). Vectors for it are not generated yet.
+
+## React Native
+
+Not tested in a React Native runtime. The packages use only standard JS, so the expected setup is:
+
+```ts
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import NetInfo from '@react-native-community/netinfo';
+import { AppState } from 'react-native';
+import { createMonetization } from '@brilliance/monetization';
+import { createKeyValueStorage } from '@brilliance/monetization-adapter-storage';
+
+export const monetization = createMonetization({
+  appId: 'com.example.game',
+  preset: 'casual-game',
+  storage: createKeyValueStorage({
+    get: (k) => AsyncStorage.getItem(k),
+    set: (k, v) => AsyncStorage.setItem(k, v),
+    remove: (k) => AsyncStorage.removeItem(k),
+  }, 'bum:'),
+  provider: myRnAdProvider, // an AdProvider wrapping e.g. react-native-google-mobile-ads; run the provider contract kit on it
+  online: true,             // RN has no window online/offline events: drive it from NetInfo below
+});
+
+NetInfo.addEventListener((s) => monetization.setOnline(s.isConnected !== false));
+
+let before = 'home';
+AppState.addEventListener('change', (state) => {
+  if (state === 'active') monetization.setContext(before);
+  else { before = monetization.getContext(); monetization.setContext('background'); }
+});
+```
+
+- `<MonetizationProvider>` and the hooks from `@brilliance/monetization-react` use no DOM APIs.
+  `useCrossPromotion().onClick()` returns the URL: open it with `Linking.openURL`.
+- No React Native ad provider ships in this repo. Write one against the `AdProvider` contract and run the
+  provider contract kit (`tests/contract/provider-kit.ts`) on it. Calling the ad SDK anywhere else is flagged by
+  `bum audit` (UM001).

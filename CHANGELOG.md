@@ -2,7 +2,20 @@
 
 이 프로젝트는 [Semantic Versioning](https://semver.org/)과 [Changesets](https://github.com/changesets/changesets)를 사용합니다.
 
-## Unreleased — Phase 5
+## Unreleased — Phase 6
+
+### Added
+- New package `@brilliance/monetization-house-ads`: house-ad catalog validation (`schemas/house-ad-catalog.schema.json`), eligibility (dates, locale, platform, context, child-safe), weighted selection that avoids repeating the last item, and a rolling 24-hour per-item cap that survives clock rollback. Re-exported by the core.
+- React: `useCrossPromotion({ catalog })` — a house ad only when the policy allows `house_ad`, hidden for premium users if configured, child-safe items only for restricted audiences; `onClick()` records the click and returns the URL.
+- New package `@brilliance/monetization-adapter-adsense`: web rewarded and interstitial ads through the AdSense H5 Games Ad Placement API. Test mode by default, script loaded only after consent, non-personalised requests unless allowed, child-directed requests refused. Not run against Google's script or an AdSense account.
+- New package `@brilliance/monetization-adapter-revenuecat`: an `EntitlementSource` from RevenueCat (`@revenuecat/purchases-capacitor` v15) and `entitlementsFromCustomerInfo()`. Not verified with store purchases.
+- Policy conformance vectors (`schemas/conformance/policy-vectors.json`, 239 vectors, `pnpm conformance:sync`) for ports to other languages; `docs/cross-platform.md` with React Native setup (not tested in React Native).
+- `bum audit` / `bum detect`: AdSense and Google Publisher Tag scripts are detected; direct `adBreak(`, `adsbygoogle.push(` and `googletag.display(` calls are UM001.
+
+### Not implemented
+- Flutter and Unity bindings, Google Publisher Tag slots, StoreKit / Play Billing without RevenueCat, frequency-controller conformance vectors.
+
+## Phase 5 (unreleased)
 
 ### Added
 - CLI: `bum update [--apply]` compares the project's SDK packages, config schema and Remote Config template with this CLI's release set (no registry query, no installs; `--apply` migrates the config file only). Report type `monetization-update`, finding ids `UPD-xxx`.

@@ -85,6 +85,10 @@ await monetization.setEntitlements({ adsRemoved: true, source: 'store' }); // �
 - 서버 비용이 있는 보상: `reward.requiresServerVerification: true` → 서버 검증 후 `confirmRewardVerification(txId, true)`. AdMob은 `createAdMobProvider({ ..., ssv: {} })`로 `verificationRef`를 `custom_data`에 실어 보내고, `showRewarded()` 결과의 `verificationRef`로 서버 판정(`examples/firebase-functions`의 `rewardVerdict`)을 조회합니다.
 - Remote Config 템플릿: `bum remote-config` → `remoteconfig.template.json`(게시하지 않음. 콘솔에서 검토 후 게시하세요. `firebase deploy --only remoteconfig`는 템플릿 전체를 교체합니다).
 - 경쟁 결과에 영향을 주는 보상(`affectsCompetitiveOutcome`)은 SDK가 거부합니다.
+- 자체 홍보: 카탈로그(`schemas/house-ad-catalog.schema.json`)를 `useCrossPromotion({ catalog })`에 넘기세요. 정책(`house_ad`)·프리미엄·아동 제한·하루 노출 상한이 적용됩니다.
+- 웹 게임: `createAdSenseH5Provider({ client })`(테스트 모드 기본). `adBreak()`를 앱 코드에서 직접 부르지 마세요(UM001).
+- 인앱결제: RevenueCat을 쓰면 `entitlementSource: createRevenueCatEntitlementSource({ plugin: Purchases, removeAdsEntitlements: 'no_ads' })`. 구매 직후에는 `setEntitlements(entitlementsFromCustomerInfo(customerInfo, …))`.
+- React Native·다른 언어: `docs/cross-platform.md`.
 
 ## 6. Remote Config (선택)
 

@@ -1,9 +1,13 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { selectHouseAd } from '@brilliance/monetization';
 import type {
   AdFormat,
   AppContext,
   ConsentState,
   Entitlements,
+  HouseAdCatalog,
+  HouseAdItem,
+  HouseAdRotation,
   Monetization,
   PolicyDecision,
   RewardedShowOptions,
@@ -191,4 +195,73 @@ export function useEntitlements(): {
     return r;
   }, [m]);
   return { entitlements, setEntitlements, restore };
+}
+
+export interface UseCrossPromotionOptions {
+  /** Validated catalog (`validateCatalog`), or null while it loads. */
+  catalog: HouseAdCatalog | null;
+  /** Local history for rotation and per-item caps (load it once at start-up). */
+  rotation?: HouseAdRotation;
+  /** BCP 47 tag, e.g. from your i18n layer. */
+  locale?: string;
+  platform?: string;
+  /** Injectable for tests. */
+  random?: () => number;
+}
+
+export interface UseCrossPromotion {
+  /** The promotion to render, or null (policy blocks house ads here, or nothing is eligible). */
+  item: HouseAdItem | null;
+  decision: PolicyDecision;
+  /** Record the click locally and return the item's link; navigation is up to the app. */
+  onClick: () => string | null;
+  /** Hide this item for the rest of the session and pick another. */
+  dismiss: () => void;
+}
+
+/**
+ * Cross-promotion slot. Shows one of the developer's own promotions only where the policy
+ * allows the `house_ad` format, skips products the user owns, keeps to `childSafe` items
+ * under child-directed or under-age treatment, and rotates using local history only.
+ */
+export function useCrossPromotion(options: UseCrossPromotionOptions): UseCrossPromotion {
+  const decision = useAdDecision('house_ad');
+  const { entitlements } = useEntitlements();
+  const [dismissed, setDismissed] = useState<string[]>([]);
+  const { catalog, rotation, locale, platform, random } = options;
+  const restricted = !!(decision.requestOptions?.childDirectedTreatment || decision.requestOptions?.underAgeOfConsent);
+  const owned = entitlements.products.join('\u0000');
+
+  const item = useMemo(() => {
+    if (!decision.allowed || !catalog) return null;
+    const stats = rotation?.stats();
+    return selectHouseAd(catalog, {
+      context: decision.context,
+      now: rotation ? rotation.now() : Date.now(),
+      ...(locale ? { locale } : {}),
+      ...(platform ? { platform } : {}),
+      ownedProducts: owned ? owned.split('\u0000') : [],
+      restrictedAudience: restricted,
+      ...(stats ? { shownLast24h: stats.shownLast24h, lastShownAt: stats.lastShownAt } : {}),
+      exclude: dismissed,
+    }, random);
+    // Re-pick only when what makes an item eligible changes, not on every render.
+  }, [decision.allowed, decision.context, catalog, rotation, locale, platform, owned, restricted, dismissed, random]);
+
+  const recorded = useRef<string | null>(null);
+  useEffect(() => {
+    if (item && recorded.current !== item.id) {
+      recorded.current = item.id;
+      rotation?.recordImpression(item.id);
+    }
+    if (!item) recorded.current = null;
+  }, [item, rotation]);
+
+  const onClick = useCallback(() => {
+    if (!item) return null;
+    rotation?.recordClick(item.id);
+    return item.url;
+  }, [item, rotation]);
+  const dismiss = useCallback(() => { if (item) setDismissed((d) => [...d, item.id]); }, [item]);
+  return { item, decision, onClick, dismiss };
 }

@@ -89,8 +89,10 @@ createMonetization({
 | Google UMP / ATT ConsentAdapter (같은 패키지) | 2 | 🟡 구현·자동 테스트 완료, 실기기 미검증 |
 | Firebase Remote Config `RemoteConfigSource` — `@brilliance/monetization-adapter-firebase` | 3 | 🟡 구현·자동 테스트 완료, 실제 Firebase 프로젝트 미검증 |
 | AdMob SSV 서버 검증 — `@brilliance/monetization-ssv` | 3 | 🟡 구현·자동 테스트 완료(로컬 생성 키), 실제 AdMob 콜백 미검증 |
-| AdSense / Google Publisher Tag (웹) | 6 | ⬜ |
-| AdMob (React Native / Flutter / Unity) | 6 | ⬜ |
-| 인앱결제 `EntitlementSource` (Play Billing, StoreKit) | 6 | ⬜ |
+| AdSense H5 Ad Placement API (웹) — `@brilliance/monetization-adapter-adsense` | 6 | 🟡 구현·가짜 런타임 테스트 완료, Google 스크립트·AdSense 계정 미검증 |
+| Google Publisher Tag (웹) | 6 | ⬜ |
+| AdMob (React Native / Flutter / Unity) | 6 | ⬜ (`docs/cross-platform.md`: RN은 앱이 Provider 작성, 포팅은 적합성 벡터 기준) |
+| 인앱결제 `EntitlementSource` — RevenueCat(Capacitor) `@brilliance/monetization-adapter-revenuecat` | 6 | 🟡 구현·실제 타입 계약 테스트 완료, 스토어 구매 미검증 |
+| 인앱결제 Play Billing / StoreKit 직접 | 6 | ⬜ |
 
 새 Adapter는 `tools/audit/check-deps.mjs` 레이어 규칙(어댑터 레이어: config-schema에만 의존)에 등록하고, 광고 SDK는 그 Adapter 패키지의 peerDependency로 둡니다.

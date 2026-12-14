@@ -13,6 +13,8 @@ export const AD_SDKS: Record<string, string> = {
   'react-native-applovin-max': 'AppLovin MAX',
   'unity-ads': 'Unity Ads',
   '@react-native-firebase/admob': 'AdMob (RN Firebase, legacy)',
+  'adsbygoogle.js': 'AdSense (web)',
+  'securepubads.g.doubleclick.net/tag/js/gpt.js': 'Google Publisher Tag (web)',
 };
 
 export const IAP_SDKS: Record<string, string> = {
@@ -72,6 +74,9 @@ export function detect(root: string): Detection {
     readText(join(root, 'android/app/build.gradle.kts')) ?? '',
     readText(join(root, 'ios/Podfile')) ?? '',
     readText(join(root, 'ios/App/Podfile')) ?? '',
+    // Web ad tags are loaded from HTML, not package.json.
+    readText(join(root, 'index.html')) ?? '',
+    readText(join(root, 'public/index.html')) ?? '',
   ].join('\n');
   const mentions = (name: string) => has(name) || blob.includes(name);
 

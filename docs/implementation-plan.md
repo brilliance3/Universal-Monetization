@@ -15,7 +15,7 @@
 | 5 | Mock Provider | ✅ | `packages/adapter-mock` |
 | 6 | 서비스 유형별 Preset | ✅ | `presets/*.json` 7종, 계약 테스트로 JSON = 내장 Preset 확인 |
 | 7 | JSON Schema | ✅ | `schemas/*.json` 5종, `tests/contract` (32) |
-| 8 | 기본 CLI | ✅ | detect·init·validate·audit·doctor·simulate·disable. (Phase 2에서 integrate --apply·migrate·test 추가, Phase 3에서 remote-config, Phase 4에서 report·optimize 추가. update는 ⬜ 종료 코드 2) |
+| 8 | 기본 CLI | ✅ | detect·init·validate·audit·doctor·simulate·disable. (Phase 2에서 integrate --apply·migrate·test 추가, Phase 3에서 remote-config, Phase 4에서 report·optimize, Phase 5에서 update 추가) |
 | 9 | Claude Code Skill | ✅ | `skills/universal-monetization` (문서 산출물, 실행 테스트 대상 아님) |
 | 10 | 단위·통합 테스트 | ✅ | vitest 248개 + Playwright 10개 (`reports/test-report.json`) |
 | 11 | React 예제 | ✅ | `examples/react-game`, Mock Provider 사용 |
@@ -26,15 +26,15 @@
 
 | 항목 | 상태 | 비고 |
 | --- | --- | --- |
-| AdMob / AdSense / 기타 실제 광고 공급자 Adapter | 🟡 | AdMob(Capacitor) Phase 2 구현 — 아래 표 참조. AdSense 등은 ⬜ |
+| AdMob / AdSense / 기타 실제 광고 공급자 Adapter | 🟡 | AdMob(Capacitor) Phase 2, AdSense H5(웹) Phase 6 — 아래 표 참조. GPT·기타 ⬜ |
 | Google UMP 동의 Adapter, iOS ATT | 🟡 | Phase 2 구현(Capacitor). 실기기 미검증 |
-| Capacitor / React Native / Flutter / Unity / 네이티브 바인딩 | 🟡 | Capacitor는 Adapter + 예제(Phase 2). 나머지 ⬜ |
-| 인앱결제(Google Play Billing, StoreKit) | ⬜ | `EntitlementSource` 계약과 `restorePurchases()` 위임만 존재 |
+| Capacitor / React Native / Flutter / Unity / 네이티브 바인딩 | 🟡 | Capacitor는 Adapter + 예제(Phase 2). React Native는 문서화만(Phase 6, 미검증). Flutter·Unity ⬜ (정책 적합성 벡터 제공) |
+| 인앱결제(Google Play Billing, StoreKit) | 🟡 | Phase 6: RevenueCat(Capacitor) `EntitlementSource`. 스토어 직접 연동·실제 구매 미검증 |
 | Firebase Remote Config / Analytics / Functions Adapter | 🟡 | Phase 3 구현 — 아래 표 참조. 실제 프로젝트 미검증 |
 | 서버 측 보상 검증(SSV) 엔드포인트 | 🟡 | Phase 3 구현(`packages/ssv`, Functions 예제). 배포·실제 콜백 미검증 |
-| 자체 홍보(House Ad / Cross Promotion) 콘텐츠·`useCrossPromotion` | 🟡 | `house_ad` 형식의 정책 처리만 구현. 예제는 앱 자체 UI로 표시 |
+| 자체 홍보(House Ad / Cross Promotion) 콘텐츠·`useCrossPromotion` | ✅ | Phase 6: `packages/house-ads` 카탈로그·순환, `useCrossPromotion`, 예제·E2E |
 | 수익 수집·대시보드(`bum report`) | 🟡 | Phase 4: 내보내기 파일 기반 보고서. API 직접 수집·대시보드 UI는 없음 |
-| 웹 광고(AdSense, GPT) 정책 매핑 | ⬜ | |
+| 웹 광고(AdSense, GPT) 정책 매핑 | 🟡 | Phase 6: AdSense H5 Ad Placement API Adapter(가짜 런타임으로만 검증). GPT ⬜ |
 | 다국어 동의·IAP 문자열 | ⬜ | universal-i18n 카탈로그 연동은 Phase 2 이후 |
 
 ## Phase 2 — 공급자·동의·플랫폼 (구현, 실기기 검증 대기)
@@ -108,6 +108,17 @@
 | 5.3 스키마 버전 마이그레이션 | ✅ | `migrateConfig()` + `CONFIG_MIGRATIONS`(현재 단계 없음 — 1.x가 첫 major). 빈도 상태·보상 원장의 상위 버전 상태를 초기화하지 않고 읽고 보존 |
 
 **사용자 승인이 필요한 것:** npm `@brilliance` 스코프·NPM_TOKEN, `release` 환경 보호 규칙, 첫 게시.
+
+## Phase 6 — 확장 (구현, 실제 계정·기기 검증 대기)
+
+| 작업 | 상태 | 근거 / 남은 것 |
+| --- | --- | --- |
+| 6.1 House Ad 카탈로그·`useCrossPromotion` | ✅ | `packages/house-ads`(엔진: 카탈로그 검증, 기간·로캘·플랫폼·컨텍스트·아동 안전 필터, 가중치 선택, 24시간 노출 상한·직전 항목 회피, 시계 되감기 안전). `schemas/house-ad-catalog.schema.json` 계약 테스트. React `useCrossPromotion`(정책 `house_ad` 판단 + 프리미엄·아동 제한). react-game 예제·E2E |
+| 6.2 웹 광고 | 🟡 | `packages/adapter-adsense`: AdSense H5 Games Ad Placement API(rewarded·interstitial), 동의 후에만 스크립트 로드, 기본 테스트 모드(`data-adbreak-test="on"`), 비개인화 요청, 아동 대상 요청 거부. 가짜 런타임 + 공급자 계약 키트로 검증. `bum audit`가 `adBreak(`·`adsbygoogle.push(`·`googletag.display` 직접 호출을 UM001로 검출. **API 형식은 문서 기억에 기반, Google 스크립트·AdSense 계정으로 실행하지 않음.** GPT ⬜, 웹 CMP ⬜ |
+| 6.3 인앱결제 Adapter | 🟡 | `packages/adapter-revenuecat`: RevenueCat Capacitor `getCustomerInfo`/`restorePurchases` → `Entitlements`(활성 entitlement만, remove-ads 매핑). 실제 `@revenuecat/purchases-capacitor@15.2.0` 타입 계약 테스트, SDK 통합 테스트(remove-ads → 전면 광고 차단, 오프라인 시 캐시 유지). **RevenueCat 프로젝트·스토어 샌드박스 구매·실기기 미검증.** StoreKit/Play Billing 직접 연동 ⬜ |
+| 6.4 React Native·Flutter·Unity | 🟡 | `schemas/conformance/policy-vectors.json`(239개, TS 엔진에서 생성, `pnpm conformance:sync`, 계약 테스트가 불일치 검출) — 다른 언어 포팅의 기준. React Native 사용법 문서(`docs/cross-platform.md`, RN 런타임 미검증). **Flutter·Unity 바인딩 ⬜**(SDK·런타임 없음). 빈도 제어 벡터 ⬜ |
+
+**하지 않은 것(의도):** 엔진 패키지를 RN 전용으로 복제하지 않음(같은 코드 사용), 실제 광고·결제 계정 사용 없음.
 
 ## Phase 3–6 개요 (원 계획)
 

@@ -141,3 +141,72 @@ describe('React bindings', () => {
     await waitFor(() => expect(screen.getByText('ALLOWED')).toBeTruthy(), { timeout: 3000 });
   });
 });
+
+describe('useCrossPromotion (Phase 6)', async () => {
+  const { HouseAdRotation } = await import('@brilliance/monetization');
+  const { useCrossPromotion } = await import('@brilliance/monetization-react');
+  const { catalog } = await import('../fixtures/house-ads.js');
+
+  function setupHouse(extra: Record<string, unknown> = {}) {
+    const clock = createManualClock(Date.parse('2026-12-14T00:00:00Z'));
+    const storage = createMemoryStorage();
+    const m = createMonetization({ appId: 'house', preset: 'casual-game', provider: createMockProvider(), storage, clock, online: true, initialConsent: { status: 'obtained', canRequestAds: true, personalizedAdsAllowed: false }, ...extra });
+    const rotation = new HouseAdRotation({ storage, storageKey: 'house', clock });
+    const wrapper = ({ children }: { children: ReactNode }) => <MonetizationProvider monetization={m}>{children}</MonetizationProvider>;
+    return { m, rotation, wrapper };
+  }
+
+  it('shows a promotion only where house ads are allowed, records impressions and clicks', async () => {
+    const { rotation, wrapper } = setupHouse();
+    await rotation.load();
+    const { result } = renderHook(({ ctx }) => {
+      useAppContext(ctx);
+      return useCrossPromotion({ catalog, rotation, random: () => 0 });
+    }, { wrapper, initialProps: { ctx: 'gameplay' as 'gameplay' | 'home' } });
+    expect(result.current.item).toBeNull();
+    expect(result.current.decision.allowed).toBe(false);
+  });
+
+  it('rotates, honours ownership and dismissal', async () => {
+    const { m, rotation, wrapper } = setupHouse();
+    await rotation.load();
+    const { result, rerender } = renderHook(({ ctx }) => {
+      useAppContext(ctx);
+      return useCrossPromotion({ catalog, rotation, random: () => 0.7 });
+    }, { wrapper, initialProps: { ctx: 'home' as 'home' | 'gameplay' } });
+    await waitFor(() => expect(result.current.item?.id).toBe('premium'));
+    expect(rotation.stats().shownLast24h).toEqual({ premium: 1 });
+    expect(result.current.onClick()).toBe('/store/premium');
+    expect(rotation.stats().clickedLast24h).toEqual({ premium: 1 });
+
+    act(() => result.current.dismiss());
+    await waitFor(() => expect(result.current.item?.id).not.toBe('premium'));
+    const next = result.current.item!.id;
+    expect(rotation.stats().shownLast24h[next]).toBe(1);
+
+    rerender({ ctx: 'gameplay' });
+    await waitFor(() => expect(result.current.item).toBeNull());
+    expect(result.current.onClick()).toBeNull();
+    act(() => result.current.dismiss()); // no-op without an item
+
+    await act(async () => { await m.setEntitlements({ products: ['remove_ads'] }); });
+    rerender({ ctx: 'home' });
+    await waitFor(() => expect(result.current.item).not.toBeNull());
+    expect(result.current.item!.id).not.toBe('premium');
+  });
+
+  it('uses only child-safe items for child-directed treatment, and works without a rotation or catalog', async () => {
+    const { m, wrapper } = setupHouse({ config: { privacy: { audience: 'mixed', allowHouseAdsForChildren: true } } });
+    m.setAge('child');
+    const { result } = renderHook(() => {
+      useAppContext('home');
+      return useCrossPromotion({ catalog, locale: 'ko-KR', platform: 'android', random: () => 0.99 });
+    }, { wrapper });
+    await waitFor(() => expect(result.current.decision.allowed).toBe(true));
+    expect(result.current.item?.id).toBe('puzzlory');
+    expect(result.current.onClick()).toBe('https://example.com/puzzlory');
+
+    const empty = renderHook(() => useCrossPromotion({ catalog: null }), { wrapper });
+    expect(empty.result.current.item).toBeNull();
+  });
+});

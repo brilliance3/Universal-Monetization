@@ -115,3 +115,33 @@ describe('runtime output conforms to schemas', () => {
     for (const e of events) expect(eventSchema(e), JSON.stringify(eventSchema.errors)).toBe(true);
   });
 });
+
+describe('house-ad-catalog.schema.json ↔ validateCatalog', async () => {
+  const { validateCatalog } = await import('@brilliance/monetization');
+  const { catalog } = await import('../fixtures/house-ads.js');
+  const schema = ajv.compile(readJson('schemas/house-ad-catalog.schema.json'));
+  const item = { id: 'a', title: 't', url: '/x' };
+  const cases: unknown[] = [
+    catalog,
+    { schemaVersion: '1.0.0', items: [] },
+    { schemaVersion: '1.2.3', items: [item] },
+    { schemaVersion: '2.0.0', items: [] },
+    { schemaVersion: '1.0.0', items: [{ ...item, url: 'http://x.example' }] },
+    { schemaVersion: '1.0.0', items: [{ ...item, url: '//x.example' }] },
+    { schemaVersion: '1.0.0', items: [{ ...item, url: 'https://x.example/p?q=1' }] },
+    { schemaVersion: '1.0.0', items: [{ ...item, title: '' }] },
+    { schemaVersion: '1.0.0', items: [{ ...item, title: '   ' }] },
+    { schemaVersion: '1.0.0', items: [{ ...item, weight: 1.5 }] },
+    { schemaVersion: '1.0.0', items: [{ ...item, contexts: ['gameplay'] }] },
+    { schemaVersion: '1.0.0', items: [{ ...item, contexts: ['lobby'] }] },
+    { schemaVersion: '1.0.0', items: [{ ...item, startsAt: '2026-12-01' }] },
+    { schemaVersion: '1.0.0', items: [{ ...item, startsAt: '2026-12-01T00:00:00+09:00' }] },
+    { schemaVersion: '1.0.0', items: [{ ...item, locales: ['en-US', 'ko'] }] },
+    { schemaVersion: '1.0.0', items: [{ ...item, locales: ['english'] }] },
+    { schemaVersion: '1.0.0', items: [{ ...item, extra: true }] },
+    { schemaVersion: '1.0.0', items: [{ id: 'a', title: 't' }] },
+  ];
+  it.each(cases.map((c, i) => [i, c]))('case %i: schema and validator agree', (_i, c) => {
+    expect(validateCatalog(c).ok).toBe(schema(c));
+  });
+});

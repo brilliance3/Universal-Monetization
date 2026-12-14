@@ -11,6 +11,7 @@
 - 저장 상태(빈도·보상 원장)와 설정 스키마는 같은 major 안에서 필드 추가만 한다. 깨지는 변경은 새 저장 키 또는 `CONFIG_MIGRATIONS` 단계가 필요하다.
 - Preset 수정은 `tools/scripts/presets.source.mjs`에서 하고 `pnpm presets:sync`로 `presets/*.json`과 생성 TS를 갱신한다.
 - `schemas/*.json`은 플랫폼 공통 계약이다. 바꾸면 `tests/contract`와 TS 타입을 함께 맞춘다(계약 테스트가 불일치를 잡는다).
+- 정책 엔진 동작을 의도적으로 바꾸면 `pnpm conformance:sync`로 `schemas/conformance/policy-vectors.json`을 갱신하고 차이를 검토한다. 테스트를 통과시키려고 벡터만 재생성하지 않는다.
 - SDK 메서드는 reject하지 않는다(생성자의 appId 검증 제외). 외부 호출은 모두 timeout + try/catch.
 - 개발·테스트는 Mock Provider 또는 Google 테스트 광고 ID만 사용한다. 실제 광고 요청·클릭 금지. 운영 광고 ID·서비스 계정·API 키를 코드나 보고서에 넣지 않는다.
 - 실제 광고 계정·결제 계정·Firebase 프로젝트 생성/배포는 사용자 승인과 인증정보 확보 후에만 한다.

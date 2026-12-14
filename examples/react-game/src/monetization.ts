@@ -1,6 +1,7 @@
-import { createMockProvider, createMonetization, type AdRequest, type MockOutcome, type MonetizationConfigInput } from '@brilliance/monetization';
+import { HouseAdRotation, createMockProvider, createMonetization, createWebStorage, validateCatalog, type AdRequest, type HouseAdCatalog, type MockOutcome, type MonetizationConfigInput } from '@brilliance/monetization';
 // Created with `bum init --preset casual-game`; validated at runtime (invalid → ads off, app unaffected).
 import config from '../monetization.config.json';
+import houseAds from '../house-ads.json';
 
 /**
  * Mock-ad presenter: the mock provider asks the UI to render a fake full-screen ad and
@@ -26,3 +27,9 @@ export const monetization = createMonetization({
   onAdStart: () => document.body.classList.add('ad-playing'),   // e.g. mute audio, pause timers
   onAdEnd: () => document.body.classList.remove('ad-playing'),  // always called, even on failure
 });
+
+/** Own promotions (house ads). An invalid catalog simply shows nothing. */
+const checked = validateCatalog(houseAds);
+export const houseAdCatalog: HouseAdCatalog | null = checked.ok ? checked.catalog! : null;
+export const houseAdRotation = new HouseAdRotation({ storage: createWebStorage(), storageKey: 'example-react-game:house-ads' });
+void houseAdRotation.load();

@@ -18,3 +18,4 @@ button.target { height: 160px; font-size: 2rem; font-weight: 800; background: #f
 .diag dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 8px 0 0; }
 .diag dt { color: #6e6e73; }
 .diag dd { margin: 0; font-family: ui-monospace, monospace; }
+.house-ad .link { justify-self: start; margin-top: 4px; font-size: 0.8rem; }

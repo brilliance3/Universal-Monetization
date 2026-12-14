@@ -303,3 +303,43 @@ node packages/cli/dist/bin.js audit --root examples/react-game --out "$PWD/repor
 
 - npm 게시, GitHub 릴리스 워크플로 실행(사용자 승인·NPM_TOKEN 필요)
 - `bum update`의 "available"은 이 CLI에 포함된 버전이다. 레지스트리의 최신 버전이 아니다.
+
+## 13. Phase 6 결과
+
+- 작성일: 2026-12-14
+- 기반 커밋: `89d4c55` (Phase 5)
+
+### 13.1 검증 결과
+
+| 항목 | 결과 |
+| --- | --- |
+| `pnpm verify` | ✅ |
+| 단위·통합·계약 테스트 | ✅ 485 / 485 (unit 268, integration 126, contract 91) |
+| 커버리지 | ✅ statements 98.53 · branches 94.52 · functions 97.4 · lines 99.33 (house-ads·adapter-adsense·adapter-revenuecat 임계값 추가) |
+| E2E | ✅ 10 / 10 (자체 홍보 카드 포함 react-game) |
+| `pnpm pack:check` | ✅ 17개 패키지 |
+| `bum audit --strict` (react-game) | ✅ PASS |
+
+### 13.2 구현 내역
+
+| 작업 | 상태 | 내용 |
+| --- | --- | --- |
+| 6.1 House Ad 카탈로그·`useCrossPromotion` | ✅ | `packages/house-ads` 엔진, 카탈로그 스키마, React 훅, 예제·E2E |
+| 6.2 웹 광고 (AdSense H5) | 🟡 | `packages/adapter-adsense`. 가짜 런타임 + 공급자 계약 키트로만 검증. GPT ⬜ |
+| 6.3 인앱결제 (RevenueCat) | 🟡 | `packages/adapter-revenuecat`. 실제 플러그인 타입 계약·SDK 통합 테스트. 스토어 구매 미검증 |
+| 6.4 크로스플랫폼 | 🟡 | 정책 적합성 벡터 239개, React Native 문서(미검증). Flutter·Unity ⬜ |
+
+### 13.3 이번 단계에서 발견해 고친 결함
+
+| 발견 경로 | 결함 | 영향 | 수정 |
+| --- | --- | --- | --- |
+| 단위 테스트 | AdSense 스크립트 로드 시 큐 객체가 교체되어 `requestNonPersonalizedAds` 설정이 사라짐 | 동의 없이 개인화 광고 요청 가능 | 로드 전후 모두 개인정보 설정 적용 |
+| 예제 tsc | 예제에서 `useAdDecision` import를 지워도 Vite 빌드는 통과 | 타입 오류가 빌드로는 드러나지 않음 | import 복구, verify의 typecheck가 예제를 포함함을 확인 |
+| 적합성 벡터 작성 | (엔진 결함 아님) 아동용 자체 홍보 허용 사례가 `blockedContexts`에 막혀 의도한 허용 경로를 검증하지 못함 | 벡터가 허용 경로를 빠뜨림 | 벡터용 설정에서 `home`을 차단 목록에서 제외, 커버리지 검사(모든 코드·단계·형식·컨텍스트) 추가 |
+
+### 13.4 검증되지 않은 것
+
+- AdSense: Google `adsbygoogle.js`·AdSense 계정으로 실행하지 않음. `adBreak` 콜백·`breakStatus` 값은 문서 기억 기반
+- RevenueCat: RevenueCat 프로젝트, App Store/Google Play 샌드박스 구매·복원, 실기기
+- React Native 런타임, Flutter·Unity(미구현)
+- GitHub Actions 실행, npm 게시(이전 단계와 동일)

@@ -29,6 +29,9 @@ importers:
       '@playwright/test':
         specifier: 1.63.0
         version: 1.63.0
+      '@revenuecat/purchases-capacitor':
+        specifier: 15.2.0
+        version: 15.2.0(@capacitor/core@9.2.0)
       '@testing-library/react':
         specifier: ^16.3.3
         version: 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -164,6 +167,12 @@ importers:
         specifier: '>=9.0.0 <10'
         version: 9.0.1(@capacitor/core@9.2.0)
 
+  packages/adapter-adsense:
+    dependencies:
+      '@brilliance/monetization-config-schema':
+        specifier: workspace:*
+        version: link:../config-schema
+
   packages/adapter-firebase:
     dependencies:
       '@brilliance/monetization-config-schema':
@@ -175,6 +184,15 @@ importers:
       '@brilliance/monetization-config-schema':
         specifier: workspace:*
         version: link:../config-schema
+
+  packages/adapter-revenuecat:
+    dependencies:
+      '@brilliance/monetization-config-schema':
+        specifier: workspace:*
+        version: link:../config-schema
+      '@revenuecat/purchases-capacitor':
+        specifier: '>=15.0.0 <16'
+        version: 15.2.0(@capacitor/core@9.2.0)
 
   packages/adapter-storage:
     dependencies:
@@ -216,6 +234,9 @@ importers:
       '@brilliance/monetization-frequency-controller':
         specifier: workspace:*
         version: link:../frequency-controller
+      '@brilliance/monetization-house-ads':
+        specifier: workspace:*
+        version: link:../house-ads
       '@brilliance/monetization-policy-engine':
         specifier: workspace:*
         version: link:../policy-engine
@@ -224,6 +245,12 @@ importers:
         version: link:../reward-engine
 
   packages/frequency-controller:
+    dependencies:
+      '@brilliance/monetization-config-schema':
+        specifier: workspace:*
+        version: link:../config-schema
+
+  packages/house-ads:
     dependencies:
       '@brilliance/monetization-config-schema':
         specifier: workspace:*
@@ -1229,6 +1256,14 @@ packages:
     peerDependenciesMeta:
       '@ionic/core':
         optional: true
+
+  '@revenuecat/purchases-capacitor@15.2.0':
+    resolution: {integrity: sha512-dX8WEbqPToxdHwsd4rBDokIg7w2odC9jXirdCCgRvtk8oVr19W1Iub+QCeDfrbcvpVfHoAGRJrl6TiZbjcGpNQ==}
+    peerDependencies:
+      '@capacitor/core': '>=8.0.0'
+
+  '@revenuecat/purchases-typescript-internal-esm@21.7.0':
+    resolution: {integrity: sha512-1FSefT7akQa1rn1RgWPVo3tW/YPHklzb3zoWS8L2ijm22hNBlVJPdzrnI23d2NIBNz49ELUFR+aRy0w3wwGadw==}
 
   '@rolldown/binding-android-arm-eabi@1.4.0':
     resolution: {integrity: sha512-XvouOmCwiV6erLhn4u3gtzT3RE/tXmtG+0HS4r7t1sbUmSLzK4ZUsi8/dexfb/jGEgmjdh+9vWjsOz6pjpHw0Q==}
@@ -4563,6 +4598,13 @@ snapshots:
       typescript: 4.2.4
 
   '@rdlabo/ionic-theme-utils@0.1.5': {}
+
+  '@revenuecat/purchases-capacitor@15.2.0(@capacitor/core@9.2.0)':
+    dependencies:
+      '@capacitor/core': 9.2.0
+      '@revenuecat/purchases-typescript-internal-esm': 21.7.0
+
+  '@revenuecat/purchases-typescript-internal-esm@21.7.0': {}
 
   '@rolldown/binding-android-arm-eabi@1.4.0':
     optional: true

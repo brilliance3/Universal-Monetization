@@ -9,7 +9,7 @@ export default defineConfig({
       { find: /^@brilliance\/monetization$/, replacement: pkg('core/src/index.ts') },
       { find: /^@brilliance\/monetization-react$/, replacement: pkg('react/src/index.tsx') },
       { find: /^@brilliance\/monetization-cli$/, replacement: pkg('cli/src/index.ts') },
-      ...['config-schema', 'context-engine', 'frequency-controller', 'policy-engine', 'reward-engine', 'revenue-engine', 'adapter-storage', 'adapter-mock', 'adapter-admob', 'adapter-firebase', 'ssv'].map(
+      ...['config-schema', 'context-engine', 'frequency-controller', 'policy-engine', 'reward-engine', 'revenue-engine', 'house-ads', 'adapter-storage', 'adapter-mock', 'adapter-admob', 'adapter-firebase', 'adapter-adsense', 'adapter-revenuecat', 'ssv'].map(
         (name) => ({ find: new RegExp(`^@brilliance/monetization-${name}$`), replacement: pkg(`${name}/src/index.ts`) }),
       ),
     ],
@@ -31,9 +31,12 @@ export default defineConfig({
         'packages/reward-engine/src/**': { statements: 95, branches: 90, functions: 95, lines: 95 },
         // Revenue figures feed operator decisions (spec §10): parsers and rules must be pinned.
         'packages/revenue-engine/src/**': { statements: 95, branches: 90, functions: 95, lines: 95 },
+        'packages/house-ads/src/**': { statements: 95, branches: 90, functions: 95, lines: 95 },
         // Provider adapters: behaviour is pinned by the contract kit and the fake plugin.
         'packages/adapter-admob/src/**': { statements: 95, branches: 90, functions: 90, lines: 95 },
         'packages/adapter-firebase/src/**': { statements: 95, branches: 90, functions: 95, lines: 95 },
+        'packages/adapter-adsense/src/**': { statements: 95, branches: 90, functions: 90, lines: 95 },
+        'packages/adapter-revenuecat/src/**': { statements: 95, branches: 90, functions: 95, lines: 95 },
         // Reward callback verification runs on the server and decides whether a reward is real.
         'packages/ssv/src/**': { statements: 95, branches: 90, functions: 95, lines: 95 },
       },
