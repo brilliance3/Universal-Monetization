@@ -248,3 +248,38 @@ describe('AdMob consent adapter (UMP + ATT)', () => {
     expect(plugin.calls).toHaveLength(0);
   });
 });
+
+describe('AdMob provider: server-side verification (SSV)', () => {
+  it('attaches a per-load custom_data reference to rewarded loads and returns it once shown', async () => {
+    let n = 0;
+    const { plugin, provider } = await setup('android', cfg(), { ssv: { userId: () => 'acct-42' }, idGenerator: () => `ref-${++n}`, rewardGraceMs: 5 });
+    await provider.preload(req('rewarded'));
+    expect((plugin.callsTo('prepareRewardVideoAd')[0]!.args as { ssv: unknown }).ssv).toEqual({ customData: 'ref-1', userId: 'acct-42' });
+    expect(await provider.show(req('rewarded'))).toMatchObject({ status: 'completed', verificationRef: 'ref-1' });
+    plugin.showOutcome.rewarded = 'early_close';
+    expect(await provider.show(req('rewarded'))).toMatchObject({ status: 'dismissed', verificationRef: 'ref-2' });
+  });
+
+  it('sends no user id unless provided, no SSV for non-rewarded formats, and no reference when nothing was shown', async () => {
+    const { plugin, provider } = await setup('android', cfg(), { ssv: {}, idGenerator: () => 'r', rewardGraceMs: 5 });
+    await provider.preload(req('rewarded_interstitial'));
+    expect((plugin.callsTo('prepareRewardInterstitialAd')[0]!.args as { ssv: unknown }).ssv).toEqual({ customData: 'r' });
+    await provider.preload(req('interstitial'));
+    expect((plugin.callsTo('prepareInterstitial')[0]!.args as { ssv?: unknown }).ssv).toBeUndefined();
+    plugin.showOutcome.rewarded = 'fail_to_show';
+    expect((await provider.show(req('rewarded'))).verificationRef).toBeUndefined();
+  });
+
+  it('without the ssv option nothing is attached', async () => {
+    const { plugin, provider } = await setup();
+    const r = await provider.show(req('rewarded'));
+    expect((plugin.callsTo('prepareRewardVideoAd')[0]!.args as { ssv?: unknown }).ssv).toBeUndefined();
+    expect(r.verificationRef).toBeUndefined();
+  });
+
+  it('uses crypto.randomUUID for references by default', async () => {
+    const { plugin, provider } = await setup('android', cfg(), { ssv: {} });
+    await provider.preload(req('rewarded'));
+    expect((plugin.callsTo('prepareRewardVideoAd')[0]!.args as { ssv: { customData: string } }).ssv.customData).toMatch(/^[0-9a-f-]{36}$/);
+  });
+});

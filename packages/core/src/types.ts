@@ -104,6 +104,8 @@ export interface RewardedShowResult extends ShowResult {
   transactionId: string | null;
   rewardOutcome: CompletionOutcome | 'not_started';
   rewardGranted: boolean;
+  /** SSV reference to look the server verdict up by (null when the provider has no SSV). */
+  verificationRef: string | null;
 }
 
 export type ProviderStatus = 'not_initialized' | 'deferred' | 'initializing' | 'ready' | 'failed';

@@ -15,7 +15,7 @@ description: Add, review or tune ads/monetization in a game, app or web service 
 - 개발·테스트는 Mock Provider 또는 Google 테스트 광고 ID만. 실제 광고를 요청하거나 클릭하지 않는다.
 - 운영 ad unit ID·서버 키·서비스 계정을 코드에 넣지 않는다. 계정 생성·운영 배포는 사용자 승인 후에만.
 - 광고 확대(전면 광고 활성화, 빈도 증가)는 사용자에게 근거를 보여 주고 승인을 받은 뒤에만.
-- 구현되지 않은 것(Phase 1 기준: AdMob/UMP/ATT/IAP/Firebase Adapter)을 동작한다고 말하지 않는다.
+- 구현되지 않은 것(IAP Adapter, 계정 단위 빈도 상한 등)을 동작한다고 말하지 않는다. AdMob/UMP/ATT·Firebase·SSV는 구현됐지만 실기기·실제 계정 검증 전이라고 알린다.
 
 ## 작업 흐름
 
@@ -46,6 +46,7 @@ description: Add, review or tune ads/monetization in a game, app or web service 
 | `bum integrate [--apply]` | 통합 계획 + diff, 적용(깨끗한 git 트리만) | 구현 |
 | `bum migrate` | 직접 광고 호출(UM001) 교체 계획 | 구현(읽기 전용, `--apply` 미구현) |
 | `bum test [--record …]` | 실기기 체크리스트·증거 기록 | 구현(증거 없으면 종료 코드 3) |
+| `bum remote-config` | Firebase Remote Config 템플릿(현재 설정과 같은 값) | 구현(파일만 생성, 게시하지 않음) |
 | `bum disable --apply` | 광고 끄기 | 구현 |
 | `bum report/optimize/update` | — | 미구현(종료 코드 2) |
 

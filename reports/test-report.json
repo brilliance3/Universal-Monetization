@@ -5,10 +5,10 @@
     "name": "brilliance-universal-monetization",
     "version": "0.1.0"
   },
-  "generatedAt": "2026-12-14T08:57:22.806Z",
+  "generatedAt": "2026-12-14T11:00:33.660Z",
   "project": {
     "root": ".",
-    "baseCommit": "8817c39",
+    "baseCommit": "0b32ed4",
     "workingTreeDirty": true
   },
   "status": "pass",
@@ -18,9 +18,9 @@
   },
   "summary": {
     "vitest": {
-      "files": 15,
-      "tests": 318,
-      "passed": 318,
+      "files": 19,
+      "tests": 363,
+      "passed": 363,
       "failed": 0,
       "skipped": 0
     },
@@ -30,17 +30,17 @@
       "failed": 0
     },
     "coverage": {
-      "statements": 98.22,
-      "branches": 93.49,
-      "functions": 96.51,
-      "lines": 99.34
+      "statements": 98.29,
+      "branches": 93.75,
+      "functions": 96.77,
+      "lines": 99.29
     }
   },
   "suites": {
     "contract": {
-      "files": 3,
-      "tests": 56,
-      "passed": 56,
+      "files": 4,
+      "tests": 58,
+      "passed": 58,
       "failed": 0,
       "skipped": 0,
       "fileResults": [
@@ -48,6 +48,12 @@
           "file": "tests/contract/admob-plugin.test.ts",
           "tests": 3,
           "passed": 3,
+          "failed": 0
+        },
+        {
+          "file": "tests/contract/firebase.test.ts",
+          "tests": 2,
+          "passed": 2,
           "failed": 0
         },
         {
@@ -64,44 +70,23 @@
         }
       ]
     },
-    "integration": {
-      "files": 3,
-      "tests": 97,
-      "passed": 97,
-      "failed": 0,
-      "skipped": 0,
-      "fileResults": [
-        {
-          "file": "tests/integration/admob.test.ts",
-          "tests": 3,
-          "passed": 3,
-          "failed": 0
-        },
-        {
-          "file": "tests/integration/cli.test.ts",
-          "tests": 39,
-          "passed": 39,
-          "failed": 0
-        },
-        {
-          "file": "tests/integration/sdk.test.ts",
-          "tests": 55,
-          "passed": 55,
-          "failed": 0
-        }
-      ]
-    },
     "unit": {
-      "files": 9,
-      "tests": 165,
-      "passed": 165,
+      "files": 11,
+      "tests": 198,
+      "passed": 198,
       "failed": 0,
       "skipped": 0,
       "fileResults": [
         {
           "file": "tests/unit/adapter-admob.test.ts",
-          "tests": 27,
-          "passed": 27,
+          "tests": 31,
+          "passed": 31,
+          "failed": 0
+        },
+        {
+          "file": "tests/unit/adapter-firebase.test.ts",
+          "tests": 11,
+          "passed": 11,
           "failed": 0
         },
         {
@@ -112,8 +97,8 @@
         },
         {
           "file": "tests/unit/config-schema.test.ts",
-          "tests": 27,
-          "passed": 27,
+          "tests": 35,
+          "passed": 35,
           "failed": 0
         },
         {
@@ -148,8 +133,47 @@
         },
         {
           "file": "tests/unit/reward-engine.test.ts",
-          "tests": 12,
-          "passed": 12,
+          "tests": 13,
+          "passed": 13,
+          "failed": 0
+        },
+        {
+          "file": "tests/unit/ssv.test.ts",
+          "tests": 9,
+          "passed": 9,
+          "failed": 0
+        }
+      ]
+    },
+    "integration": {
+      "files": 4,
+      "tests": 107,
+      "passed": 107,
+      "failed": 0,
+      "skipped": 0,
+      "fileResults": [
+        {
+          "file": "tests/integration/admob.test.ts",
+          "tests": 5,
+          "passed": 5,
+          "failed": 0
+        },
+        {
+          "file": "tests/integration/cli.test.ts",
+          "tests": 42,
+          "passed": 42,
+          "failed": 0
+        },
+        {
+          "file": "tests/integration/firebase.test.ts",
+          "tests": 5,
+          "passed": 5,
+          "failed": 0
+        },
+        {
+          "file": "tests/integration/sdk.test.ts",
+          "tests": 55,
+          "passed": 55,
           "failed": 0
         }
       ]
@@ -157,17 +181,23 @@
   },
   "coverage": {
     "total": {
-      "statements": 98.22,
-      "branches": 93.49,
-      "functions": 96.51,
-      "lines": 99.34
+      "statements": 98.29,
+      "branches": 93.75,
+      "functions": 96.77,
+      "lines": 99.29
     },
     "byPackage": {
       "adapter-admob": {
-        "statements": 97.53,
-        "branches": 92.26,
-        "functions": 95.12,
-        "lines": 99.18
+        "statements": 97.06,
+        "branches": 92.53,
+        "functions": 95.24,
+        "lines": 98.45
+      },
+      "adapter-firebase": {
+        "statements": 100,
+        "branches": 100,
+        "functions": 100,
+        "lines": 100
       },
       "adapter-mock": {
         "statements": 100,
@@ -182,16 +212,16 @@
         "lines": 100
       },
       "cli": {
-        "statements": 97.68,
-        "branches": 89.6,
-        "functions": 96.46,
-        "lines": 98.71
+        "statements": 97.77,
+        "branches": 89.61,
+        "functions": 96.52,
+        "lines": 98.76
       },
       "config-schema": {
-        "statements": 98.67,
-        "branches": 98.5,
-        "functions": 95,
-        "lines": 99.03
+        "statements": 98.68,
+        "branches": 98.55,
+        "functions": 95.12,
+        "lines": 99.04
       },
       "context-engine": {
         "statements": 100,
@@ -200,8 +230,8 @@
         "lines": 100
       },
       "core": {
-        "statements": 97.33,
-        "branches": 92.08,
+        "statements": 97.57,
+        "branches": 92.59,
         "functions": 95.83,
         "lines": 99.7
       },
@@ -232,8 +262,14 @@
       "reward-engine": {
         "statements": 100,
         "branches": 100,
-        "functions": 95,
+        "functions": 95.24,
         "lines": 100
+      },
+      "ssv": {
+        "statements": 98.1,
+        "branches": 94.44,
+        "functions": 100,
+        "lines": 98.8
       }
     },
     "thresholds": [
@@ -278,6 +314,20 @@
         "branches": 90,
         "functions": 90,
         "lines": 95
+      },
+      {
+        "glob": "packages/adapter-firebase/src/**",
+        "statements": 95,
+        "branches": 90,
+        "functions": 95,
+        "lines": 95
+      },
+      {
+        "glob": "packages/ssv/src/**",
+        "statements": 95,
+        "branches": 90,
+        "functions": 95,
+        "lines": 95
       }
     ],
     "thresholdsMet": true
@@ -293,8 +343,8 @@
     "passed": 10,
     "failed": 0,
     "flaky": 0,
-    "startedAt": "2026-12-14T08:55:49.392Z",
-    "durationMs": 9247,
+    "startedAt": "2026-12-14T11:00:20.049Z",
+    "durationMs": 9919,
     "results": [
       {
         "title": "consent gate: no rewarded entry point until consent is given",

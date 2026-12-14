@@ -27,6 +27,11 @@ export interface RewardTransaction {
   createdAt: number;
   updatedAt: number;
   status: RewardTxStatus;
+  /**
+   * Reference the ad network will send back in its server-side verification callback
+   * (AdMob SSV `custom_data`). The app's server looks the verdict up by it.
+   */
+  verificationRef?: string;
 }
 
 export type CompletionOutcome =
@@ -116,9 +121,10 @@ export class RewardLedger {
   }
 
   /** Record the provider's completion. Safe to call any number of times per id. */
-  async complete(id: string, rewardEarned: boolean): Promise<CompletionOutcome> {
+  async complete(id: string, rewardEarned: boolean, verificationRef?: string): Promise<CompletionOutcome> {
     const tx = this.txs.get(id);
     if (!tx) return 'unknown_transaction';
+    if (tx.status === 'pending' && verificationRef && !tx.verificationRef) tx.verificationRef = verificationRef;
     if (tx.status !== 'pending') {
       if (tx.status === 'granted') return 'duplicate';
       if (tx.status === 'pending_verification') return 'pending_verification';
@@ -161,6 +167,12 @@ export class RewardLedger {
   get(id: string): RewardTransaction | undefined {
     const tx = this.txs.get(id);
     return tx ? { ...tx } : undefined;
+  }
+
+  /** The transaction an SSV callback refers to (by `custom_data`), if still retained. */
+  findByVerificationRef(ref: string): RewardTransaction | undefined {
+    for (const tx of this.txs.values()) if (tx.verificationRef === ref) return { ...tx };
+    return undefined;
   }
 
   list(status?: RewardTxStatus): RewardTransaction[] {

@@ -154,6 +154,58 @@ export function parseRemoteValues(values: RemoteValues): ParsedRemote {
   return { overrides, killSwitch, costRecovery, errors, appliedKeys };
 }
 
+export type RemoteValueType = 'BOOLEAN' | 'NUMBER' | 'STRING';
+
+export const REMOTE_KEY_TYPES: Readonly<Record<RemoteKey, RemoteValueType>> = {
+  monetization_enabled: 'BOOLEAN',
+  monetization_policy_version: 'STRING',
+  monetization_mode: 'STRING',
+  rewarded_enabled: 'BOOLEAN',
+  interstitial_enabled: 'BOOLEAN',
+  banner_enabled: 'BOOLEAN',
+  native_ads_enabled: 'BOOLEAN',
+  house_ads_enabled: 'BOOLEAN',
+  interstitial_cooldown_seconds: 'NUMBER',
+  interstitial_max_per_day: 'NUMBER',
+  interstitial_max_per_session: 'NUMBER',
+  rewarded_max_per_day: 'NUMBER',
+  new_user_protection_enabled: 'BOOLEAN',
+  new_user_minimum_sessions: 'NUMBER',
+  new_user_minimum_usage_seconds: 'NUMBER',
+  cost_recovery_enabled: 'BOOLEAN',
+  cost_recovery_target_ratio: 'NUMBER',
+  monetization_kill_switch: 'BOOLEAN',
+};
+
+/**
+ * The remote values that reproduce `config` exactly (inverse of {@link parseRemoteValues}).
+ * Used to seed a Remote Config template so that publishing it changes nothing until an
+ * operator edits a value. All values are strings, as Remote Config stores them.
+ */
+export function remoteValuesFromConfig(config: MonetizationConfig, costRecovery: Partial<CostRecoverySettings> = {}): Record<RemoteKey, string> {
+  const f = config.frequency;
+  return {
+    monetization_enabled: String(config.enabled),
+    monetization_policy_version: '1.0.0',
+    monetization_mode: config.mode,
+    rewarded_enabled: String(config.formats.rewarded),
+    interstitial_enabled: String(config.formats.interstitial),
+    banner_enabled: String(config.formats.banner),
+    native_ads_enabled: String(config.formats.native),
+    house_ads_enabled: String(config.formats.houseAd),
+    interstitial_cooldown_seconds: String(f.interstitialCooldownSeconds),
+    interstitial_max_per_day: String(f.maxInterstitialPerDay),
+    interstitial_max_per_session: String(f.maxInterstitialPerSession),
+    rewarded_max_per_day: String(f.maxRewardedPerDay),
+    new_user_protection_enabled: String(f.minimumCompletedSessions > 0 || f.minimumUsageSeconds > 0),
+    new_user_minimum_sessions: String(f.minimumCompletedSessions),
+    new_user_minimum_usage_seconds: String(f.minimumUsageSeconds),
+    cost_recovery_enabled: String(costRecovery.enabled ?? false),
+    cost_recovery_target_ratio: String(costRecovery.targetRatio ?? DEFAULT_COST_RECOVERY_TARGET),
+    monetization_kill_switch: 'false',
+  };
+}
+
 // ---------------------------------------------------------------------------
 // Layered resolution (spec §11.2)
 // ---------------------------------------------------------------------------

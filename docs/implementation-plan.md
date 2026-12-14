@@ -30,8 +30,8 @@
 | Google UMP 동의 Adapter, iOS ATT | 🟡 | Phase 2 구현(Capacitor). 실기기 미검증 |
 | Capacitor / React Native / Flutter / Unity / 네이티브 바인딩 | 🟡 | Capacitor는 Adapter + 예제(Phase 2). 나머지 ⬜ |
 | 인앱결제(Google Play Billing, StoreKit) | ⬜ | `EntitlementSource` 계약과 `restorePurchases()` 위임만 존재 |
-| Firebase Remote Config / Analytics / Functions Adapter | ⬜ | `RemoteConfigSource` 계약 + 키 매핑(§11.1)만 존재 |
-| 서버 측 보상 검증(SSV) 엔드포인트 | ⬜ | 클라이언트 원장의 `pending_verification` → `confirmRewardVerification()`만 구현 |
+| Firebase Remote Config / Analytics / Functions Adapter | 🟡 | Phase 3 구현 — 아래 표 참조. 실제 프로젝트 미검증 |
+| 서버 측 보상 검증(SSV) 엔드포인트 | 🟡 | Phase 3 구현(`packages/ssv`, Functions 예제). 배포·실제 콜백 미검증 |
 | 자체 홍보(House Ad / Cross Promotion) 콘텐츠·`useCrossPromotion` | 🟡 | `house_ad` 형식의 정책 처리만 구현. 예제는 앱 자체 UI로 표시 |
 | 수익 수집·대시보드(`bum report`) | ⬜ | `revenue-engine`은 계산·권고만 |
 | 웹 광고(AdSense, GPT) 정책 매핑 | ⬜ | |
@@ -73,7 +73,22 @@
 
 **Phase 2에서 하지 않는 것:** 미디에이션, 배너 자동 새로고침 튜닝, 수익 최적화 자동화.
 
-## Phase 3 이후 (개요)
+## Phase 3 — Firebase (구현, 실제 프로젝트 검증 대기)
+
+| 작업 | 상태 | 근거 / 남은 것 |
+| --- | --- | --- |
+| 3.1 Remote Config Adapter | 🟡 | ★ `packages/adapter-firebase` `createRemoteConfigSource` — Firebase JS SDK(`fromFirebaseWeb`)와 `@capacitor-firebase/remote-config`(`fromCapacitorFirebase`). §11.1 키만 읽고, 앱 내장 기본값(`default`/`static`)은 무시. 실제 SDK 타입과 계약 테스트, core 경유 통합 테스트(kill switch, 안전 하한선, 잘못된 페이로드, fetch 실패). **실제 Firebase 프로젝트 미검증** |
+| 3.1b `bum remote-config` | ✅ | 현재 설정과 같은 값의 Remote Config 템플릿 파일 생성. 왕복(템플릿 → `parseRemoteValues` → 같은 설정) 테스트. 게시는 하지 않음 |
+| 3.2 Analytics 이벤트 매핑 | 🟡 | `createAnalyticsForwarder`: 이벤트 → `um_*` 이벤트, 열거형 파라미터만, 허용 문자 외 값 폐기, 앱 ID·세션 ID 미전송, `allowed()` 동의 게이트. 실제 Firebase 콘솔 수신 미검증 |
+| 3.3 보상 서버 검증(SSV) | 🟡 | ★ `packages/ssv`(Node): ECDSA 서명 검증, Google 공개 키 캐시·갱신, 타임스탬프·ad unit 확인, 트랜잭션 중복 제거, 판정 조회. 클라이언트: AdMob `ssv` 옵션이 `custom_data`에 `verificationRef`를 넣고 `showRewarded()`가 반환. `examples/firebase-functions`(Firestore 저장, 타입 검사만). 로컬 생성 키로 단위·종단 테스트. **콜백·키 파일 형식은 기억에 기반, 실제 AdMob 콜백·Google 키 파일과 대조하지 않음. 배포하지 않음** |
+| 3.4 계정 단위 빈도 상한 (선택) | ⬜ | 하지 않음. 서버 상태·계정 식별·오프라인 동작 설계가 필요하고, 사용자 보호 목적상 기기 단위 상한으로 충분한지 먼저 판단해야 함 |
+
+**사용자 승인·자격 증명이 필요한 것 (자동 진행 안 함)**
+- Firebase 프로젝트 선택·생성, Blaze 요금제, Functions·Firestore 규칙 배포
+- Remote Config 템플릿 게시
+- AdMob 콘솔에서 보상형 ad unit별 SSV 콜백 URL 설정
+
+## Phase 4 이후 (개요)
 
 | Phase | 내용 |
 | --- | --- |

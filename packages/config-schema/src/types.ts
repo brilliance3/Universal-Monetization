@@ -282,6 +282,11 @@ export interface AdResult {
   reason?: string;
   /** Impression-level revenue, when the provider reports it (micros of `currency`). */
   revenue?: { valueMicros: number; currency: string; precision: 'estimated' | 'publisher_defined' | 'precise' | 'unknown' };
+  /**
+   * Rewarded formats with server-side verification: the reference the ad network will
+   * echo in its SSV callback (AdMob `custom_data`). Random per loaded ad; not personal data.
+   */
+  verificationRef?: string;
 }
 
 export interface ProviderConfig {

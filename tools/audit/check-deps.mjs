@@ -26,6 +26,8 @@ const ALLOWED = {
   'adapter-storage': ['config-schema'],
   'adapter-mock': ['config-schema'],
   'adapter-admob': ['config-schema'],
+  'adapter-firebase': ['config-schema'],
+  ssv: [],
   core: ['config-schema', 'context-engine', 'frequency-controller', 'policy-engine', 'reward-engine', 'adapter-storage', 'adapter-mock'],
   react: ['core'],
   cli: ['config-schema', 'revenue-engine'],

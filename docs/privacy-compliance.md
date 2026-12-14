@@ -15,6 +15,8 @@
 | 텔레메트리에 개인정보 없음 | 이벤트 스키마 `additionalProperties: false`, 사용자 ID·광고 ID·IP 필드 없음. 계약 테스트로 검증 |
 | 디버그 로그에 개인정보 없음 | SDK는 console 로그를 남기지 않습니다. `getDiagnostics()`도 식별자를 포함하지 않음 |
 | 비밀정보 | 클라이언트 설정은 공개 ID(앱 ID, ad unit ID)만. `bum audit` UM003이 비밀정보 검사 |
+| Firebase Analytics 전달 (Phase 3) | `createAnalyticsForwarder`는 열거형 값(`ad_format`, `app_context`, `decision_code` 등)만 보내고 `^[A-Za-z0-9_:.-]{1,100}$`에 맞지 않는 값은 버립니다. 앱 ID·세션 ID는 보내지 않습니다. `allowed()`(앱의 분석 동의)가 false면 아무것도 보내지 않습니다 |
+| SSV 연결 값 (Phase 3) | `custom_data`에는 무작위 `verificationRef`만 넣습니다. `user_id`는 앱이 넘긴 값이므로 가명 계정 ID를 쓰세요. Functions 예제는 결과 코드만 로그에 남깁니다 |
 
 ## 앱 운영자가 해야 하는 것
 
@@ -32,4 +34,5 @@
 | 정책 엔진의 동의·아동 차단 로직 | ✅ 단위·통합 테스트 |
 | 동의 전 네트워크 요청 0건 | 🟡 Mock 기준 검증(Playwright가 외부 요청 없음을 확인). AdMob Adapter는 `canRequestAds` 전 SDK 초기화·광고 요청 호출 0회를 가짜 플러그인으로 확인. 실제 SDK의 네트워크 동작은 실기기 프록시 검증 필요(`bum test` DEV-002) |
 | UMP / ATT 연동 | 🟡 구현(Capacitor, `createAdMobConsentAdapter`): UMP 폼 → iOS ATT(미결정·광고 가능·동의 연령 이상일 때만), 개인정보 옵션 폼 재진입. 실기기 미검증 |
+| Analytics 이벤트에 개인정보 없음 | ✅ 단위·통합 테스트(허용 값 외 폐기, 식별자 미전송). 실제 Firebase 프로젝트에서는 미검증 |
 | 스토어 심사 통과 | ⬜ 해당 없음(실제 앱 아님) |

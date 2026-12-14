@@ -51,5 +51,6 @@ bum simulate --revenue 75000 --cost 50000 --metrics metrics.json          # 7d/3
 ## 미구현 (⬜)
 
 - 실제 수익 수집: AdMob Reporting API, Firebase/BigQuery 연동 — Phase 4
+- Remote Config로 한도 조정: `bum remote-config`가 현재 설정과 같은 값의 템플릿을 만듭니다. 콘솔에서 값을 바꿔도 안전 하한선은 넘을 수 없습니다.
 - `bum report`(월간 보고), `bum optimize`(권고 → Remote Config 변경안) — Phase 4
 - 노출 단위 수익(`AdResult.revenue`)의 집계·저장 — 현재는 `impression` 이벤트로만 전달

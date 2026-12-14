@@ -382,7 +382,7 @@ export class Monetization {
 
   private async runShow(format: AdFormat, options: ShowOptions, rewarded: RewardedShowOptions | null): Promise<RewardedShowResult> {
     const blocked = (decision: PolicyDecision): RewardedShowResult => ({
-      requestId: null, status: 'blocked', decision, transactionId: null, rewardOutcome: 'not_started', rewardGranted: false,
+      requestId: null, status: 'blocked', decision, transactionId: null, rewardOutcome: 'not_started', rewardGranted: false, verificationRef: null,
     });
     if (!this.initialized) await this.initialize();
 
@@ -433,7 +433,7 @@ export class Monetization {
       const finalDecision: PolicyDecision = status === 'no_fill'
         ? { ...decision, allowed: false, code: 'NO_FILL', step: 'provider', reason: result.reason ?? 'no ad available' }
         : decision;
-      return { requestId: request.requestId, status, decision: finalDecision, result, transactionId: tx?.id ?? null, rewardOutcome: reward.outcome, rewardGranted: reward.granted };
+      return { requestId: request.requestId, status, decision: finalDecision, result, transactionId: tx?.id ?? null, rewardOutcome: reward.outcome, rewardGranted: reward.granted, verificationRef: (tx && this.ledger.get(tx.id)?.verificationRef) ?? null };
     } finally {
       this.adShowing = false;
       if (lifecycle) {

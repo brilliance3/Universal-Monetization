@@ -48,7 +48,7 @@ describe('bum — general', () => {
     expect(r.stderr).toMatch(/not implemented yet/);
   });
 
-  it.each(['detect', 'init', 'validate', 'audit', 'doctor', 'simulate', 'integrate', 'migrate', 'test', 'disable'])('%s --help', async (cmd) => {
+  it.each(['detect', 'init', 'validate', 'audit', 'doctor', 'simulate', 'integrate', 'migrate', 'test', 'remote-config', 'disable'])('%s --help', async (cmd) => {
     const r = await bum(tmpdir(), cmd, '--help');
     expect(r.code).toBe(EXIT.OK);
     expect(r.stdout).toMatch(new RegExp(`bum ${cmd}`));
@@ -384,5 +384,32 @@ describe('bum test (device checklist)', () => {
     expect(JSON.parse((await bum(dir, 'test', '--list', '--format', 'json')).stdout)).toHaveLength(10);
     writeFileSync(join(dir, 'monetization.device-evidence.json'), '{"entries": 3}');
     expect((await bum(dir, 'test', '--platform', 'ios')).code).toBe(EXIT.ERROR);
+  });
+});
+
+describe('bum remote-config', () => {
+  it('writes a Firebase Remote Config template whose defaults reproduce the config', async () => {
+    const { parseRemoteValues, resolveConfig } = await import('@brilliance/monetization-config-schema');
+    const dir = project({ 'monetization.config.json': validConfig });
+    const r = await bum(dir, 'remote-config');
+    expect(r.code).toBe(EXIT.OK);
+    expect(r.stdout).toMatch(/Wrote remoteconfig\.template\.json: 18 parameters/);
+    const tpl = JSON.parse(readFileSync(join(dir, 'remoteconfig.template.json'), 'utf8'));
+    const params = tpl.parameterGroups.universal_monetization.parameters as Record<string, { defaultValue: { value: string }; valueType: string }>;
+    expect(params['monetization_kill_switch']).toMatchObject({ defaultValue: { value: 'false' }, valueType: 'BOOLEAN' });
+    expect(params['interstitial_max_per_day']!.valueType).toBe('NUMBER');
+    const values = Object.fromEntries(Object.entries(params).map(([k, p]) => [k, p.defaultValue.value]));
+    expect(parseRemoteValues(values).errors).toEqual([]);
+    expect(resolveConfig({ config: getPreset('casual-game'), remote: values }).config).toEqual(resolveConfig({ config: getPreset('casual-game') }).config);
+
+    const json = await bum(dir, 'remote-config', '--no-save', '--format', 'json', '--out-file', 'other.json');
+    expect(json.json().parameterGroups.universal_monetization.parameters.rewarded_enabled.defaultValue.value).toBe('true');
+    expect(existsSync(join(dir, 'other.json'))).toBe(false);
+  });
+
+  it('needs a valid config', async () => {
+    expect((await bum(project({}), 'remote-config')).code).toBe(EXIT.MISSING_EVIDENCE);
+    expect((await bum(project({ 'monetization.config.json': '{' }), 'remote-config')).code).toBe(EXIT.VIOLATION);
+    expect((await bum(project({ 'monetization.config.json': JSON.stringify({ enabled: 'yes' }) }), 'remote-config')).code).toBe(EXIT.VIOLATION);
   });
 });

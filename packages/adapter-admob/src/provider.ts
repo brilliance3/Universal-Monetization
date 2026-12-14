@@ -36,11 +36,27 @@ export interface AdMobProviderOptions {
    * the reward after the dismissal.
    */
   rewardGraceMs?: number;
+  /**
+   * Server-side verification (AdMob SSV). When set, every rewarded load carries a random
+   * reference in `custom_data`; it comes back as `AdResult.verificationRef`, and your
+   * server receives it in the signed SSV callback. `userId` is optional: pass a
+   * pseudonymous account id only if your server needs it, never an e-mail or name.
+   */
+  ssv?: { userId?: () => string | null | undefined };
+  /** Random id source for SSV references (tests). */
+  idGenerator?: () => string;
 }
 
 interface LoadedAd {
   adUnitId: string;
   personalized: boolean;
+  verificationRef?: string;
+}
+
+function randomRef(): string {
+  const c = (globalThis as { crypto?: { randomUUID?: () => string } }).crypto;
+  if (c?.randomUUID) return c.randomUUID();
+  return `ref-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}${Math.random().toString(36).slice(2, 12)}`;
 }
 
 type Handle = { remove: () => Promise<void> };
@@ -113,11 +129,18 @@ export function createAdMobProvider(options: AdMobProviderOptions): Monetization
     if (inflight) return inflight;
     loaded.delete(format);
     const spec = FORMAT_SPECS[format];
+    let verificationRef: string | undefined;
+    let ssv: { userId?: string; customData: string } | undefined;
+    if (spec.rewardBased && options.ssv) {
+      verificationRef = (options.idGenerator ?? randomRef)();
+      const userId = options.ssv.userId?.();
+      ssv = { customData: verificationRef, ...(userId ? { userId } : {}) };
+    }
     const call = spec.requestOptions
-      ? plugin[spec.load]({ adId: adUnitId, isTesting: testMode(), npa: !personalized })
+      ? plugin[spec.load]({ adId: adUnitId, isTesting: testMode(), npa: !personalized, ...(ssv ? { ssv } : {}) })
       : plugin.loadAppOpen({ adId: adUnitId });
     const p = timeout(call, loadTimeoutMs, `AdMob ${format} load`)
-      .then(() => { loaded.set(format, { adUnitId, personalized }); return true; })
+      .then(() => { loaded.set(format, { adUnitId, personalized, ...(verificationRef ? { verificationRef } : {}) }); return true; })
       .catch((e: unknown) => {
         if (NO_FILL.test(errorMessage(e))) return false;
         throw e;
@@ -194,6 +217,7 @@ export function createAdMobProvider(options: AdMobProviderOptions): Monetization
           impressionRecorded: shown,
           ...(spec.rewardBased ? { rewardEarned } : {}),
           ...(reason && !shown ? { reason } : {}),
+          ...(spec.rewardBased && ad.verificationRef && shown ? { verificationRef: ad.verificationRef } : {}),
           ...(revenue && Number.isFinite(revenue.valueMicros)
             ? { revenue: { valueMicros: revenue.valueMicros, currency: revenue.currencyCode, precision: PRECISION[revenue.precision] ?? 'unknown' } }
             : {}),

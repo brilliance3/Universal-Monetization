@@ -119,6 +119,12 @@
               ]
             }
           }
+        },
+        "verificationRef": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Server-side verification reference echoed by the ad network (e.g. AdMob SSV custom_data). Random per loaded ad; never personal data."
         }
       }
     },

@@ -87,7 +87,8 @@ createMonetization({
 | --- | --- | --- |
 | AdMob (Capacitor) — `@brilliance/monetization-adapter-admob` | 2 | 🟡 구현·자동 테스트 완료, 실기기 미검증 |
 | Google UMP / ATT ConsentAdapter (같은 패키지) | 2 | 🟡 구현·자동 테스트 완료, 실기기 미검증 |
-| Firebase Remote Config `RemoteConfigSource` | 3 | ⬜ |
+| Firebase Remote Config `RemoteConfigSource` — `@brilliance/monetization-adapter-firebase` | 3 | 🟡 구현·자동 테스트 완료, 실제 Firebase 프로젝트 미검증 |
+| AdMob SSV 서버 검증 — `@brilliance/monetization-ssv` | 3 | 🟡 구현·자동 테스트 완료(로컬 생성 키), 실제 AdMob 콜백 미검증 |
 | AdSense / Google Publisher Tag (웹) | 6 | ⬜ |
 | AdMob (React Native / Flutter / Unity) | 6 | ⬜ |
 | 인앱결제 `EntitlementSource` (Play Billing, StoreKit) | 6 | ⬜ |

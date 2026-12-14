@@ -16,6 +16,8 @@
       "@brilliance/monetization-adapter-storage": ["packages/adapter-storage/src/index.ts"],
       "@brilliance/monetization-adapter-mock": ["packages/adapter-mock/src/index.ts"],
       "@brilliance/monetization-adapter-admob": ["packages/adapter-admob/src/index.ts"],
+      "@brilliance/monetization-adapter-firebase": ["packages/adapter-firebase/src/index.ts"],
+      "@brilliance/monetization-ssv": ["packages/ssv/src/index.ts"],
       "@brilliance/monetization-cli": ["packages/cli/src/index.ts"]
     }
   },

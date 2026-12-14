@@ -45,4 +45,4 @@ Core만 사용합니다. 상태 변경 지점에서 `setContext`, UI 갱신은 `
 
 ## 서버 비용 보상 (AI 크레딧 등)
 
-`reward.requiresServerVerification: true` → 결과 `rewardOutcome: 'pending_verification'` → 서버가 SSV 확인 후 `confirmRewardVerification(txId, true, onReward)`. Phase 1에는 서버 쪽 구현이 없으므로 사용자에게 알린다.
+`reward.requiresServerVerification: true` → 결과 `rewardOutcome: 'pending_verification'` → 서버가 SSV 확인 후 `confirmRewardVerification(txId, true, onReward)`. 서버 쪽은 `@brilliance/monetization-ssv` + `examples/firebase-functions`(배포 전, 실제 AdMob 콜백 미검증)를 쓴다. 클라이언트는 `createAdMobProvider({ ..., ssv: {} })` 후 결과의 `verificationRef`로 판정을 조회한다.

@@ -22,7 +22,7 @@ export async function settleReward(
     await ledger.abandon(tx.id);
     return { outcome: 'not_earned', granted: false };
   }
-  const outcome = await ledger.complete(tx.id, result.rewardEarned === true);
+  const outcome = await ledger.complete(tx.id, result.rewardEarned === true, result.verificationRef);
   if (outcome !== 'granted') return { outcome, granted: false };
   await safeAsync(onReward, ledger.get(tx.id)!);
   return { outcome, granted: true };

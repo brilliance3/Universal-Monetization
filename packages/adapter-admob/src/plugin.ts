@@ -45,6 +45,8 @@ export interface AdMobLoadOptions {
   /** Non-personalised ads. */
   npa?: boolean;
   immersiveMode?: boolean;
+  /** Server-side verification options (rewarded formats only). */
+  ssv?: { userId?: string; customData?: string };
 }
 
 export interface AdMobConsentInfo {

@@ -64,3 +64,53 @@ describe('AdMob + UMP through the SDK core', () => {
     expect(plugin.callsTo('prepareRewardVideoAd')[0]!.args).toMatchObject({ npa: true, isTesting: true });
   });
 });
+
+describe('AdMob SSV through the SDK core', () => {
+  it('keeps a server-verified reward pending with its reference until the verdict arrives', async () => {
+    const plugin = new FakeAdMobPlugin();
+    const storage = createMemoryStorage();
+    const m = createMonetization({
+      appId: 'admob-ssv', preset: 'casual-game', storage, clock: createManualClock(), online: true,
+      provider: createAdMobProvider({ plugin, platform: 'android', ssv: {}, idGenerator: () => 'ssv-ref-1' }),
+      initialConsent: { status: 'obtained', canRequestAds: true, personalizedAdsAllowed: false },
+    });
+    await m.initialize();
+    m.setContext('home');
+    const granted: string[] = [];
+    const r = await m.showRewarded({ reward: { type: 'ai_credit', amount: 1, requiresServerVerification: true }, onReward: (tx) => { granted.push(tx.id); } });
+    expect(r).toMatchObject({ status: 'completed', rewardOutcome: 'pending_verification', rewardGranted: false, verificationRef: 'ssv-ref-1' });
+    expect(m.getDiagnostics().pendingRewards).toEqual([expect.objectContaining({ id: r.transactionId, verificationRef: 'ssv-ref-1' })]);
+    expect(await m.confirmRewardVerification(r.transactionId!, true, (tx) => { granted.push(tx.id); })).toBe('granted');
+    expect(await m.confirmRewardVerification(r.transactionId!, true)).toBe('duplicate');
+    expect(granted).toEqual([r.transactionId]);
+  });
+});
+
+describe('SSV end to end (client reference → signed callback → verdict → grant)', () => {
+  it('grants a server-verified reward only after the signed callback is recorded', async () => {
+    const { createMemorySsvStore, handleAdMobSsv, verdictFor } = await import('@brilliance/monetization-ssv');
+    const { createSsvSigner } = await import('../fixtures/ssv-signer.js');
+    const signer = createSsvSigner();
+    const store = createMemorySsvStore();
+    const plugin = new FakeAdMobPlugin();
+    const m = createMonetization({
+      appId: 'ssv-e2e', preset: 'casual-game', storage: createMemoryStorage(), clock: createManualClock(), online: true,
+      provider: createAdMobProvider({ plugin, platform: 'android', ssv: {} }),
+      initialConsent: { status: 'obtained', canRequestAds: true, personalizedAdsAllowed: false },
+    });
+    await m.initialize();
+    m.setContext('home');
+    const r = await m.showRewarded({ reward: { type: 'ai_credit', amount: 1, requiresServerVerification: true } });
+    expect(r.rewardOutcome).toBe('pending_verification');
+    const ref = r.verificationRef!;
+    expect(await verdictFor(store, ref)).toEqual({ verified: null });
+
+    // AdMob calls the server with the reference the device attached at load time.
+    const callback = signer.query({ ad_network: '1', ad_unit: '2', custom_data: ref, reward_amount: '1', reward_item: 'ai_credit', timestamp: String(Date.now()), transaction_id: 'admob-tx-1' });
+    expect((await handleAdMobSsv(callback, { keys: signer.keys, store })).outcome).toBe('recorded');
+
+    const verdict = await verdictFor(store, ref);
+    expect(verdict.verified).toBe(true);
+    expect(await m.confirmRewardVerification(r.transactionId!, verdict.verified === true)).toBe('granted');
+  });
+});

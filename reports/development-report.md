@@ -1,6 +1,6 @@
-# 개발 보고서 — Phase 1 (Core SDK) · Phase 2 (공급자·동의·플랫폼)
+# 개발 보고서 — Phase 1 (Core SDK) · Phase 2 (공급자·동의·플랫폼) · Phase 3 (Firebase)
 
-> Phase 2 결과는 맨 아래 §9에 있습니다. §1–8은 Phase 1 종료 시점 기록입니다.
+> Phase 2 결과는 §9, Phase 3 결과는 §10에 있습니다. §1–8은 Phase 1 종료 시점 기록입니다.
 
 - 작성일: 2026-12-14
 - 범위: spec §23.4 Phase 1 산출물 13종
@@ -196,3 +196,43 @@ node packages/cli/dist/bin.js audit --root examples/react-game --out "$PWD/repor
 - UMP 메시지 게시
 - `app-ads.txt` 게시
 - 실기기 테스트, 스토어 제출
+
+## 10. Phase 3 결과
+
+- 작성일: 2026-12-14
+- 기반 커밋: `0b32ed4` (Phase 2)
+- 수치 출처: `reports/test-report.json` (`pnpm report:tests`로 다시 생성)
+
+### 10.1 검증 결과
+
+| 항목 | 결과 |
+| --- | --- |
+| 패키지 | 14개 (adapter-firebase, ssv 추가). 런타임 서드파티 의존성 0. Firebase SDK는 주입, ssv는 `node:crypto`만 사용 |
+| `pnpm verify` | ✅ presets → deps("14 packages … acyclic") → lint → typecheck → build → test:coverage |
+| 단위·통합·계약 테스트 | ✅ 363 / 363 (unit 198, integration 107, contract 58) |
+| 커버리지 | ✅ statements 98.29 · branches 93.75 · functions 96.77 · lines 99.29. adapter-firebase(95/90/95/95)·ssv(95/90/95/95) 임계값 신설, 충족 (adapter-firebase 100%, ssv 98.09/94.44/100/98.79) |
+| E2E (Playwright, React 예제) | ✅ 10 / 10 |
+| Functions 예제 | ✅ `tsc --noEmit` · ⬜ 배포·에뮬레이터 실행 안 함 |
+| `pnpm audit --prod` | ✅ No known vulnerabilities |
+
+### 10.2 구현 내역
+
+| 작업 | 상태 | 내용 |
+| --- | --- | --- |
+| 3.1 Remote Config | 🟡 | 앱 내장 기본값은 원격 값으로 취급하지 않는다(로컬 설정을 덮지 않도록). 잘못된 페이로드는 전체 거부하되 kill switch는 지킨다(기존 설계 유지). fetch 실패 시 캐시·로컬 설정으로 계속 동작 |
+| 3.1b `bum remote-config` | ✅ | `remoteValuesFromConfig()`는 `parseRemoteValues()`의 역함수. 7개 Preset 전부 왕복 테스트 |
+| 3.2 Analytics | 🟡 | `decision` 이벤트는 기본 미전송(양이 많음). 이벤트 이름은 Firebase 규칙(문자 시작, 40자)으로 검증 |
+| 3.3 SSV | 🟡 | 서버가 콜백을 저장하고, 앱은 `verificationRef`로 판정을 조회한 뒤 `confirmRewardVerification()`을 부른다. 서버 비용이 있는 보상은 서버에서 직접 지급하도록 문서화 |
+| 3.4 계정 단위 빈도 상한 | ⬜ | 선택 항목. 하지 않음 |
+
+### 10.3 검증되지 않은 것
+
+- **SSV 콜백·키 파일 형식:** 파라미터 이름, 서명 대상(`&signature=` 앞까지), web-safe base64 DER 서명, `verifier-keys.json`의 `{keys:[{keyId, pem}]}` 형식은 기억에 기반한다. 개발 환경에서 Google 문서·키 파일에 접근할 수 없어(네트워크 허용 목록 밖) 대조하지 못했다. 배포 전에 AdMob 콘솔의 SSV 테스트 콜백으로 확인해야 한다.
+- **Firebase 실제 동작:** Remote Config fetch, Analytics 수신, Functions·Firestore 동작은 실제 프로젝트에서 실행하지 않았다. SDK 타입과의 컴파일 시점 계약만 확인했다.
+- **AdMob SSV 옵션의 네이티브 전달:** 플러그인 v9.0.1 소스에서 로드 시 적용됨을 확인했으나 실기기 미검증.
+- **GitHub Actions:** 이번 변경분은 아직 실행되지 않았다.
+
+### 10.4 사용자 승인이 필요해 진행하지 않은 것
+
+- Firebase 프로젝트 생성·선택, Blaze 요금제, Functions·Firestore 규칙 배포, Remote Config 템플릿 게시
+- AdMob 콘솔의 SSV 콜백 URL 설정

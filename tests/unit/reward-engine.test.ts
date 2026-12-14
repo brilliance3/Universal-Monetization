@@ -136,3 +136,17 @@ describe('RewardLedger', () => {
     }
   });
 });
+
+describe('verification references (SSV)', () => {
+  it('records the reference once, on completion, and finds the transaction by it', async () => {
+    const { createMemoryStorage } = await import('@brilliance/monetization-adapter-storage');
+    const { RewardLedger } = await import('@brilliance/monetization-reward-engine');
+    const ledger = new RewardLedger({ storage: createMemoryStorage(), storageKey: 'k' });
+    await ledger.load();
+    const tx = ledger.begin({ type: 'credit', amount: 1, requiresServerVerification: true }, 'p');
+    expect(await ledger.complete(tx.id, true, 'ref-a')).toBe('pending_verification');
+    expect(await ledger.complete(tx.id, true, 'ref-b')).toBe('pending_verification');
+    expect(ledger.findByVerificationRef('ref-a')?.id).toBe(tx.id);
+    expect(ledger.findByVerificationRef('ref-b')).toBeUndefined();
+  });
+});

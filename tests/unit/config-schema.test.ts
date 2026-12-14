@@ -251,3 +251,24 @@ describe('resolveConfig — priority layers (spec §11.2)', () => {
     expect(resolveConfig({ remote: {} }).remoteStatus).toBe('none');
   });
 });
+
+describe('remoteValuesFromConfig (Remote Config template seed)', () => {
+  it.each([...PRESET_IDS])('round-trips preset %s exactly through parseRemoteValues', async (id) => {
+    const { remoteValuesFromConfig, resolveConfig, REMOTE_KEYS, REMOTE_KEY_TYPES } = await import('@brilliance/monetization-config-schema');
+    const base = resolveConfig({ preset: id });
+    const values = remoteValuesFromConfig(base.config);
+    expect(Object.keys(values).sort()).toEqual([...REMOTE_KEYS].sort());
+    expect(Object.keys(REMOTE_KEY_TYPES).sort()).toEqual([...REMOTE_KEYS].sort());
+    const again = resolveConfig({ preset: id, remote: values });
+    expect(again.remoteStatus).toBe('applied');
+    expect(again.config).toEqual(base.config);
+    expect(again.killSwitch).toBe(false);
+    expect(again.costRecovery).toEqual(base.costRecovery);
+  });
+
+  it('marks new-user protection off only when both minimums are zero', async () => {
+    const { remoteValuesFromConfig, resolveConfig } = await import('@brilliance/monetization-config-schema');
+    const cfg = resolveConfig({ preset: 'utility-app', config: { frequency: { minimumCompletedSessions: 0, minimumUsageSeconds: 0 } } }).config;
+    expect(remoteValuesFromConfig(cfg, { enabled: true, targetRatio: 150 })).toMatchObject({ new_user_protection_enabled: 'false', cost_recovery_enabled: 'true', cost_recovery_target_ratio: '150' });
+  });
+});

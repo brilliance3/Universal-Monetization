@@ -2,7 +2,18 @@
 
 이 프로젝트는 [Semantic Versioning](https://semver.org/)과 [Changesets](https://github.com/changesets/changesets)를 사용합니다.
 
-## Unreleased — Phase 2
+## Unreleased — Phase 3
+
+### Added
+- `@brilliance/monetization-adapter-firebase`: Remote Config source (Firebase JS SDK or `@capacitor-firebase/remote-config`; app-bundled defaults ignored) and a PII-free Firebase Analytics forwarder. Not verified against a real Firebase project.
+- `@brilliance/monetization-ssv`: AdMob server-side verification for Node (signature, key cache, timestamp, ad-unit allowlist, duplicate callbacks, verdict lookup). Not verified against live AdMob callbacks.
+- `examples/firebase-functions`: `admobSsv` and `rewardVerdict` HTTPS functions with a Firestore store. Not deployed.
+- AdMob adapter `ssv` option: a random `verificationRef` is sent as SSV `custom_data`; `showRewarded()` returns it (`RewardedShowResult.verificationRef`), and the reward ledger stores it (`findByVerificationRef`).
+- `AdResult.verificationRef` in `provider.schema.json`.
+- `remoteValuesFromConfig()` and `REMOTE_KEY_TYPES` in config-schema.
+- CLI: `bum remote-config` writes a Remote Config template matching the current config (never publishes).
+
+## Phase 2 (unreleased)
 
 ### Added
 - `@brilliance/monetization-adapter-admob`: AdMob provider for `@capacitor-community/admob` v9 (rewarded, interstitial, rewarded interstitial, app open) and a Google UMP + iOS ATT consent adapter. Test mode forces Google demo ad units. Not yet verified on devices.

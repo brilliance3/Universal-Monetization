@@ -58,6 +58,7 @@ bum integrate                  # 통합 계획 + diff (dry run)
 bum integrate --apply          # 적용 (깨끗한 git 트리에서만)
 bum migrate                    # 직접 광고 SDK 호출 → SDK 교체 계획
 bum test --list                # 실기기 검증 체크리스트 (증거 없으면 종료 코드 3)
+bum remote-config              # Firebase Remote Config 템플릿 생성 (게시하지 않음)
 bum disable --apply            # 광고 비활성화
 ```
 
@@ -77,10 +78,12 @@ bum disable --apply            # 광고 비활성화
 | `@brilliance/monetization-adapter-storage` | 메모리 / Web Storage / 비동기 KV 저장소 |
 | `@brilliance/monetization-adapter-mock` | 네트워크를 쓰지 않는 결정론적 Mock Provider |
 | `@brilliance/monetization-adapter-admob` | AdMob(Capacitor) Provider + UMP/ATT ConsentAdapter (테스트 광고 강제, 실기기 미검증) |
+| `@brilliance/monetization-adapter-firebase` | Firebase Remote Config 소스 + PII 없는 Analytics 전달 (실제 프로젝트 미검증) |
+| `@brilliance/monetization-ssv` | AdMob 보상 서버 검증(SSV) — Node 서버용 (실제 콜백 미검증) |
 | `@brilliance/monetization-react` | React 바인딩 |
 | `@brilliance/monetization-cli` | `bum` CLI |
 
-공통 스키마: [`schemas/`](schemas) · Preset: [`presets/`](presets) · 예제: [`examples/react-game`](examples/react-game), [`examples/capacitor-game`](examples/capacitor-game) · Claude Code Skill: [`skills/universal-monetization`](skills/universal-monetization)
+공통 스키마: [`schemas/`](schemas) · Preset: [`presets/`](presets) · 예제: [`examples/react-game`](examples/react-game), [`examples/capacitor-game`](examples/capacitor-game), [`examples/firebase-functions`](examples/firebase-functions) · Claude Code Skill: [`skills/universal-monetization`](skills/universal-monetization)
 
 ## 개발
 

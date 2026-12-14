@@ -10,6 +10,7 @@ import { gitClean, planIntegrationChanges } from './commands/integrate.js';
 import { planMigration } from './commands/migrate.js';
 import { DEVICE_CHECKLIST, EVIDENCE_FILE, evaluateChecklist, readEvidence, writeEvidence, type DevicePlatform } from './commands/device-test.js';
 import { unifiedDiff } from './diff.js';
+import { remoteConfigTemplate } from './commands/remote-config.js';
 
 export { audit, detect, makeReport, type Report, type Finding, type Io };
 export { EXIT } from './io.js';
@@ -28,6 +29,7 @@ Implemented:
   integrate              Integration plan + diff; --apply writes it (clean git tree only)
   migrate                Plan to route direct ad-SDK calls (UM001) through the SDK
   test                   Device verification checklist; record human-verified results
+  remote-config          Firebase Remote Config template from monetization.config.json
   disable                Turn ads off in monetization.config.json (dry run unless --apply)
 
 Planned (not implemented yet — exit code 2):
@@ -60,7 +62,7 @@ export async function run(argv: string[], io: Io = defaultIo): Promise<number> {
     io.err(`bum ${cmd}: not implemented yet — planned for ${PLANNED[cmd]}. See docs/implementation-plan.md.`);
     return EXIT.ERROR;
   }
-  const commands: Record<string, Command> = { detect: cmdDetect, init: cmdInit, validate: cmdValidate, audit: cmdAudit, doctor: cmdDoctor, simulate: cmdSimulate, integrate: cmdIntegrate, migrate: cmdMigrate, test: cmdTest, disable: cmdDisable };
+  const commands: Record<string, Command> = { detect: cmdDetect, init: cmdInit, validate: cmdValidate, audit: cmdAudit, doctor: cmdDoctor, simulate: cmdSimulate, integrate: cmdIntegrate, migrate: cmdMigrate, test: cmdTest, 'remote-config': cmdRemoteConfig, disable: cmdDisable };
   const command = commands[cmd];
   if (!command) { io.err(`bum: unknown command "${cmd}"\n\n${HELP}`); return EXIT.ERROR; }
   try {
@@ -434,6 +436,27 @@ async function cmdTest(argv: string[], io: Io): Promise<number> {
   savedNote(io, flags, saved, root);
   if (status === 'fail') return EXIT.VIOLATION;
   if (status === 'unknown') return EXIT.MISSING_EVIDENCE;
+  return EXIT.OK;
+}
+
+async function cmdRemoteConfig(argv: string[], io: Io): Promise<number> {
+  const { flags } = parse(argv, { config: { type: 'string' }, 'out-file': { type: 'string' } }, io.cwd);
+  if (flags.help) { io.out('bum remote-config [--config monetization.config.json] [--out-file remoteconfig.template.json] [--format json]   Writes a template; never publishes.'); return EXIT.OK; }
+  const root = rootOf(flags, io);
+  const { path, result } = loadConfig(root, flags);
+  if (!result.ok) { io.err(`${path}: ${result.reason}`); return result.reason === 'not found' ? EXIT.MISSING_EVIDENCE : EXIT.VIOLATION; }
+  const v = validateConfig(stripSchema(result.value));
+  if (!v.ok || !v.config) { io.err(`${path} is invalid — run bum validate`); return EXIT.VIOLATION; }
+  const template = remoteConfigTemplate(resolveConfig({ config: stripSchema(result.value) as never }).config);
+  const outFile = (flags['out-file'] as string | undefined) ?? 'remoteconfig.template.json';
+  if (flags.save) writeText(isAbsolute(outFile) ? outFile : join(root, outFile), JSON.stringify(template, null, 2) + '\n');
+  if (flags.format === 'json') io.out(JSON.stringify(template, null, 2));
+  else {
+    const n = Object.keys(template.parameterGroups['universal_monetization']!.parameters).length;
+    io.out(`${flags.save ? `Wrote ${outFile}` : 'Template (not saved)'}: ${n} parameters in group "universal_monetization", defaults = current config.`);
+    io.out('Publish only after review, in the owner\'s Firebase project: add {"remoteconfig": {"template": "' + outFile + '"}} to firebase.json, then `firebase deploy --only remoteconfig`.');
+    io.out('Note: deploying a template replaces the project\'s whole Remote Config — merge with existing parameters first.');
+  }
   return EXIT.OK;
 }
 

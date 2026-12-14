@@ -157,6 +157,6 @@ Kill switch(원격/로컬) = 어떤 경우에도 광고 끔. 원격 페이로드
 - (Phase 2에서 해소) `core/src/monetization.ts`를 494줄로 줄이고 공급자 레지스트리·원격 설정·영속 상태·권한·동의·보상 정산을 모듈로 분리했습니다.
 - 실제 광고 SDK 동작은 플러그인 소스에서 확인한 promise·이벤트 순서를 재현한 가짜 플러그인으로만 검증했습니다. 플러그인 버전이 바뀌면 계약 테스트(`tests/contract/admob-plugin.test.ts`)가 타입·이벤트 이름 차이를 잡지만, 순서 변화는 실기기(`bum test`)에서만 드러납니다.
 - 소비자(revenue) 데이터 파이프라인이 없습니다. `revenue-engine`은 입력을 받아 계산만 합니다. 실제 수익 수집(AdMob Reporting, BigQuery)은 Phase 4.
-- 빈도 상태는 기기 로컬입니다. 계정 단위 상한이 필요한 경우 서버가 필요합니다(Phase 3 Firebase).
+- 빈도 상태는 기기 로컬입니다. 계정 단위 상한은 서버가 필요하며 아직 구현하지 않았습니다(Phase 3 선택 항목, 미구현). 금전 가치가 있는 보상은 SSV(`@brilliance/monetization-ssv`)로 서버에서 확인하세요.
 - `bum`의 소스 스캔은 정규식 기반입니다. AST 기반 분석이 아니므로 우회 가능합니다 — 감사 보조 도구로만 취급합니다.
 - 웹 광고(AdSense/GPT) 공급자에 대한 정책 매핑(배너/네이티브 lifecycle)은 아직 설계 수준입니다.
