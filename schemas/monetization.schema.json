@@ -1,0 +1,287 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/brilliance3/universal-monetization/schemas/monetization.schema.json",
+  "title": "Universal Monetization configuration",
+  "description": "Canonical contract for monetization.config.json and presets. Platform SDKs (TypeScript, Dart, Swift, Kotlin) must accept exactly the documents this schema accepts. Numeric values outside the safety limits are valid here but are clamped at runtime.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "preset",
+    "enabled",
+    "mode",
+    "formats",
+    "frequency",
+    "placements",
+    "blockedContexts",
+    "privacy",
+    "entitlements",
+    "failSafe"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "schemaVersion": {
+      "type": "string",
+      "pattern": "^1\\.\\d+\\.\\d+$"
+    },
+    "preset": {
+      "enum": [
+        "casual-game",
+        "multiplayer-game",
+        "utility-app",
+        "community-app",
+        "education-app",
+        "ai-service",
+        "child-safe",
+        "custom"
+      ]
+    },
+    "enabled": {
+      "type": "boolean"
+    },
+    "mode": {
+      "enum": [
+        "disabled",
+        "rewarded_only",
+        "minimal",
+        "cost_recovery",
+        "balanced",
+        "custom"
+      ]
+    },
+    "formats": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "rewarded",
+        "interstitial",
+        "banner",
+        "native",
+        "appOpen",
+        "rewardedInterstitial",
+        "houseAd"
+      ],
+      "properties": {
+        "rewarded": {
+          "type": "boolean"
+        },
+        "interstitial": {
+          "type": "boolean"
+        },
+        "banner": {
+          "type": "boolean"
+        },
+        "native": {
+          "type": "boolean"
+        },
+        "appOpen": {
+          "type": "boolean"
+        },
+        "rewardedInterstitial": {
+          "type": "boolean"
+        },
+        "houseAd": {
+          "type": "boolean"
+        }
+      }
+    },
+    "frequency": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "minimumCompletedSessions",
+        "minimumUsageSeconds",
+        "interstitialCooldownSeconds",
+        "maxInterstitialPerDay",
+        "maxInterstitialPerSession",
+        "maxRewardedPerDay"
+      ],
+      "properties": {
+        "minimumCompletedSessions": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "minimumUsageSeconds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "interstitialCooldownSeconds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "maxInterstitialPerDay": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "maxInterstitialPerSession": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "maxRewardedPerDay": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rewardedCooldownSeconds": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "placements": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "rewarded": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/appContext"
+          }
+        },
+        "interstitial": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/appContext"
+          }
+        },
+        "banner": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/appContext"
+          }
+        },
+        "native": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/appContext"
+          }
+        },
+        "appOpen": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/appContext"
+          }
+        },
+        "rewardedInterstitial": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/appContext"
+          }
+        },
+        "houseAd": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/appContext"
+          }
+        }
+      }
+    },
+    "blockedContexts": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/appContext"
+      }
+    },
+    "privacy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "audience",
+        "childDirectedAdsEnabled",
+        "unknownAgeMode",
+        "personalizedAdsDefault",
+        "consentRequired",
+        "allowHouseAdsForChildren"
+      ],
+      "properties": {
+        "audience": {
+          "enum": [
+            "general",
+            "mixed",
+            "child_directed"
+          ],
+          "description": "Must be declared explicitly by the developer."
+        },
+        "childDirectedAdsEnabled": {
+          "type": "boolean",
+          "description": "Always forced to false at runtime."
+        },
+        "unknownAgeMode": {
+          "enum": [
+            "restricted",
+            "standard"
+          ]
+        },
+        "personalizedAdsDefault": {
+          "type": "boolean"
+        },
+        "consentRequired": {
+          "type": "boolean"
+        },
+        "allowHouseAdsForChildren": {
+          "type": "boolean"
+        }
+      }
+    },
+    "entitlements": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "keepRewardedForPremium",
+        "hideHouseAdsForPremium"
+      ],
+      "properties": {
+        "keepRewardedForPremium": {
+          "type": "boolean"
+        },
+        "hideHouseAdsForPremium": {
+          "type": "boolean"
+        }
+      }
+    },
+    "failSafe": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "allowAppUsageWithoutAds",
+        "disableAdsOnInvalidConfig"
+      ],
+      "properties": {
+        "allowAppUsageWithoutAds": {
+          "const": true
+        },
+        "disableAdsOnInvalidConfig": {
+          "type": "boolean"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "appContext": {
+      "enum": [
+        "app_start",
+        "home",
+        "idle",
+        "gameplay",
+        "game_paused",
+        "game_completed",
+        "game_failed",
+        "level_completed",
+        "multiplayer_active",
+        "multiplayer_completed",
+        "screen_mirroring",
+        "content_browsing",
+        "content_completed",
+        "editor_active",
+        "learning_active",
+        "learning_completed",
+        "ai_processing",
+        "payment_active",
+        "authentication",
+        "background",
+        "unknown"
+      ]
+    }
+  }
+}

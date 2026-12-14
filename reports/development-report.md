@@ -1,0 +1,138 @@
+# 개발 보고서 — Phase 1 (Core SDK)
+
+- 작성일: 2026-12-14
+- 범위: spec §23.4 Phase 1 산출물 13종
+- 기준 커밋: 이 보고서와 같은 커밋 (기반 커밋 `2073de1`, 저장소에는 README만 있었음)
+- 수치 출처: `reports/test-report.json`(도구 출력에서 생성, `pnpm report:tests`), `reports/monetization-audit.json`(`bum audit`)
+
+## 1. 요약
+
+| 항목 | 결과 |
+| --- | --- |
+| 패키지 | 11개 (엔진 6, 어댑터 2, core, react, cli). 런타임 서드파티 의존성 0 (react peer 제외) |
+| 빌드 | ✅ 11개 패키지 ESM + CJS + d.ts, 예제 Vite 빌드 |
+| 타입 검사 | ✅ `tsc --noEmit` (strict, `noUncheckedIndexedAccess`) 오류 0 |
+| Lint | ✅ ESLint 오류 0 (엔진 패키지 플랫폼 의존 금지 규칙 포함) |
+| 의존성 규칙 | ✅ "11 packages, dependency graph acyclic and within layer rules" |
+| Preset 동기화 | ✅ `presets/*.json` = 생성 TS |
+| 단위·통합·계약 테스트 | ✅ 248 / 248 통과 (unit 135, integration 81, contract 32) |
+| 커버리지 | ✅ 전체 statements 98.23 · branches 93.84 · functions 96.13 · lines 99.48. 임계값 전부 충족 |
+| E2E (Playwright) | ✅ 10 / 10 통과 (5 시나리오 × Desktop Chrome, Pixel 7 에뮬레이션) |
+| 수익화 검수 | ✅ `bum audit --strict` 예제 앱 PASS, 발견 0건 |
+| 의존성 취약점 | ✅ `pnpm audit` "No known vulnerabilities found" (prod, all) |
+| GitHub Actions | 🟡 작성 완료, **GitHub에서 미실행** |
+
+## 2. 구현 내역
+
+### 패키지
+
+| 패키지 | 핵심 |
+| --- | --- |
+| config-schema | 공통 타입, 내장 검증기(ajv와 결과 일치를 계약 테스트로 확인), 안전 하한선, Preset, Remote Config 키 매핑, 우선순위 해석 |
+| context-engine | 21개 앱 상태, 분류(active/transition/sensitive/inactive), 포그라운드 시간(간격당 최대 60초, 백그라운드·시계 역행 제외) |
+| frequency-controller | 노출 기준 빈도, 24h rolling, 세션·쿨다운, 전면형 공유 예산, 시계 역행 방지, 로드 전 활동 병합 |
+| policy-engine | 7단계 순수 함수 판단, 요청 옵션(개인화·COPPA·GDPR·testMode) 생성 |
+| reward-engine | 멱등 보상 원장, 서버 검증 대기, 크래시 후 abandoned 처리, 경쟁 영향 보상 거부 |
+| revenue-engine | 충당률, 규칙 기반 권고(확대는 승인 필수), cost-optimizer 보고서 파서 |
+| adapter-storage | 메모리 / Web Storage(실패 시 메모리 대체) / 비동기 KV |
+| adapter-mock | 결정론적 Mock Provider(완료·닫기·실패·no fill·예외·무응답), 수동 시계 |
+| core | 공개 API, 지연 초기화, 타임아웃, circuit breaker, ad lock, 원격 설정 캐시, 권한 캐시, 이벤트 |
+| react | Provider + 6개 hook |
+| cli (`bum`) | detect · init · validate · audit(UM001–UM012) · doctor · simulate · integrate(dry run) · disable |
+
+### 그 밖의 산출물
+
+- `schemas/` 5종, `presets/` 7종, `examples/react-game`, `skills/universal-monetization` (SKILL.md + 참고 6종)
+- 문서: README, CLAUDE.md, AGENTS.md, SECURITY.md, CHANGELOG.md, LICENSE(MIT), `docs/` 9종
+- CI: `ci.yml`(검증 + e2e), `security.yml`(pnpm audit, bum audit, dependency review, CodeQL), `release.yml`(changesets 버전 PR, 게시는 수동 + 보호 환경)
+
+## 3. 테스트 중 발견해 수정한 결함
+
+자동 테스트가 실제로 잡아낸 결함입니다. 모두 회귀 테스트를 추가했습니다.
+
+| # | 발견 경로 | 결함 | 영향 | 수정 |
+| --- | --- | --- | --- | --- |
+| 1 | E2E | 저장된 빈도 상태가 `initialize()` 전에 빈 상태로 덮어써짐. React는 자식 effect(`useAppContext` → `setContext`)가 Provider의 `initialize()`보다 먼저 실행됨 | **일일 광고 한도가 새로고침마다 초기화**(사용자 보호 실패, 데이터 손실) | FrequencyController·RewardLedger에 `loaded` 가드: 로드 전 저장 금지, 로드 시 이전 활동을 병합. 통합 테스트는 수정 전 코드에서 실패(`expected 'ALLOWED' to be 'DAILY_LIMIT_REACHED'`)하고 수정 후 통과함을 확인 |
+| 2 | E2E | `setConsent()`가 이벤트를 내지 않아 React의 판단이 갱신되지 않음 | 동의 후에도 보상형 버튼이 나타나지 않음 | `state_changed` 이벤트 추가(동의·연령·온라인·권한·활성화), React hook 구독, 이벤트 스키마 갱신 |
+| 3 | 통합 테스트 | 공급자 실패 한 번이 circuit breaker에 두 번 집계 | 예정보다 빨리 공급자 중지 | 실패 기록 경로를 하나로 정리 |
+| 4 | 코드 검토 | 아동 대상 앱에서 공급자 SDK를 미리 초기화 | 아동 앱에서 불필요한 서드파티 SDK 초기화 | 형식별 지연 초기화, 아동·미동의·프리미엄이면 `deferred` |
+| 5 | CLI 테스트 | AdMob 플러그인을 동의 SDK로 잘못 분류 | UM012(동의 흐름 없음) 미검출 | 동의 SDK 목록 수정 + 소스의 UMP/ATT API 사용 검사 |
+
+## 4. 검증 구분
+
+### 자동 검증 완료 (Mock 기준)
+
+- 7단계 정책 판단 전 경로(정책 엔진 커버리지 100%)
+- 게임 진행·멀티플레이·결제·로그인·미러링·백그라운드 중 광고 차단, 보상형 포함
+- 동의 전 차단, 아동 차단, 프리미엄 처리, 오프라인 처리
+- 빈도: 쿨다운, 일일(rolling)·세션 한도, 재시작 후 유지, 시계 역행
+- 보상: 1회 지급, 중복 콜백, 조기 종료 시 미지급, 서버 검증 대기, 크래시 후 처리
+- 공급자 실패: 예외, 무응답(타임아웃), 잘못된 결과, circuit breaker, onAdStart/onAdEnd 짝
+- Remote Config: 유효 값 적용, 잘못된 페이로드 전체 거부, kill switch, 고정 정책 우선, 캐시
+- 스키마 계약: 설정·판단·이벤트·광고 결과·CLI 보고서
+- E2E: 예제 게임에서 외부 네트워크 요청 0건, 동의 게이트, 게임 중 광고 없음, 보상 1회, 일일 한도가 새로고침 후에도 유지
+
+### 자동 검증만으로 완료 처리하지 않은 것
+
+| 항목 | 이유 |
+| --- | --- |
+| 실제 광고 표시 (AdMob 등) | Adapter 미구현, 광고 계정 없음 |
+| 동의 SDK (UMP, ATT) | Adapter 미구현, 실기기·콘솔 설정 필요 |
+| 네이티브 실기기 (Android, iOS) | 빌드·실행하지 않음 |
+| 인앱결제 | 미구현 |
+| Firebase | 미구현, 프로젝트 생성하지 않음 |
+| 스토어 정책 준수 | 실제 앱 심사 대상 아님 |
+| GitHub Actions | 원격에서 아직 실행되지 않음 |
+
+실제 광고 계정, 결제 계정, Firebase 프로젝트는 만들지 않았습니다(사용자 승인·자격 증명 필요).
+
+## 5. BADS 저장소 분석
+
+8개 저장소를 읽기 전용으로 확인했습니다. 상세 내용은 `docs/bads-integration.md`에 있습니다.
+
+- `brilliance3-cost-optimizer`, `brilliance3-app-auditor` 이름의 저장소는 없습니다. 실제 이름은 `cost-optimizer`, `app-auditor`입니다.
+- **구현된 연동:** cost-optimizer 보고서(`.cost/reports/latest.json`의 `cost.monthlyCurrent`, `basis`)를 `bum simulate`가 읽습니다. 스키마를 확인했고 테스트가 있습니다.
+- **형식만 확인:** app-auditor는 외부 플러그인 없이 `.audit/manual-evidence.json`(`type: external-report`)으로만 외부 결과를 받습니다. 자동 기록은 하지 않았습니다.
+- **영향 확인:** app-publisher PLAY-007(광고 포함 선언)과 app-auditor PRIV-007(광고 SDK 대비 tracking 동의)은 광고 SDK 패키지 이름으로 감지합니다. 따라서 Phase 2 AdMob Adapter 도입 시점부터 적용됩니다.
+- **미등록:** app-architect의 공통 모듈 레지스트리(`data/integrations/modules.json`)에 universal-monetization이 없습니다. 다른 저장소 변경이므로 하지 않았습니다.
+- app-foundation의 `legal`, `subscription`, `analytics` 모듈은 planned 상태입니다. 향후 `ConsentAdapter`·`EntitlementSource`의 공급원이 될 수 있습니다.
+- 위 외의 기능은 가정하지 않았습니다.
+
+## 6. 아키텍처 검토
+
+`docs/architecture.md` §10을 참고하세요. 요점은 다음과 같습니다.
+
+- **유지할 것:** 순수 정책 엔진과 주입식 시계·저장소, 단일 안전 하한선 파일, 스키마 계약 테스트.
+- **개선할 것:**
+  - `core/src/monetization.ts`(약 800줄)를 공급자 레지스트리와 원격 설정 로더로 분리
+  - 수익 데이터 수집 경로 마련
+  - 정규식 기반 소스 스캔의 한계를 문서화했고, AST 기반 스캔을 검토
+- **알려진 한계:**
+  - 빈도 상태가 기기 로컬에 있어, 저장소를 지우면 초기화됩니다.
+  - Core는 백그라운드 전환을 자동 감지하지 않으므로, 앱이 전달해야 합니다.
+  - 다중 공급자는 순서 기반 선택일 뿐 미디에이션이 아닙니다.
+
+## 7. 다음 단계 (Phase 2 계획)
+
+`docs/implementation-plan.md` §Phase 2를 참고하세요.
+
+1. core 리팩터링
+2. AdMob Capacitor Adapter (테스트 ID 강제)
+3. UMP/ATT ConsentAdapter
+4. 공급자 공통 계약 테스트 키트
+5. `bum integrate --apply`, `bum migrate`, `bum test`
+6. Capacitor 예제 앱
+
+AdMob 계정, UMP 메시지 게시, 실기기 검증, 스토어 제출은 사용자 승인 후 진행합니다.
+
+## 8. 재현 방법
+
+```bash
+pnpm install
+pnpm verify                                   # presets → deps → lint → typecheck → build → coverage
+pnpm --filter @brilliance/example-react-game build && pnpm test:e2e
+pnpm report:tests                             # reports/test-report.json 재생성
+node packages/cli/dist/bin.js audit --root examples/react-game --out "$PWD/reports"
+```
+
+환경: Node 22, pnpm 10.28, TypeScript 5.9.3 고정. TypeScript 7은 typescript-eslint 8.x가 지원하지 않습니다. Playwright 1.63.0과 Chromium을 사용했습니다.

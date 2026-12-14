@@ -1,0 +1,160 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/brilliance3/universal-monetization/schemas/report.schema.json",
+  "title": "bum report envelope",
+  "description": "Versioned envelope shared by every `bum` JSON report. Follows the BADS report convention (schemaVersion + reportType + tool{name,version}).",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "reportType",
+    "tool",
+    "generatedAt",
+    "project",
+    "status",
+    "summary",
+    "limitations"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "reportType": {
+      "enum": [
+        "monetization-audit",
+        "monetization-detect",
+        "monetization-simulation",
+        "monetization-doctor",
+        "monetization-integration-plan"
+      ]
+    },
+    "tool": {
+      "type": "object",
+      "required": [
+        "name",
+        "version"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "const": "brilliance-universal-monetization"
+        },
+        "version": {
+          "type": "string"
+        }
+      }
+    },
+    "generatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "project": {
+      "type": "object",
+      "required": [
+        "name",
+        "root"
+      ],
+      "properties": {
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "root": {
+          "type": "string"
+        },
+        "commit": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "status": {
+      "enum": [
+        "pass",
+        "warning",
+        "fail",
+        "blocked",
+        "unknown",
+        "not-run",
+        "not-applicable",
+        "unsupported"
+      ]
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": {
+        "type": [
+          "number",
+          "string",
+          "boolean",
+          "null"
+        ]
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "severity",
+          "title",
+          "message"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^UM\\d{3}$"
+          },
+          "severity": {
+            "enum": [
+              "error",
+              "warning",
+              "info"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "file": {
+            "type": "string"
+          },
+          "line": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "remediation": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "data": {
+      "type": "object"
+    },
+    "decision": {
+      "type": "object",
+      "properties": {
+        "releaseBlocked": {
+          "type": "boolean"
+        },
+        "requiresReview": {
+          "type": "boolean"
+        }
+      }
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

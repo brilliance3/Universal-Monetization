@@ -1,0 +1,75 @@
+# BADS 연동
+
+Universal Monetization은 BADS(Brilliance App Development System)의 **수익화 계층**입니다. 다른 BADS 도구와는 **CLI·JSON 보고서·스키마 파일로만** 연동하며 패키지 의존성을 만들지 않습니다(spec: "공통 레포 간 직접적인 강한 의존성을 만들지 않는다").
+
+## 조사 방법과 범위
+
+2026-12-14에 아래 저장소를 **읽기 전용**으로 내려받아 README, CLAUDE.md, CLI 명세, 패키지 구조, 스키마를 확인했습니다. 어떤 저장소도 수정하지 않았습니다.
+
+| spec의 이름 | 실제 저장소 | CLI | 확인한 커밋 |
+| --- | --- | --- | --- |
+| app-strategist | brilliance3/app-strategist | `bas` | 516ea1d |
+| app-architect | brilliance3/app-architect | `barch` | a40be3c |
+| app-foundation | brilliance3/app-foundation | `baf` | df2f924 |
+| app-publisher | brilliance3/app-publisher | `bap` | 6c6714f |
+| design-system | brilliance3/design-system | (플러그인) | 60323a8 |
+| universal-i18n | brilliance3/universal-i18n | `universal-i18n` | d634b84 |
+| brilliance3-cost-optimizer | **brilliance3/cost-optimizer** | `bco` | f620cfe |
+| brilliance3-app-auditor | **brilliance3/app-auditor** | `baa` | aa2510f |
+
+> spec의 `brilliance3-cost-optimizer`, `brilliance3-app-auditor`라는 이름의 저장소는 없습니다. 실제 이름은 `cost-optimizer`, `app-auditor`이며 패키지 이름은 `brilliance-cost-optimizer`, `brilliance-app-auditor`입니다.
+
+## 채택한 공통 규약 (확인됨)
+
+| 규약 | 내용 | 적용 위치 |
+| --- | --- | --- |
+| 종료 코드 | 0 정상 · 1 위반 · 2 오류 · 3 근거 없음 | `packages/cli/src/io.ts` |
+| `--format json` | stdout에는 JSON만 | 모든 `bum` 명령 |
+| 보고서 envelope | `schemaVersion`, `reportType`, `tool{name,version}`, `generatedAt`, `project`, `status`, `summary`, `findings`, `limitations` | `schemas/report.schema.json` |
+| 상태 어휘 | `pass` · `warning` · `fail` … | 보고서 `status` |
+| 구현 상태 정직성 | 미구현 명령은 종료 코드 2 + "not implemented yet" | `bum report/optimize/test/migrate/update` |
+| 로컬 우선 | 네트워크·유료 API 호출 없음 | `bum` 전체 |
+
+## 연동 지점
+
+### cost-optimizer (`bco`) → `bum simulate` ✅ 구현·테스트
+
+- 읽는 파일: `.cost/reports/latest.json`
+- 읽는 필드: `tool.name === "brilliance-cost-optimizer"`, `schemaVersion` 1.x, `cost.monthlyCurrent`(number), `cost.currency`, `cost.basis`(unknown/assumed/measured/fixture), `generatedAt`. `cost-optimizer/schemas/report.schema.json`(f620cfe)에서 확인했습니다.
+- `monthlyCurrent`가 null이면 종료 코드 3(근거 없음). 다른 도구의 보고서는 거부합니다.
+- 역방향(bco가 수익 데이터를 읽는 것)은 없습니다.
+
+### app-auditor (`baa`) ← `bum audit` 🟡 형식만 확인, 자동 연동 없음
+
+- baa에는 외부 플러그인 실행 기능이 없습니다. 외부 결과는 `.audit/manual-evidence.json` 항목(`target: "check:<id>"`, `status: pass|fail`, `type: "external-report"`, `verifiedBy`, `verifiedAt`, 선택 `commit`/`expiresAt`)으로만 넣을 수 있습니다(`app-auditor/src/core/evidence/manual.ts`, aa2510f).
+- baa 규칙 `PRIV-007`(광고·분석 SDK가 있는데 tracking 동의 없음)은 `bum audit` UM012와 같은 위험을 봅니다. baa는 `react-native-google-mobile-ads` 등 **광고 SDK 패키지 이름**으로 감지하므로, Phase 2에서 AdMob Adapter가 들어가면 PRIV-007이 적용됩니다.
+- 현재 `bum`은 manual-evidence 파일을 쓰지 않습니다. 사람이 `reports/monetization-audit.json`을 확인한 뒤 직접 기록하는 것이 baa의 원칙(사람이 검증)과 맞습니다.
+
+### app-publisher (`bap`) 🟡 영향만 확인
+
+- bap 규칙 `PLAY-007`(Ads declaration, `checker: ads-declaration`)은 광고 SDK(`@capacitor-community/admob`, `react-native-google-mobile-ads`, `expo-ads-admob`)가 설치되어 있는데 `app.hasAds === false`이면 실패합니다. Universal Monetization 자체(Mock만 사용)는 감지되지 않으므로, **Phase 2 AdMob Adapter 설치 후 `hasAds: true` 선언**이 필요합니다.
+- `PLAY-008`(대상 연령·아동 정책)은 `privacy.audience`와 일치해야 합니다(수동 확인).
+
+### app-architect (`barch`) ⬜ 미등록
+
+- `data/integrations/modules.json`이 공통 모듈 레지스트리입니다(현재: app-strategist, design-system, universal-i18n, cost-optimizer, app-auditor, review2fix, apppilot, app-foundation, app-publisher). Universal Monetization은 **아직 등록되어 있지 않습니다**. 등록은 app-architect 저장소의 변경이므로 이 작업 범위에서 하지 않았습니다.
+- 등록 시 제안 값: `id: universal-monetization`, `kind: runtime-package` + CLI `bum`, `runtimeDependency: true`, `installation: optional`, `projectMarkers: ["monetization.config.json"]`.
+
+### app-foundation (`baf`) ⬜ 연동 없음 (설계상 호환)
+
+- baf의 구현 모듈은 core·settings·offline·motion·haptics·audio·display·game-feedback·sharing(experimental)이며, `legal`(동의 기록), `subscription`(구매·복원·권한), `analytics`(동의 기반)는 **planned**입니다.
+- 향후 연결: baf `subscription` → `EntitlementSource`, baf `legal` → `ConsentAdapter` 상태 공급, baf `audio` → `onAdStart`/`onAdEnd`에서 일시정지. 모두 앱 코드에서 연결하며 패키지 의존성은 만들지 않습니다.
+
+### universal-i18n ⬜ 연동 없음
+
+- SDK는 사용자에게 보이는 문자열을 만들지 않습니다(버튼·동의 화면은 앱 UI). 앱은 광고·결제·동의 문구를 universal-i18n 카탈로그에 두고, 결제·법적 문구는 `critical` 네임스페이스 규칙(`skills/apply-universal-i18n/SKILL.md`)을 따르면 됩니다.
+
+### app-strategist (`bas`) · design-system ⬜ 연동 없음
+
+- bas는 비즈니스 모델(무료·광고·프리미엄·일회성 구매)이 미정이면 가정으로 기록합니다. 그 결정이 Preset 선택의 입력이 될 수 있지만 현재 기계적 연동은 없습니다.
+- design-system에는 casual-game 프로파일 등 화면 가이드가 있으며, 보상형 버튼·광고 고지 UI 패턴은 앞으로 그쪽 스킬에 추가하는 것이 자연스럽습니다(제안, 미수행).
+
+## 하지 않은 것
+
+- 어떤 BADS 저장소에도 커밋·PR을 만들지 않았습니다.
+- 위에서 "확인"이라고 쓴 것 외의 기능(예: 각 도구의 원격 서비스, 대시보드)은 가정하지 않았습니다.

@@ -1,0 +1,31 @@
+{
+  "schemaVersion": "1.0.0",
+  "reportType": "monetization-audit",
+  "tool": {
+    "name": "brilliance-universal-monetization",
+    "version": "0.1.0"
+  },
+  "generatedAt": "2026-12-14T07:59:38.663Z",
+  "project": {
+    "name": "@brilliance/example-react-game",
+    "root": ".",
+    "commit": "2073de196ba4c90a54772fb8f835c03ccc1e63e6"
+  },
+  "status": "pass",
+  "summary": {
+    "errors": 0,
+    "warnings": 0,
+    "info": 0,
+    "filesScanned": 7,
+    "configFound": true
+  },
+  "findings": [],
+  "decision": {
+    "releaseBlocked": false,
+    "requiresReview": false
+  },
+  "limitations": [
+    "Static analysis only: runtime behaviour is covered by the SDK test suite, not by this audit.",
+    "Real-device checks (iOS/Android), live ad accounts and store review are not verified by this command."
+  ]
+}

@@ -1,0 +1,164 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/brilliance3/universal-monetization/schemas/provider.schema.json",
+  "title": "Provider configuration and ad result",
+  "description": "Data exchanged with provider adapters (spec §7.1). Ad unit ids are public identifiers; server secrets must never appear here.",
+  "$defs": {
+    "providerConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "appId",
+        "testMode",
+        "adUnits"
+      ],
+      "properties": {
+        "appId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "testMode": {
+          "type": "boolean"
+        },
+        "adUnits": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "requestOptions": {
+          "type": "object"
+        }
+      }
+    },
+    "adRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "placementId",
+        "format",
+        "requestId"
+      ],
+      "properties": {
+        "placementId": {
+          "type": "string"
+        },
+        "format": {
+          "enum": [
+            "rewarded",
+            "interstitial",
+            "banner",
+            "native",
+            "app_open",
+            "rewarded_interstitial",
+            "house_ad"
+          ]
+        },
+        "requestId": {
+          "type": "string"
+        },
+        "options": {
+          "type": "object"
+        }
+      }
+    },
+    "adResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "requestId",
+        "status",
+        "impressionRecorded"
+      ],
+      "properties": {
+        "requestId": {
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "completed",
+            "dismissed",
+            "failed",
+            "no_fill",
+            "blocked",
+            "unsupported"
+          ]
+        },
+        "impressionRecorded": {
+          "type": "boolean"
+        },
+        "rewardEarned": {
+          "type": "boolean"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "revenue": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "valueMicros",
+            "currency",
+            "precision"
+          ],
+          "properties": {
+            "valueMicros": {
+              "type": "number",
+              "minimum": 0
+            },
+            "currency": {
+              "type": "string",
+              "pattern": "^[A-Z]{3}$"
+            },
+            "precision": {
+              "enum": [
+                "estimated",
+                "publisher_defined",
+                "precise",
+                "unknown"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "capabilities": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "formats"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "formats": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "rewarded",
+              "interstitial",
+              "banner",
+              "native",
+              "app_open",
+              "rewarded_interstitial",
+              "house_ad"
+            ]
+          },
+          "uniqueItems": true
+        },
+        "platforms": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "web",
+              "ios",
+              "android"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

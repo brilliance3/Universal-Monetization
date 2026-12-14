@@ -1,0 +1,32 @@
+{
+  "name": "@brilliance/monetization-cli",
+  "version": "0.1.0",
+  "description": "bum — Brilliance Universal Monetization CLI (detect, init, validate, audit, doctor, simulate, integrate)",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "bum": "./dist/bin.js"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": ["dist", "README.md"],
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "build": "tsup"
+  },
+  "dependencies": {
+    "@brilliance/monetization-config-schema": "workspace:*",
+    "@brilliance/monetization-revenue-engine": "workspace:*"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/brilliance3/universal-monetization.git",
+    "directory": "packages/cli"
+  }
+}

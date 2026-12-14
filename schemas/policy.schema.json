@@ -1,0 +1,168 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/brilliance3/universal-monetization/schemas/policy.schema.json",
+  "title": "Policy decision",
+  "description": "Result of the 7-step policy evaluation (spec §5.1). Identical across platform implementations.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "allowed",
+    "code",
+    "step",
+    "format",
+    "context",
+    "reason"
+  ],
+  "properties": {
+    "allowed": {
+      "type": "boolean"
+    },
+    "code": {
+      "enum": [
+        "ALLOWED",
+        "ADS_DISABLED",
+        "ACTIVE_GAMEPLAY",
+        "MULTIPLAYER_ACTIVE",
+        "UNSAFE_CONTEXT",
+        "COOLDOWN_ACTIVE",
+        "DAILY_LIMIT_REACHED",
+        "SESSION_LIMIT_REACHED",
+        "NEW_USER_PROTECTION",
+        "CONSENT_REQUIRED",
+        "CHILD_PROTECTION",
+        "PREMIUM_USER",
+        "PROVIDER_NOT_READY",
+        "UNSUPPORTED_FORMAT",
+        "OFFLINE",
+        "AD_ALREADY_SHOWING",
+        "NO_FILL"
+      ]
+    },
+    "step": {
+      "enum": [
+        "enabled",
+        "privacy",
+        "entitlement",
+        "context",
+        "new_user",
+        "frequency",
+        "provider",
+        null
+      ]
+    },
+    "format": {
+      "enum": [
+        "rewarded",
+        "interstitial",
+        "banner",
+        "native",
+        "app_open",
+        "rewarded_interstitial",
+        "house_ad"
+      ]
+    },
+    "context": {
+      "enum": [
+        "app_start",
+        "home",
+        "idle",
+        "gameplay",
+        "game_paused",
+        "game_completed",
+        "game_failed",
+        "level_completed",
+        "multiplayer_active",
+        "multiplayer_completed",
+        "screen_mirroring",
+        "content_browsing",
+        "content_completed",
+        "editor_active",
+        "learning_active",
+        "learning_completed",
+        "ai_processing",
+        "payment_active",
+        "authentication",
+        "background",
+        "unknown"
+      ]
+    },
+    "reason": {
+      "type": "string"
+    },
+    "retryAfterMs": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "requestOptions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "personalized",
+        "childDirectedTreatment",
+        "underAgeOfConsent",
+        "testMode"
+      ],
+      "properties": {
+        "personalized": {
+          "type": "boolean"
+        },
+        "childDirectedTreatment": {
+          "type": "boolean"
+        },
+        "underAgeOfConsent": {
+          "type": "boolean"
+        },
+        "testMode": {
+          "type": "boolean"
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "allowed": {
+            "const": true
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "code": {
+            "const": "ALLOWED"
+          },
+          "step": {
+            "const": null
+          }
+        },
+        "required": [
+          "requestOptions"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "allowed": {
+            "const": false
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "code": {
+            "not": {
+              "const": "ALLOWED"
+            }
+          }
+        },
+        "not": {
+          "required": [
+            "requestOptions"
+          ]
+        }
+      }
+    }
+  ]
+}

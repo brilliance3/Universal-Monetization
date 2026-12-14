@@ -1,0 +1,322 @@
+{
+  "schemaVersion": "1.0.0",
+  "reportType": "test-report",
+  "tool": {
+    "name": "brilliance-universal-monetization",
+    "version": "0.1.0"
+  },
+  "generatedAt": "2026-12-14T08:10:20.400Z",
+  "project": {
+    "root": ".",
+    "baseCommit": "2073de1",
+    "workingTreeDirty": true
+  },
+  "status": "pass",
+  "environment": {
+    "node": "v22.23.5",
+    "platform": "linux"
+  },
+  "summary": {
+    "vitest": {
+      "files": 11,
+      "tests": 248,
+      "passed": 248,
+      "failed": 0,
+      "skipped": 0
+    },
+    "e2e": {
+      "tests": 10,
+      "passed": 10,
+      "failed": 0
+    },
+    "coverage": {
+      "statements": 98.23,
+      "branches": 93.84,
+      "functions": 96.13,
+      "lines": 99.48
+    }
+  },
+  "suites": {
+    "contract": {
+      "files": 1,
+      "tests": 32,
+      "passed": 32,
+      "failed": 0,
+      "skipped": 0,
+      "fileResults": [
+        {
+          "file": "tests/contract/schemas.test.ts",
+          "tests": 32,
+          "passed": 32,
+          "failed": 0
+        }
+      ]
+    },
+    "integration": {
+      "files": 2,
+      "tests": 81,
+      "passed": 81,
+      "failed": 0,
+      "skipped": 0,
+      "fileResults": [
+        {
+          "file": "tests/integration/cli.test.ts",
+          "tests": 33,
+          "passed": 33,
+          "failed": 0
+        },
+        {
+          "file": "tests/integration/sdk.test.ts",
+          "tests": 48,
+          "passed": 48,
+          "failed": 0
+        }
+      ]
+    },
+    "unit": {
+      "files": 8,
+      "tests": 135,
+      "passed": 135,
+      "failed": 0,
+      "skipped": 0,
+      "fileResults": [
+        {
+          "file": "tests/unit/adapters.test.ts",
+          "tests": 7,
+          "passed": 7,
+          "failed": 0
+        },
+        {
+          "file": "tests/unit/config-schema.test.ts",
+          "tests": 27,
+          "passed": 27,
+          "failed": 0
+        },
+        {
+          "file": "tests/unit/context-engine.test.ts",
+          "tests": 5,
+          "passed": 5,
+          "failed": 0
+        },
+        {
+          "file": "tests/unit/frequency-controller.test.ts",
+          "tests": 14,
+          "passed": 14,
+          "failed": 0
+        },
+        {
+          "file": "tests/unit/policy-engine.test.ts",
+          "tests": 47,
+          "passed": 47,
+          "failed": 0
+        },
+        {
+          "file": "tests/unit/react.test.tsx",
+          "tests": 8,
+          "passed": 8,
+          "failed": 0
+        },
+        {
+          "file": "tests/unit/revenue-engine.test.ts",
+          "tests": 15,
+          "passed": 15,
+          "failed": 0
+        },
+        {
+          "file": "tests/unit/reward-engine.test.ts",
+          "tests": 12,
+          "passed": 12,
+          "failed": 0
+        }
+      ]
+    }
+  },
+  "coverage": {
+    "total": {
+      "statements": 98.23,
+      "branches": 93.84,
+      "functions": 96.13,
+      "lines": 99.48
+    },
+    "byPackage": {
+      "adapter-mock": {
+        "statements": 100,
+        "branches": 94.74,
+        "functions": 100,
+        "lines": 100
+      },
+      "adapter-storage": {
+        "statements": 100,
+        "branches": 100,
+        "functions": 100,
+        "lines": 100
+      },
+      "cli": {
+        "statements": 97.15,
+        "branches": 88.82,
+        "functions": 94.74,
+        "lines": 98.71
+      },
+      "config-schema": {
+        "statements": 98.67,
+        "branches": 98.5,
+        "functions": 95,
+        "lines": 99.03
+      },
+      "context-engine": {
+        "statements": 100,
+        "branches": 100,
+        "functions": 100,
+        "lines": 100
+      },
+      "core": {
+        "statements": 97.44,
+        "branches": 91.19,
+        "functions": 94.87,
+        "lines": 100
+      },
+      "frequency-controller": {
+        "statements": 99.09,
+        "branches": 97.53,
+        "functions": 100,
+        "lines": 100
+      },
+      "policy-engine": {
+        "statements": 100,
+        "branches": 100,
+        "functions": 100,
+        "lines": 100
+      },
+      "react": {
+        "statements": 97.8,
+        "branches": 100,
+        "functions": 93.55,
+        "lines": 100
+      },
+      "revenue-engine": {
+        "statements": 100,
+        "branches": 100,
+        "functions": 100,
+        "lines": 100
+      },
+      "reward-engine": {
+        "statements": 100,
+        "branches": 100,
+        "functions": 95,
+        "lines": 100
+      }
+    },
+    "thresholds": [
+      {
+        "glob": "packages/policy-engine/src/**",
+        "statements": 95,
+        "branches": 95,
+        "functions": 95,
+        "lines": 95
+      },
+      {
+        "glob": "packages/frequency-controller/src/**",
+        "statements": 95,
+        "branches": 95,
+        "functions": 95,
+        "lines": 95
+      },
+      {
+        "glob": "packages/context-engine/src/**",
+        "statements": 95,
+        "branches": 95,
+        "functions": 95,
+        "lines": 95
+      },
+      {
+        "glob": "packages/config-schema/src/**",
+        "statements": 95,
+        "branches": 90,
+        "functions": 95,
+        "lines": 95
+      },
+      {
+        "glob": "packages/reward-engine/src/**",
+        "statements": 95,
+        "branches": 90,
+        "functions": 95,
+        "lines": 95
+      }
+    ],
+    "thresholdsMet": true
+  },
+  "e2e": {
+    "status": "pass",
+    "tool": "playwright",
+    "projects": [
+      "chromium",
+      "mobile"
+    ],
+    "tests": 10,
+    "passed": 10,
+    "failed": 0,
+    "flaky": 0,
+    "startedAt": "2026-12-14T08:09:54.051Z",
+    "durationMs": 10456,
+    "results": [
+      {
+        "title": "consent gate: no rewarded entry point until consent is given",
+        "project": "chromium",
+        "status": "passed"
+      },
+      {
+        "title": "declining consent keeps third-party ads off",
+        "project": "chromium",
+        "status": "passed"
+      },
+      {
+        "title": "no ad of any kind appears during gameplay",
+        "project": "chromium",
+        "status": "passed"
+      },
+      {
+        "title": "rewarded ad: reward granted once on completion, not on early close",
+        "project": "chromium",
+        "status": "passed"
+      },
+      {
+        "title": "daily rewarded limit hides the entry point and survives a reload",
+        "project": "chromium",
+        "status": "passed"
+      },
+      {
+        "title": "consent gate: no rewarded entry point until consent is given",
+        "project": "mobile",
+        "status": "passed"
+      },
+      {
+        "title": "declining consent keeps third-party ads off",
+        "project": "mobile",
+        "status": "passed"
+      },
+      {
+        "title": "no ad of any kind appears during gameplay",
+        "project": "mobile",
+        "status": "passed"
+      },
+      {
+        "title": "rewarded ad: reward granted once on completion, not on early close",
+        "project": "mobile",
+        "status": "passed"
+      },
+      {
+        "title": "daily rewarded limit hides the entry point and survives a reload",
+        "project": "mobile",
+        "status": "passed"
+      }
+    ]
+  },
+  "notVerified": [
+    "Real ad providers (AdMob, AdSense): no adapter exists; all ad tests use the deterministic Mock Provider and make no network requests.",
+    "Google UMP / Apple ATT consent flows: not implemented; consent is injected via setConsent() in tests.",
+    "Native devices (Android/iOS), Capacitor, React Native, Flutter, Unity: not built or run.",
+    "In-app purchases and receipt verification: not implemented.",
+    "Firebase Remote Config / Analytics / Cloud Functions: not implemented; RemoteConfigSource is tested with in-memory fakes.",
+    "GitHub Actions workflows: written but not yet executed on GitHub."
+  ]
+}
