@@ -282,4 +282,17 @@ describe('AdMob provider: server-side verification (SSV)', () => {
     await provider.preload(req('rewarded'));
     expect((plugin.callsTo('prepareRewardVideoAd')[0]!.args as { ssv: { customData: string } }).ssv.customData).toMatch(/^[0-9a-f-]{36}$/);
   });
+
+  it('sends no guessable reference when the runtime has no Web Crypto', async () => {
+    const saved = globalThis.crypto;
+    Object.defineProperty(globalThis, 'crypto', { value: undefined, configurable: true });
+    try {
+      const { plugin, provider } = await setup('android', cfg(), { ssv: { userId: () => 'acct-42' } });
+      const r = await provider.show(req('rewarded'));
+      expect((plugin.callsTo('prepareRewardVideoAd')[0]!.args as { ssv?: unknown }).ssv).toBeUndefined();
+      expect(r.verificationRef).toBeUndefined();
+    } finally {
+      Object.defineProperty(globalThis, 'crypto', { value: saved, configurable: true });
+    }
+  });
 });

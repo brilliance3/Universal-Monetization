@@ -335,6 +335,7 @@ node packages/cli/dist/bin.js audit --root examples/react-game --out "$PWD/repor
 | --- | --- | --- | --- |
 | 단위 테스트 | AdSense 스크립트 로드 시 큐 객체가 교체되어 `requestNonPersonalizedAds` 설정이 사라짐 | 동의 없이 개인화 광고 요청 가능 | 로드 전후 모두 개인정보 설정 적용 |
 | 예제 tsc | 예제에서 `useAdDecision` import를 지워도 Vite 빌드는 통과 | 타입 오류가 빌드로는 드러나지 않음 | import 복구, verify의 typecheck가 예제를 포함함을 확인 |
+| CodeQL (PR #1, 저장소 공개 후) | 보상 트랜잭션 id·AdMob SSV `verificationRef`가 Web Crypto가 없을 때 `Math.random()`으로 생성됨 (`js/insecure-randomness`, high) | `rewardVerdict` 조회 키가 추측 가능해질 수 있음 | `secureRandomId()`(Web Crypto 전용) 추가. Web Crypto가 없으면 SSV 참조를 보내지 않아 보상은 보류. 트랜잭션 id는 시간+순번(고유, 비밀 아님) |
 | 적합성 벡터 작성 | (엔진 결함 아님) 아동용 자체 홍보 허용 사례가 `blockedContexts`에 막혀 의도한 허용 경로를 검증하지 못함 | 벡터가 허용 경로를 빠뜨림 | 벡터용 설정에서 `home`을 차단 목록에서 제외, 커버리지 검사(모든 코드·단계·형식·컨텍스트) 추가 |
 
 ### 13.4 검증되지 않은 것

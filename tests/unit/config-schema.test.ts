@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  secureRandomId,
   FREQUENCY_LIMITS,
   PRESET_IDS,
   PRESETS,
@@ -317,5 +318,29 @@ describe('migrateConfig (Phase 5)', async () => {
     ];
     const r = migrateConfig({ schemaVersion: '0.3.0', ads: false }, steps, '2.0.0');
     expect(r).toMatchObject({ status: 'migrated', config: { schemaVersion: '2.0.0', enabled: false, v2: true }, notes: ['rename ads → enabled', 'add v2 field'] });
+  });
+});
+
+describe('secureRandomId', () => {
+  const withCrypto = (value: unknown, fn: () => void) => {
+    const saved = globalThis.crypto;
+    Object.defineProperty(globalThis, 'crypto', { value, configurable: true });
+    try { fn(); } finally { Object.defineProperty(globalThis, 'crypto', { value: saved, configurable: true }); }
+  };
+
+  it('uses crypto.randomUUID when present', () => {
+    expect(secureRandomId()).toMatch(/^[0-9a-f-]{36}$/);
+  });
+
+  it('falls back to crypto.getRandomValues (128 bits, hex)', () => {
+    withCrypto({ getRandomValues: (a: Uint8Array) => { a.fill(0xab); return a; } }, () => {
+      expect(secureRandomId()).toBe('ab'.repeat(16));
+    });
+  });
+
+  it('returns null without Web Crypto or when it throws, never Math.random', () => {
+    withCrypto(undefined, () => expect(secureRandomId()).toBeNull());
+    withCrypto({}, () => expect(secureRandomId()).toBeNull());
+    withCrypto({ randomUUID: () => { throw new Error('insecure context'); } }, () => expect(secureRandomId()).toBeNull());
   });
 });

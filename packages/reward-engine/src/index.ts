@@ -1,4 +1,4 @@
-import { systemClock, type Clock, type StorageAdapter } from '@brilliance/monetization-config-schema';
+import { secureRandomId, systemClock, type Clock, type StorageAdapter } from '@brilliance/monetization-config-schema';
 
 export interface RewardSpec {
   /** App-defined reward identifier, e.g. "hint", "extra_try", "ai_credit". */
@@ -57,11 +57,18 @@ export interface RewardLedgerOptions {
   retain?: number;
 }
 
+let fallbackSeq = 0;
+
+/**
+ * Transaction ids: a Web Crypto id where available. Without one, a time-and-sequence id that is
+ * unique on this device (what the ledger needs) but not secret; server verification never relies on
+ * it — the AdMob adapter sends its own unguessable `verificationRef`, or none.
+ */
 export function defaultIdGenerator(): string {
-  const c = (globalThis as { crypto?: { randomUUID?: () => string } }).crypto;
-  if (c?.randomUUID) return c.randomUUID();
-  // Fallback for runtimes without crypto.randomUUID. Uniqueness, not secrecy, is required here.
-  return `tx-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}${Math.random().toString(36).slice(2, 10)}`;
+  const id = secureRandomId();
+  if (id) return id;
+  fallbackSeq = (fallbackSeq + 1) % 1_000_000;
+  return `tx-${Date.now().toString(36)}-${fallbackSeq.toString(36)}`;
 }
 
 /**

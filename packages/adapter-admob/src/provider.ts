@@ -1,4 +1,4 @@
-import type { AdFormat, AdRequest, AdRequestOptions, AdResult, MonetizationProvider, ProviderConfig } from '@brilliance/monetization-config-schema';
+import { secureRandomId, type AdFormat, type AdRequest, type AdRequestOptions, type AdResult, type MonetizationProvider, type ProviderConfig } from '@brilliance/monetization-config-schema';
 import {
   ADMOB_TEST_AD_UNITS,
   FORMAT_SPECS,
@@ -37,14 +37,15 @@ export interface AdMobProviderOptions {
    */
   rewardGraceMs?: number;
   /**
-   * Server-side verification (AdMob SSV). When set, every rewarded load carries a random
-   * reference in `custom_data`; it comes back as `AdResult.verificationRef`, and your
+   * Server-side verification (AdMob SSV). When set, every rewarded load carries an unguessable
+   * reference (Web Crypto) in `custom_data`; without a Web Crypto source none is sent and the
+   * reward stays pending instead of being granted unverified; it comes back as `AdResult.verificationRef`, and your
    * server receives it in the signed SSV callback. `userId` is optional: pass a
    * pseudonymous account id only if your server needs it, never an e-mail or name.
    */
   ssv?: { userId?: () => string | null | undefined };
-  /** Random id source for SSV references (tests). */
-  idGenerator?: () => string;
+  /** Random id source for SSV references (tests). Return `null` when no secure source exists. */
+  idGenerator?: () => string | null;
 }
 
 interface LoadedAd {
@@ -53,10 +54,9 @@ interface LoadedAd {
   verificationRef?: string;
 }
 
-function randomRef(): string {
-  const c = (globalThis as { crypto?: { randomUUID?: () => string } }).crypto;
-  if (c?.randomUUID) return c.randomUUID();
-  return `ref-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}${Math.random().toString(36).slice(2, 12)}`;
+/** The reference is a lookup key for the server's verdict, so it must be unguessable: Web Crypto only. */
+function randomRef(): string | null {
+  return secureRandomId();
 }
 
 type Handle = { remove: () => Promise<void> };
@@ -132,9 +132,11 @@ export function createAdMobProvider(options: AdMobProviderOptions): Monetization
     let verificationRef: string | undefined;
     let ssv: { userId?: string; customData: string } | undefined;
     if (spec.rewardBased && options.ssv) {
-      verificationRef = (options.idGenerator ?? randomRef)();
+      // Without a secure random source no reference is sent: the reward then stays pending
+      // (never granted unverified) rather than relying on a guessable key.
+      verificationRef = (options.idGenerator ?? randomRef)() ?? undefined;
       const userId = options.ssv.userId?.();
-      ssv = { customData: verificationRef, ...(userId ? { userId } : {}) };
+      if (verificationRef) ssv = { customData: verificationRef, ...(userId ? { userId } : {}) };
     }
     const call = spec.requestOptions
       ? plugin[spec.load]({ adId: adUnitId, isTesting: testMode(), npa: !personalized, ...(ssv ? { ssv } : {}) })

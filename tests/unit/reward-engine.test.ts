@@ -130,7 +130,9 @@ describe('RewardLedger', () => {
     const saved = globalThis.crypto;
     Object.defineProperty(globalThis, 'crypto', { value: undefined, configurable: true });
     try {
-      expect(defaultIdGenerator()).toMatch(/^tx-/);
+      const fallback = Array.from({ length: 100 }, () => defaultIdGenerator());
+      for (const id of fallback) expect(id).toMatch(/^tx-[0-9a-z]+-[0-9a-z]+$/);
+      expect(new Set(fallback).size).toBe(100);
     } finally {
       Object.defineProperty(globalThis, 'crypto', { value: saved, configurable: true });
     }

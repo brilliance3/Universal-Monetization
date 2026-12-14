@@ -12,6 +12,9 @@
 - Policy conformance vectors (`schemas/conformance/policy-vectors.json`, 239 vectors, `pnpm conformance:sync`) for ports to other languages; `docs/cross-platform.md` with React Native setup (not tested in React Native).
 - `bum audit` / `bum detect`: AdSense and Google Publisher Tag scripts are detected; direct `adBreak(`, `adsbygoogle.push(` and `googletag.display(` calls are UM001.
 
+### Security
+- Reward transaction ids and AdMob SSV `verificationRef` no longer fall back to `Math.random()` (found by CodeQL, `js/insecure-randomness`). New `secureRandomId()` in config-schema uses Web Crypto only. Without Web Crypto the AdMob adapter sends no SSV reference, so the reward stays pending instead of relying on a guessable key, and transaction ids use a time-and-sequence id that is unique but not secret.
+
 ### Not implemented
 - Flutter and Unity bindings, Google Publisher Tag slots, StoreKit / Play Billing without RevenueCat, frequency-controller conformance vectors.
 
