@@ -24,7 +24,7 @@ import type {
 import type { FrequencySnapshot } from '@brilliance/monetization-frequency-controller';
 import type { CompletionOutcome, RewardSpec, RewardTransaction } from '@brilliance/monetization-reward-engine';
 
-export const SDK_VERSION = '0.1.0';
+export { SDK_VERSION } from './version.generated.js';
 
 export interface CreateMonetizationOptions {
   /** Stable app identifier (not a user identifier). Used to namespace local storage. */

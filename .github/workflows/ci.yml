@@ -28,6 +28,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Presets in sync
         run: pnpm presets:check
+      - name: Version constants in sync
+        run: pnpm versions:check
       - name: Package dependency rules
         run: pnpm deps:check
       - run: pnpm lint
@@ -35,6 +37,8 @@ jobs:
       - run: pnpm build
       - name: Unit, integration and contract tests with coverage thresholds
         run: pnpm test:coverage
+      - name: Package tarballs (what npm would receive)
+        run: node tools/scripts/check-pack.mjs
       - name: Monetization audit of the example app
         run: node packages/cli/dist/bin.js audit --root examples/react-game --strict --no-save
       - name: Monetization audit of the Capacitor example

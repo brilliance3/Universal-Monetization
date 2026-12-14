@@ -168,3 +168,30 @@ describe('FrequencyController', () => {
     expect(fc.sessionId).toMatch(/^s-/);
   });
 });
+
+describe('FrequencyController — stored state from another SDK version (Phase 5)', () => {
+  const t0 = Date.UTC(2026, 0, 1);
+  const newer = { v: 2, firstSeenAt: t0 - 10 * 24 * HOUR, completedSessions: 9, usageMs: 3 * HOUR, maxSeenAt: t0, impressions: [{ f: 'interstitial', t: t0 - MIN }], addedLater: { x: 1 } };
+
+  it('keeps limits from a newer state version and writes its extra fields back', async () => {
+    const storage = createMemoryStorage();
+    await storage.set('k', JSON.stringify(newer));
+    const { fc } = await setup(storage);
+    expect(fc.check('interstitial', freq)).toMatchObject({ ok: false, code: 'COOLDOWN_ACTIVE' });
+    fc.recordImpression('rewarded');
+    await fc.flush();
+    const written = JSON.parse((await storage.get('k'))!);
+    expect(written).toMatchObject({ v: 2, addedLater: { x: 1 }, completedSessions: 9 });
+    expect(written.impressions).toHaveLength(2);
+  });
+
+  it('starts fresh for versions it cannot read', async () => {
+    for (const v of [0, 1.5, '1', null]) {
+      const storage = createMemoryStorage();
+      await storage.set('k', JSON.stringify({ ...newer, v }));
+      const { fc } = await setup(storage);
+      expect(fc.snapshot().completedSessions).toBe(0);
+      expect(fc.check('interstitial', freq).code).not.toBe('COOLDOWN_ACTIVE');
+    }
+  });
+});

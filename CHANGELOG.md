@@ -2,7 +2,19 @@
 
 이 프로젝트는 [Semantic Versioning](https://semver.org/)과 [Changesets](https://github.com/changesets/changesets)를 사용합니다.
 
-## Unreleased — Phase 4
+## Unreleased — Phase 5
+
+### Added
+- CLI: `bum update [--apply]` compares the project's SDK packages, config schema and Remote Config template with this CLI's release set (no registry query, no installs; `--apply` migrates the config file only). Report type `monetization-update`, finding ids `UPD-xxx`.
+- config-schema: `migrateConfig()` and `CONFIG_MIGRATIONS` (versioning contract: additive within a major).
+- Release tooling: `pnpm versions:sync` / `versions:check` (generated `SDK_VERSION` and `TOOL_VERSION`), `pnpm release:version`, `tools/scripts/check-pack.mjs` (`pnpm pack:check`), run in CI and before publishing.
+- READMEs for the 11 packages that lacked one (found by the pack check).
+
+### Changed
+- Frequency state and reward ledger written by a newer SDK version are read and preserved instead of being discarded, so downgrading the SDK no longer resets limits or deletes pending verifications.
+- `bum integrate` pins the SDK range from the release set instead of a hard-coded version.
+
+## Phase 4 (unreleased)
 
 ### Added
 - revenue-engine: parsers for AdMob API network reports, BigQuery `ad_impression` rows and normalised revenue files; `summarizeRevenue()` (by format, eCPM, 30-day estimate); `bigQueryAdRevenueSql()`. The AdMob response shape was not checked against a live account.

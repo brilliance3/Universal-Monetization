@@ -22,6 +22,7 @@ import { DEVICE_CHECKLIST, EVIDENCE_FILE, evaluateChecklist, readEvidence, write
 import { unifiedDiff } from './diff.js';
 import { remoteConfigTemplate } from './commands/remote-config.js';
 import { proposeOptimization } from './commands/optimize.js';
+import { checkForUpdates } from './commands/update.js';
 
 export { audit, detect, makeReport, type Report, type Finding, type Io };
 export { EXIT } from './io.js';
@@ -43,10 +44,8 @@ Implemented:
   remote-config          Firebase Remote Config template from monetization.config.json
   report                 Revenue (AdMob/BigQuery export files) vs operating cost → reports/revenue-report.{json,md}
   optimize               Rule-based policy proposal from a revenue report (reductions only; never applied)
+  update                 Compare SDK packages, config schema and Remote Config template with this CLI; --apply migrates the config
   disable                Turn ads off in monetization.config.json (dry run unless --apply)
-
-Planned (not implemented yet — exit code 2):
-  update
 
 Common options:
   --root <dir>           Project root (default: cwd)
@@ -59,7 +58,6 @@ Exit codes: 0 ok · 1 policy violation · 2 usage/internal error · 3 missing ev
 `;
 
 const PLANNED: Record<string, string> = {
-  update: 'Phase 5 (SDK and schema updates)',
 };
 
 type Command = (argv: string[], io: Io) => Promise<number>;
@@ -73,7 +71,7 @@ export async function run(argv: string[], io: Io = defaultIo): Promise<number> {
     io.err(`bum ${cmd}: not implemented yet — planned for ${PLANNED[cmd]}. See docs/implementation-plan.md.`);
     return EXIT.ERROR;
   }
-  const commands: Record<string, Command> = { detect: cmdDetect, init: cmdInit, validate: cmdValidate, audit: cmdAudit, doctor: cmdDoctor, simulate: cmdSimulate, integrate: cmdIntegrate, migrate: cmdMigrate, test: cmdTest, 'remote-config': cmdRemoteConfig, report: cmdReport, optimize: cmdOptimize, disable: cmdDisable };
+  const commands: Record<string, Command> = { detect: cmdDetect, init: cmdInit, validate: cmdValidate, audit: cmdAudit, doctor: cmdDoctor, simulate: cmdSimulate, integrate: cmdIntegrate, migrate: cmdMigrate, test: cmdTest, 'remote-config': cmdRemoteConfig, report: cmdReport, optimize: cmdOptimize, update: cmdUpdate, disable: cmdDisable };
   const command = commands[cmd];
   if (!command) { io.err(`bum: unknown command "${cmd}"\n\n${HELP}`); return EXIT.ERROR; }
   try {
@@ -647,6 +645,55 @@ async function cmdOptimize(argv: string[], io: Io): Promise<number> {
   emit(io, flags, report, lines.join('\n'), md);
   savedNote(io, flags, written, root);
   return EXIT.OK;
+}
+
+async function cmdUpdate(argv: string[], io: Io): Promise<number> {
+  const { flags } = parse(argv, { config: { type: 'string' }, template: { type: 'string' }, apply: { type: 'boolean' } }, io.cwd);
+  if (flags.help) {
+    io.out('bum update [--config monetization.config.json] [--template remoteconfig.template.json] [--apply]\nLocal check against this CLI\'s release set (no registry query). --apply only migrates the config file; it never installs packages.');
+    return EXIT.OK;
+  }
+  const root = rootOf(flags, io);
+  const configPath = (flags['config'] as string | undefined) ?? 'monetization.config.json';
+  const check = checkForUpdates(root, configPath, (flags['template'] as string | undefined) ?? 'remoteconfig.template.json');
+  if (!exists(join(root, 'package.json')) && check.config === null) {
+    io.err('bum update: no package.json or monetization config found.');
+    return EXIT.MISSING_EVIDENCE;
+  }
+  let applied = false;
+  if (flags['apply'] && check.config?.status === 'migrated') {
+    writeText(isAbsolute(configPath) ? configPath : join(root, configPath), JSON.stringify(check.config.config, null, 2) + '\n');
+    applied = true;
+    check.findings = check.findings.filter((f) => f.id !== 'UPD-004');
+  }
+  const status = statusFromFindings(check.findings);
+  const report = makeReport(io, root, 'monetization-update', {
+    status,
+    summary: {
+      packages: check.packages.length,
+      olderPackages: check.packages.filter((p) => p.state === 'older').length,
+      configStatus: check.config ? (applied ? 'migrated (applied)' : check.config.status) : 'not found',
+      remoteTemplate: check.remoteTemplate ? (check.remoteTemplate.missingKeys.length + check.remoteTemplate.unknownKeys.length === 0 ? 'current' : 'stale') : 'not found',
+      configApplied: applied,
+    },
+    findings: check.findings,
+    data: { packages: check.packages, config: check.config ? { ...check.config, config: undefined } : null, remoteTemplate: check.remoteTemplate },
+    limitations: [
+      'Compares with the versions bundled with this CLI; the npm registry was not queried.',
+      'Never installs or upgrades packages. Review CHANGELOG.md before updating.',
+    ],
+  });
+  const text = [
+    ...check.packages.map((p) => `  ${p.state === 'current' ? '✔' : p.state === 'older' ? '↑' : p.state === 'newer' ? '!' : '?'} ${p.name} ${p.installed ?? p.declared} (this CLI: ${p.available})`),
+    `Config: ${check.config ? `${check.config.path} — ${applied ? 'migrated and written' : check.config.status}${check.config.notes.length ? ` (${check.config.notes.join('; ')})` : ''}` : 'not found'}`,
+    ...(check.remoteTemplate ? [`Remote Config template: ${report.summary['remoteTemplate']}`] : []),
+    ...check.findings.map((f) => `${f.severity === 'error' ? '✖' : '⚠'} ${f.id} ${f.title}: ${f.message}${f.remediation ? `\n    → ${f.remediation}` : ''}`),
+    ...(check.findings.length === 0 ? ['Up to date with this CLI.'] : []),
+  ].join('\n');
+  const saved = flags.save ? saveReport(root, flags.out, 'update-check', report) : [];
+  emit(io, flags, report, text, reportMarkdown(report, 'Update check'));
+  savedNote(io, flags, saved, root);
+  return status === 'fail' ? EXIT.VIOLATION : EXIT.OK;
 }
 
 async function cmdDisable(argv: string[], io: Io): Promise<number> {

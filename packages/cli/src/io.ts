@@ -3,7 +3,7 @@ import { dirname, join, relative, sep } from 'node:path';
 import { execFileSync } from 'node:child_process';
 
 export const TOOL_NAME = 'brilliance-universal-monetization';
-export const TOOL_VERSION = '0.1.0';
+export { TOOL_VERSION } from './version.generated.js';
 
 /** Exit codes shared with the other BADS CLIs. */
 export const EXIT = { OK: 0, VIOLATION: 1, ERROR: 2, MISSING_EVIDENCE: 3 } as const;

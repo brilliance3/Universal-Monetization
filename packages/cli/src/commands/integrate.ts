@@ -1,3 +1,4 @@
+import { PACKAGE_VERSIONS, TOOL_VERSION } from '../version.generated.js';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { getPreset, type PresetId } from '@brilliance/monetization-config-schema';
@@ -18,7 +19,7 @@ export interface IntegrationChanges {
   provider: 'admob' | 'mock';
 }
 
-const SDK_VERSION_RANGE = '^0.1.0';
+const SDK_VERSION_RANGE = `^${PACKAGE_VERSIONS['@brilliance/monetization'] ?? TOOL_VERSION}`;
 const ENTRY_CANDIDATES = ['src/main.tsx', 'src/main.jsx', 'src/index.tsx', 'src/index.jsx'];
 
 function allDeps(pkg: Record<string, unknown>): Record<string, string> {

@@ -150,3 +150,24 @@ describe('verification references (SSV)', () => {
     expect(ledger.findByVerificationRef('ref-b')).toBeUndefined();
   });
 });
+
+describe('RewardLedger — stored ledger from another SDK version (Phase 5)', () => {
+  it('reads a newer ledger version and preserves its extra fields', async () => {
+    const storage = createMemoryStorage();
+    const tx = { id: 'old1', status: 'pending_verification', reward: { type: 'credit', amount: 1, requiresServerVerification: true }, placement: 'p', context: 'home', createdAt: 1, extra: 'kept' };
+    await storage.set('r', JSON.stringify({ v: 3, txs: [tx], index: { by: 'id' } }));
+    const l = await ledger(storage);
+    expect(l.get('old1')?.status).toBe('pending_verification');
+    l.begin({ type: 'hint', amount: 1 }, 'home');
+    await new Promise((r) => setTimeout(r, 0));
+    const written = JSON.parse((await storage.get('r'))!);
+    expect(written).toMatchObject({ v: 3, index: { by: 'id' } });
+    expect(written.txs.find((t: { id: string }) => t.id === 'old1')).toMatchObject({ extra: 'kept' });
+  });
+
+  it('ignores unreadable versions', async () => {
+    const storage = createMemoryStorage();
+    await storage.set('r', JSON.stringify({ v: 0, txs: [{ id: 'z', status: 'completed' }] }));
+    expect((await ledger(storage)).get('z')).toBeUndefined();
+  });
+});

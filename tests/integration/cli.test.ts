@@ -42,13 +42,13 @@ describe('bum — general', () => {
     expect((await bum(tmpdir(), 'detect', '--format', 'xml')).code).toBe(EXIT.ERROR);
   });
 
-  it.each(['update'])('planned command %s reports "not implemented" (exit 2)', async (cmd) => {
-    const r = await bum(tmpdir(), cmd);
-    expect(r.code).toBe(EXIT.ERROR);
-    expect(r.stderr).toMatch(/not implemented yet/);
+  it('lists every top-level command as implemented (Phase 5: report, optimize, update)', async () => {
+    const help = (await bum(tmpdir())).stdout;
+    expect(help).not.toMatch(/Planned/);
+    for (const cmd of ['report', 'optimize', 'update']) expect(help).toMatch(new RegExp(`^  ${cmd} `, 'm'));
   });
 
-  it.each(['detect', 'init', 'validate', 'audit', 'doctor', 'simulate', 'integrate', 'migrate', 'test', 'remote-config', 'report', 'optimize', 'disable'])('%s --help', async (cmd) => {
+  it.each(['detect', 'init', 'validate', 'audit', 'doctor', 'simulate', 'integrate', 'migrate', 'test', 'remote-config', 'report', 'optimize', 'update', 'disable'])('%s --help', async (cmd) => {
     const r = await bum(tmpdir(), cmd, '--help');
     expect(r.code).toBe(EXIT.OK);
     expect(r.stdout).toMatch(new RegExp(`bum ${cmd}`));
@@ -545,5 +545,79 @@ describe('bum optimize (Phase 4)', () => {
     expect((await bum(dir, 'optimize', '--metrics', 'm.json', '--config', 'bad.json')).code).toBe(EXIT.VIOLATION);
     writeFileSync(join(dir, 'broken.json'), '{');
     expect((await bum(dir, 'optimize', '--metrics', 'm.json', '--config', 'broken.json')).code).toBe(EXIT.VIOLATION);
+  });
+});
+
+describe('bum update (Phase 5)', async () => {
+  const { PACKAGE_VERSIONS, TOOL_VERSION } = await import('../../packages/cli/src/version.generated.js');
+  const nm = (name: string, version: string) => ({ [`node_modules/${name}/package.json`]: JSON.stringify({ name, version }) });
+
+  it('reports an up-to-date project', async () => {
+    const dir = project({
+      'package.json': pkg({ dependencies: { '@brilliance/monetization': `^${TOOL_VERSION}`, react: '^19.0.0' } }),
+      ...nm('@brilliance/monetization', PACKAGE_VERSIONS['@brilliance/monetization']!),
+      'monetization.config.json': validConfig,
+    });
+    const r = await bum(dir, 'update');
+    expect(r.code).toBe(EXIT.OK);
+    expect(r.stdout).toMatch(/Up to date with this CLI/);
+    const rep = JSON.parse(readFileSync(join(dir, 'reports/update-check.json'), 'utf8'));
+    expect(reportSchema(rep)).toBe(true);
+    expect(rep).toMatchObject({ reportType: 'monetization-update', status: 'pass', summary: { packages: 1, configStatus: 'current', remoteTemplate: 'not found' } });
+  });
+
+  it('flags older, newer and mixed packages without installing anything', async () => {
+    const dir = project({
+      'package.json': pkg({ dependencies: { '@brilliance/monetization': '^0.0.9', '@brilliance/monetization-react': '^9.0.0' }, devDependencies: { '@brilliance/monetization-cli': 'workspace:*' } }),
+      ...nm('@brilliance/monetization', '0.0.9'),
+    });
+    const r = await bum(dir, 'update', '--format', 'json', '--no-save');
+    const rep = r.json();
+    expect(reportSchema(rep)).toBe(true);
+    expect(rep.findings.map((f: { id: string }) => f.id)).toEqual(['UPD-001', 'UPD-002', 'UPD-003']);
+    expect(rep.data.packages.map((p: { state: string }) => p.state)).toEqual(['older', 'unknown', 'newer']);
+    expect(rep.findings[0].remediation).toMatch(new RegExp(`@brilliance/monetization@\\^${PACKAGE_VERSIONS['@brilliance/monetization']!.replaceAll('.', '\\.')}`));
+    expect(existsSync(join(dir, 'node_modules/@brilliance/monetization-react'))).toBe(false);
+  });
+
+  it('migrates the config only with --apply', async () => {
+    const { schemaVersion: _v, ...noVersion } = getPreset('casual-game');
+    const dir = project({ 'monetization.config.json': JSON.stringify(noVersion) });
+    const dry = await bum(dir, 'update', '--no-save');
+    expect(dry.stdout).toMatch(/UPD-004/);
+    expect(JSON.parse(readFileSync(join(dir, 'monetization.config.json'), 'utf8')).schemaVersion).toBeUndefined();
+    const r = await bum(dir, 'update', '--apply', '--format', 'json', '--no-save');
+    expect(r.json().summary).toMatchObject({ configStatus: 'migrated (applied)', configApplied: true });
+    expect(JSON.parse(readFileSync(join(dir, 'monetization.config.json'), 'utf8')).schemaVersion).toBe('1.0.0');
+    expect((await bum(dir, 'validate')).code).toBe(EXIT.OK);
+  });
+
+  it('fails on a config from a newer schema and leaves it untouched', async () => {
+    const newer = JSON.stringify({ ...getPreset('casual-game'), schemaVersion: '2.0.0' });
+    const dir = project({ 'monetization.config.json': newer });
+    const r = await bum(dir, 'update', '--apply', '--no-save');
+    expect(r.code).toBe(EXIT.VIOLATION);
+    expect(r.stdout).toMatch(/UPD-005/);
+    expect(readFileSync(join(dir, 'monetization.config.json'), 'utf8')).toBe(newer);
+    expect((await bum(project({ 'package.json': pkg({}), 'monetization.config.json': '{' }), 'update', '--no-save')).code).toBe(EXIT.VIOLATION);
+  });
+
+  it('checks the Remote Config template against the current keys', async () => {
+    const dir = project({ 'monetization.config.json': validConfig });
+    await bum(dir, 'remote-config');
+    expect((await bum(dir, 'update', '--format', 'json', '--no-save')).json().summary.remoteTemplate).toBe('current');
+    const tpl = JSON.parse(readFileSync(join(dir, 'remoteconfig.template.json'), 'utf8'));
+    delete tpl.parameterGroups.universal_monetization.parameters.monetization_kill_switch;
+    tpl.parameterGroups.universal_monetization.parameters.old_key = {};
+    writeFileSync(join(dir, 'remoteconfig.template.json'), JSON.stringify(tpl));
+    const r = await bum(dir, 'update', '--format', 'md', '--no-save');
+    expect(r.stdout).toMatch(/UPD-006/);
+    expect(r.stdout).toMatch(/missing monetization_kill_switch; unknown old_key/);
+    writeFileSync(join(dir, 'remoteconfig.template.json'), '{}');
+    expect((await bum(dir, 'update', '--format', 'json', '--no-save')).json().data.remoteTemplate.missingKeys).toHaveLength(18);
+  });
+
+  it('exits 3 with nothing to check', async () => {
+    expect((await bum(project({}), 'update')).code).toBe(EXIT.MISSING_EVIDENCE);
   });
 });

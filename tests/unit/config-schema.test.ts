@@ -272,3 +272,50 @@ describe('remoteValuesFromConfig (Remote Config template seed)', () => {
     expect(remoteValuesFromConfig(cfg, { enabled: true, targetRatio: 150 })).toMatchObject({ new_user_protection_enabled: 'false', cost_recovery_enabled: 'true', cost_recovery_target_ratio: '150' });
   });
 });
+
+describe('migrateConfig (Phase 5)', async () => {
+  const { migrateConfig, SCHEMA_VERSION, validateConfig } = await import('@brilliance/monetization-config-schema');
+  const base = getPreset('utility-app') as unknown as Record<string, unknown>;
+
+  it('leaves current files alone and never mutates the input', () => {
+    const r = migrateConfig(base);
+    expect(r).toMatchObject({ status: 'current', from: SCHEMA_VERSION, to: SCHEMA_VERSION, notes: [] });
+    expect(r.config).toBe(base);
+  });
+
+  it('adds a missing schemaVersion', () => {
+    const { schemaVersion: _drop, ...noVersion } = base;
+    const r = migrateConfig(noVersion);
+    expect(r.status).toBe('migrated');
+    expect(r.from).toBeNull();
+    expect((r.config as Record<string, unknown>)['schemaVersion']).toBe(SCHEMA_VERSION);
+    expect(validateConfig(r.config).ok).toBe(true);
+    expect(noVersion).not.toHaveProperty('schemaVersion');
+  });
+
+  it('records a newer target for older minor versions without changing data', () => {
+    const r = migrateConfig(base, [], '1.2.0');
+    expect(r).toMatchObject({ status: 'migrated', from: '1.0.0', to: '1.2.0', notes: [expect.stringMatching(/additive/)] });
+    expect({ ...(r.config as object), schemaVersion: base['schemaVersion'] }).toEqual(base);
+  });
+
+  it('refuses newer, malformed or unmigratable versions', () => {
+    expect(migrateConfig({ ...base, schemaVersion: '1.0.1' })).toMatchObject({ status: 'newer' });
+    expect(migrateConfig({ ...base, schemaVersion: '2.0.0' })).toMatchObject({ status: 'newer' });
+    expect(migrateConfig({ ...base, schemaVersion: 'one' })).toMatchObject({ status: 'unsupported' });
+    expect(migrateConfig({ ...base, schemaVersion: 1 })).toMatchObject({ status: 'unsupported' });
+    expect(migrateConfig({ ...base, schemaVersion: '0.9.0' })).toMatchObject({ status: 'unsupported', notes: [expect.stringMatching(/no migration from schema 0.x/)] });
+    expect(migrateConfig([])).toMatchObject({ status: 'unsupported' });
+    expect(migrateConfig(null)).toMatchObject({ status: 'unsupported' });
+    expect(() => migrateConfig(base, [], 'x')).toThrow(RangeError);
+  });
+
+  it('chains registered major steps', () => {
+    const steps = [
+      { fromMajor: 0, description: 'rename ads → enabled', migrate: (d: Record<string, unknown>) => { const { ads, ...rest } = d; return { ...rest, enabled: ads }; } },
+      { fromMajor: 1, description: 'add v2 field', migrate: (d: Record<string, unknown>) => ({ ...d, v2: true }) },
+    ];
+    const r = migrateConfig({ schemaVersion: '0.3.0', ads: false }, steps, '2.0.0');
+    expect(r).toMatchObject({ status: 'migrated', config: { schemaVersion: '2.0.0', enabled: false, v2: true }, notes: ['rename ads → enabled', 'add v2 field'] });
+  });
+});

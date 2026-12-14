@@ -5,10 +5,10 @@
     "name": "brilliance-universal-monetization",
     "version": "0.1.0"
   },
-  "generatedAt": "2026-12-14T11:08:11.367Z",
+  "generatedAt": "2026-12-14T11:15:33.231Z",
   "project": {
     "root": ".",
-    "baseCommit": "cbba1fc",
+    "baseCommit": "6194dfd",
     "workingTreeDirty": true
   },
   "status": "pass",
@@ -19,8 +19,8 @@
   "summary": {
     "vitest": {
       "files": 19,
-      "tests": 381,
-      "passed": 381,
+      "tests": 397,
+      "passed": 397,
       "failed": 0,
       "skipped": 0
     },
@@ -31,9 +31,9 @@
     },
     "coverage": {
       "statements": 98.29,
-      "branches": 93.81,
-      "functions": 96.78,
-      "lines": 99.32
+      "branches": 93.91,
+      "functions": 96.89,
+      "lines": 99.26
     }
   },
   "suites": {
@@ -72,8 +72,8 @@
     },
     "integration": {
       "files": 4,
-      "tests": 118,
-      "passed": 118,
+      "tests": 125,
+      "passed": 125,
       "failed": 0,
       "skipped": 0,
       "fileResults": [
@@ -85,8 +85,8 @@
         },
         {
           "file": "tests/integration/cli.test.ts",
-          "tests": 53,
-          "passed": 53,
+          "tests": 60,
+          "passed": 60,
           "failed": 0
         },
         {
@@ -105,8 +105,8 @@
     },
     "unit": {
       "files": 11,
-      "tests": 205,
-      "passed": 205,
+      "tests": 214,
+      "passed": 214,
       "failed": 0,
       "skipped": 0,
       "fileResults": [
@@ -130,8 +130,8 @@
         },
         {
           "file": "tests/unit/config-schema.test.ts",
-          "tests": 35,
-          "passed": 35,
+          "tests": 40,
+          "passed": 40,
           "failed": 0
         },
         {
@@ -142,8 +142,8 @@
         },
         {
           "file": "tests/unit/frequency-controller.test.ts",
-          "tests": 14,
-          "passed": 14,
+          "tests": 16,
+          "passed": 16,
           "failed": 0
         },
         {
@@ -166,8 +166,8 @@
         },
         {
           "file": "tests/unit/reward-engine.test.ts",
-          "tests": 13,
-          "passed": 13,
+          "tests": 15,
+          "passed": 15,
           "failed": 0
         },
         {
@@ -182,9 +182,9 @@
   "coverage": {
     "total": {
       "statements": 98.29,
-      "branches": 93.81,
-      "functions": 96.78,
-      "lines": 99.32
+      "branches": 93.91,
+      "functions": 96.89,
+      "lines": 99.26
     },
     "byPackage": {
       "adapter-admob": {
@@ -212,16 +212,16 @@
         "lines": 100
       },
       "cli": {
-        "statements": 97.68,
-        "branches": 89.93,
-        "functions": 96.15,
-        "lines": 98.87
+        "statements": 97.66,
+        "branches": 90.5,
+        "functions": 96.58,
+        "lines": 98.71
       },
       "config-schema": {
-        "statements": 98.68,
-        "branches": 98.55,
-        "functions": 95.12,
-        "lines": 99.04
+        "statements": 98.82,
+        "branches": 98.33,
+        "functions": 95.56,
+        "lines": 99.16
       },
       "context-engine": {
         "statements": 100,
@@ -237,7 +237,7 @@
       },
       "frequency-controller": {
         "statements": 99.09,
-        "branches": 97.53,
+        "branches": 97.59,
         "functions": 100,
         "lines": 100
       },
@@ -350,8 +350,8 @@
     "passed": 10,
     "failed": 0,
     "flaky": 0,
-    "startedAt": "2026-12-14T11:07:57.811Z",
-    "durationMs": 9576,
+    "startedAt": "2026-12-14T11:15:19.548Z",
+    "durationMs": 9622,
     "results": [
       {
         "title": "consent gate: no rewarded entry point until consent is given",

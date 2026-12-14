@@ -27,7 +27,7 @@ Universal Monetization은 BADS(Brilliance App Development System)의 **수익화
 | `--format json` | stdout에는 JSON만 | 모든 `bum` 명령 |
 | 보고서 envelope | `schemaVersion`, `reportType`, `tool{name,version}`, `generatedAt`, `project`, `status`, `summary`, `findings`, `limitations` | `schemas/report.schema.json` |
 | 상태 어휘 | `pass` · `warning` · `fail` … | 보고서 `status` |
-| 구현 상태 정직성 | 미구현 명령은 종료 코드 2 + "not implemented yet" | `bum update`, `bum migrate --apply` |
+| 구현 상태 정직성 | 미구현 명령은 종료 코드 2 + "not implemented yet" | `bum migrate --apply` |
 | 증거 부족 | 사람이 확인하지 않은 기기 검증은 종료 코드 3 | `bum test` (`monetization-device-test` 보고서) |
 | 로컬 우선 | 네트워크·유료 API 호출 없음 | `bum` 전체 |
 

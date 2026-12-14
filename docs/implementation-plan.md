@@ -99,7 +99,17 @@
 
 **사용자 승인·자격 증명이 필요한 것:** AdMob API OAuth 클라이언트·토큰, Firebase–BigQuery 내보내기 연결, BigQuery 쿼리 비용.
 
-## Phase 5 이후 (개요)
+## Phase 5 — 배포·업데이트 (구현, 게시하지 않음)
+
+| 작업 | 상태 | 근거 / 남은 것 |
+| --- | --- | --- |
+| 5.1 changesets 릴리스 | 🟡 | `pnpm release:version`(버전 + 버전 상수 재생성 + lockfile), `versions:check`(verify에 포함), `tools/scripts/check-pack.mjs`(실제 `pnpm pack` tarball 검사, CI·게시 전 실행). 저장소 사본에서 `release:version` → 0.2.0 → 상수 동기화 → 빌드 → tarball 검사까지 수행해 확인. 이 검사로 11개 패키지의 README 누락을 발견해 추가함. **npm 게시는 하지 않음**(사용자 승인·NPM_TOKEN 필요), GitHub 워크플로 미실행 |
+| 5.2 `bum update` | ✅ | 프로젝트의 SDK 패키지(설치 버전/선언 범위)를 이 CLI의 릴리스 세트와 비교(older/newer/mixed), 설정 스키마 상태, Remote Config 템플릿 키 비교. `--apply`는 설정 마이그레이션만. 레지스트리 조회·패키지 설치 없음 |
+| 5.3 스키마 버전 마이그레이션 | ✅ | `migrateConfig()` + `CONFIG_MIGRATIONS`(현재 단계 없음 — 1.x가 첫 major). 빈도 상태·보상 원장의 상위 버전 상태를 초기화하지 않고 읽고 보존 |
+
+**사용자 승인이 필요한 것:** npm `@brilliance` 스코프·NPM_TOKEN, `release` 환경 보호 규칙, 첫 게시.
+
+## Phase 3–6 개요 (원 계획)
 
 | Phase | 내용 |
 | --- | --- |

@@ -8,6 +8,13 @@ import {
 } from '@brilliance/monetization-config-schema';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+/**
+ * Storage format version. Compatibility contract (Phase 5): a later version may only ADD
+ * fields. State written by a newer SDK is therefore read through its v1 fields, and its
+ * version number and unknown fields are written back untouched, so downgrading the SDK
+ * neither resets the user's limits nor destroys the newer data. A breaking change must
+ * use a new storage key and migrate from this one.
+ */
 const STATE_VERSION = 1;
 /** Bound on stored impression history (2 days of the strictest-possible usage is far below this). */
 const MAX_IMPRESSIONS = 500;
@@ -62,7 +69,7 @@ function isValidState(s: unknown): s is PersistedFrequencyState {
   if (typeof s !== 'object' || s === null) return false;
   const o = s as Record<string, unknown>;
   return (
-    o['v'] === STATE_VERSION &&
+    typeof o['v'] === 'number' && Number.isInteger(o['v']) && o['v'] >= STATE_VERSION &&
     typeof o['firstSeenAt'] === 'number' &&
     typeof o['completedSessions'] === 'number' &&
     typeof o['usageMs'] === 'number' &&
@@ -118,7 +125,8 @@ export class FrequencyController {
     }
     if (stored && !this.loaded) {
       this.state = {
-        v: STATE_VERSION,
+        ...stored, // fields added by a newer SDK version are kept (see STATE_VERSION)
+        v: stored.v,
         firstSeenAt: Math.min(stored.firstSeenAt, early.firstSeenAt),
         completedSessions: stored.completedSessions + early.completedSessions,
         usageMs: stored.usageMs + early.usageMs,

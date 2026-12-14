@@ -61,6 +61,7 @@ bum test --list                # 실기기 검증 체크리스트 (증거 없으
 bum remote-config              # Firebase Remote Config 템플릿 생성 (게시하지 않음)
 bum report --revenue-file admob.json         # 수익 내보내기 + 운영비 → 충당률 보고서 (API 호출 없음)
 bum optimize --metrics metrics.json          # 감소 방향 Remote Config 제안 (적용하지 않음)
+bum update [--apply]                         # SDK 패키지·설정 스키마·Remote Config 템플릿 점검 (레지스트리 조회 없음)
 bum disable --apply            # 광고 비활성화
 ```
 
@@ -91,11 +92,14 @@ bum disable --apply            # 광고 비활성화
 
 ```bash
 pnpm install
-pnpm verify        # presets/deps 검사 → lint → typecheck → build → 테스트 + 커버리지
+pnpm verify        # presets/versions/deps 검사 → lint → typecheck → build → 테스트 + 커버리지
+pnpm pack:check    # 게시될 tarball 검사 (진입점, 소스 미포함, workspace: 범위 없음)
 pnpm test:e2e      # 예제 게임 Playwright (빌드 후)
 ```
 
 요구 사항: Node ≥ 20 (CI는 22), pnpm 10.
+
+릴리스(changesets): 변경마다 `pnpm changeset` → main에 병합되면 워크플로가 버전 PR을 만듭니다(`pnpm release:version`: 버전 올림 + 버전 상수 재생성). 게시는 `release` 보호 환경에서 수동 실행할 때만 합니다(검증 + tarball 검사 후 `changeset publish`). 아직 한 번도 게시하지 않았습니다.
 
 ## 문서
 

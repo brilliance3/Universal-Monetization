@@ -28,7 +28,8 @@
         "monetization-migration-plan",
         "monetization-device-test",
         "monetization-revenue-report",
-        "monetization-optimization"
+        "monetization-optimization",
+        "monetization-update"
       ]
     },
     "tool": {
@@ -112,8 +113,8 @@
         "properties": {
           "id": {
             "type": "string",
-            "pattern": "^(UM\\d{3}|DEV-\\d{3})$",
-            "description": "UMxxx: audit rules; DEV-xxx: device verification checks (bum test)"
+            "pattern": "^(UM\\d{3}|DEV-\\d{3}|UPD-\\d{3})$",
+            "description": "UMxxx: audit rules; DEV-xxx: device verification checks (bum test); UPD-xxx: update checks (bum update)"
           },
           "severity": {
             "enum": [

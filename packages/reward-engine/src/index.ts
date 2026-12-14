@@ -78,6 +78,8 @@ export class RewardLedger {
   private readonly newId: () => string;
   private readonly retain: number;
   private writeChain: Promise<void> = Promise.resolve();
+  /** Top-level fields of the stored ledger (version and any fields a newer SDK added). */
+  private meta: Record<string, unknown> = { v: 1 };
   private loaded = false;
 
   constructor(private readonly options: RewardLedgerOptions) {
@@ -90,8 +92,12 @@ export class RewardLedger {
   async load(): Promise<void> {
     try {
       const raw = await this.options.storage.get(this.options.storageKey);
-      const parsed = raw ? (JSON.parse(raw) as { v?: number; txs?: RewardTransaction[] }) : null;
-      if (parsed && parsed.v === 1 && Array.isArray(parsed.txs) && !this.loaded) {
+      const parsed = raw ? (JSON.parse(raw) as { v?: unknown; txs?: RewardTransaction[] } & Record<string, unknown>) : null;
+      // Same contract as the frequency state: a newer ledger version only adds fields, so it is
+      // read through its v1 fields and written back with its version and extra fields intact.
+      if (parsed && typeof parsed.v === 'number' && Number.isInteger(parsed.v) && parsed.v >= 1 && Array.isArray(parsed.txs) && !this.loaded) {
+        const { txs: _txs, ...meta } = parsed;
+        this.meta = { ...meta, v: parsed.v };
         for (const tx of parsed.txs) {
           if (typeof tx?.id !== 'string' || typeof tx.status !== 'string' || this.txs.has(tx.id)) continue;
           // A transaction still `pending` from a previous run never received a completion:
@@ -192,7 +198,7 @@ export class RewardLedger {
     const settled = all.filter((t) => t.status !== 'pending' && t.status !== 'pending_verification').slice(-this.retain);
     const keep = new Set([...open, ...settled].map((t) => t.id));
     for (const id of [...this.txs.keys()]) if (!keep.has(id)) this.txs.delete(id);
-    const payload = JSON.stringify({ v: 1, txs: [...this.txs.values()] });
+    const payload = JSON.stringify({ ...this.meta, txs: [...this.txs.values()] });
     this.writeChain = this.writeChain
       .then(() => this.options.storage.set(this.options.storageKey, payload))
       .catch(() => { /* never break the app */ });

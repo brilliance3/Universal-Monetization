@@ -1,6 +1,6 @@
-# 개발 보고서 — Phase 1 (Core SDK) · Phase 2 (공급자·동의·플랫폼) · Phase 3 (Firebase) · Phase 4 (수익·운영비 보고)
+# 개발 보고서 — Phase 1 (Core SDK) · Phase 2 (공급자·동의·플랫폼) · Phase 3 (Firebase) · Phase 4 (수익·운영비 보고) · Phase 5 (배포·업데이트)
 
-> Phase 2 결과는 §9, Phase 3 결과는 §10, Phase 4 결과는 §11에 있습니다. §1–8은 Phase 1 종료 시점 기록입니다.
+> Phase 2 결과는 §9, Phase 3 결과는 §10, Phase 4 결과는 §11, Phase 5 결과는 §12에 있습니다. §1–8은 Phase 1 종료 시점 기록입니다.
 
 - 작성일: 2026-12-14
 - 범위: spec §23.4 Phase 1 산출물 13종
@@ -266,3 +266,40 @@ node packages/cli/dist/bin.js audit --root examples/react-game --out "$PWD/repor
 
 - AdMob API `networkReport:generate` 응답 형식과 Firebase Analytics `ad_impression` 이벤트 파라미터(`value`, `currency`, `ad_format`, `ad_unit_name`)는 문서 기억에 기반한다. 실제 계정 응답과 BigQuery 내보내기로 대조하지 않았다.
 - 생성한 BigQuery SQL은 실행하지 않았다(문법 검증 없음).
+
+## 12. Phase 5 결과
+
+- 작성일: 2026-12-14
+- 기반 커밋: `6194dfd` (Phase 4)
+
+### 12.1 검증 결과
+
+| 항목 | 결과 |
+| --- | --- |
+| `pnpm verify` | ✅ (versions:check 추가) |
+| 단위·통합·계약 테스트 | ✅ 397 / 397 (unit 214, integration 125, contract 58) |
+| 커버리지 | ✅ statements 98.29 · branches 93.91 · functions 96.89 · lines 99.26 |
+| E2E | ✅ 10 / 10 |
+| `pnpm pack:check` | ✅ 14개 패키지 |
+| 릴리스 리허설 | ✅ 저장소 사본에서 `pnpm release:version` → 모든 패키지 0.2.0, 버전 상수 동기화, CHANGELOG 생성, 빌드 후 tarball 검사 통과, `bum --version` 0.2.0 |
+
+### 12.2 구현 내역
+
+| 작업 | 상태 | 내용 |
+| --- | --- | --- |
+| 5.1 changesets 릴리스 | 🟡 | 버전 상수 생성, tarball 검사, 워크플로 갱신. 게시는 하지 않음 |
+| 5.2 `bum update` | ✅ | 로컬 비교만 한다. `--apply`는 설정 파일만 바꾼다 |
+| 5.3 스키마 마이그레이션 | ✅ | 설정: `migrateConfig`. 저장 상태: 상위 버전을 보존해 읽는다 |
+
+### 12.3 이번 단계에서 발견해 고친 결함
+
+| 발견 경로 | 결함 | 영향 | 수정 |
+| --- | --- | --- | --- |
+| tarball 검사 | 11개 패키지가 `files`에 README.md를 선언했지만 파일이 없음 | npm 페이지에 설명 없음 | README 추가, 검사를 CI·게시 전에 실행 |
+| 코드 검토 | 버전 상수(`SDK_VERSION`, `TOOL_VERSION`, integrate의 `^0.1.0`)가 하드코딩 | `changeset version` 후 보고서·진단·통합 코드가 옛 버전을 표시 | package.json에서 생성, verify에서 검사 |
+| 코드 검토 | 빈도 상태·보상 원장의 `v`가 1이 아니면 버림 | SDK를 되돌리면 빈도 한도 초기화(사용자 보호 실패), 서버 검증 대기 보상 소실 | 상위 버전을 v1 필드로 읽고 버전·추가 필드를 보존 |
+
+### 12.4 검증되지 않은 것
+
+- npm 게시, GitHub 릴리스 워크플로 실행(사용자 승인·NPM_TOKEN 필요)
+- `bum update`의 "available"은 이 CLI에 포함된 버전이다. 레지스트리의 최신 버전이 아니다.

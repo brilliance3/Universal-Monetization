@@ -50,6 +50,6 @@ description: Add, review or tune ads/monetization in a game, app or web service 
 | `bum disable --apply` | 광고 끄기 | 구현 |
 | `bum report` | 수익 내보내기 파일(AdMob API 응답·BigQuery 결과) + 운영비(cost-optimizer) → 충당률 보고서 | 구현(로컬 파일만 읽음, API 호출 없음) |
 | `bum optimize --metrics …` | 권고 → Remote Config 감소 변경안 | 구현(적용·게시하지 않음, 확대는 승인 항목으로만) |
-| `bum update` | — | 미구현(종료 코드 2) |
+| `bum update [--apply]` | 이 CLI 버전 대비 SDK 패키지·설정 스키마·Remote Config 템플릿 점검 | 구현(레지스트리 조회·패키지 설치 없음, `--apply`는 설정 마이그레이션만) |
 
 종료 코드: 0 정상 · 1 위반 · 2 오류/미구현 · 3 근거 없음. 자동화에서는 `--format json`을 사용한다.
