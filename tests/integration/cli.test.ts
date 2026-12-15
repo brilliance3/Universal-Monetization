@@ -9,6 +9,8 @@ import { EXIT, run, type Io } from '@brilliance/monetization-cli';
 import { getPreset } from '@brilliance/monetization-config-schema';
 
 const root = join(import.meta.dirname, '..', '..');
+// Expected versions come from package.json, so a release bump (pnpm release:version) does not break the tests.
+const pkgVersion = (dir: string): string => (JSON.parse(readFileSync(join(root, 'packages', dir, 'package.json'), 'utf8')) as { version: string }).version;
 const ajv = new Ajv2020({ allErrors: true, strict: false });
 (addFormats as unknown as { default: (a: Ajv2020) => void }).default(ajv);
 const reportSchema = ajv.compile(JSON.parse(readFileSync(join(root, 'schemas/report.schema.json'), 'utf8')));
@@ -36,7 +38,7 @@ const validConfig = JSON.stringify({ $schema: 'x', ...getPreset('casual-game') }
 describe('bum — general', () => {
   it('prints help and version; rejects unknown commands and flags', async () => {
     expect((await bum(tmpdir())).stdout).toMatch(/Usage: bum/);
-    expect((await bum(tmpdir(), '--version')).stdout.trim()).toBe('0.1.0');
+    expect((await bum(tmpdir(), '--version')).stdout.trim()).toBe(pkgVersion('cli'));
     expect((await bum(tmpdir(), 'frobnicate')).code).toBe(EXIT.ERROR);
     expect((await bum(tmpdir(), 'detect', '--bogus')).code).toBe(EXIT.ERROR);
     expect((await bum(tmpdir(), 'detect', '--format', 'xml')).code).toBe(EXIT.ERROR);
@@ -321,7 +323,7 @@ describe('bum integrate --apply', () => {
     expect(provider).not.toMatch(/ca-app-pub-/);
     expect(readFileSync(join(dir, 'src/main.tsx'), 'utf8')).toMatch(/<MonetizationProvider monetization=\{monetization\}><App \/><\/MonetizationProvider>/);
     const pkgJson = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'));
-    expect(pkgJson.dependencies).toMatchObject({ '@brilliance/monetization': '^0.1.0', '@brilliance/monetization-react': '^0.1.0', '@brilliance/monetization-adapter-admob': '^0.1.0', phaser: '3' });
+    expect(pkgJson.dependencies).toMatchObject({ '@brilliance/monetization': `^${pkgVersion('core')}`, '@brilliance/monetization-react': `^${pkgVersion('react')}`, '@brilliance/monetization-adapter-admob': `^${pkgVersion('adapter-admob')}`, phaser: '3' });
     expect(JSON.parse(readFileSync(join(dir, 'monetization.config.json'), 'utf8')).enabled).toBe(true);
 
     // The generated wiring is adapter-layer code: the audit does not flag it as a bypass.

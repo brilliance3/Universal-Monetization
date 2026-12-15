@@ -38,8 +38,9 @@ jobs:
       - run: pnpm verify
       - uses: changesets/action@v1
         with:
-          # Bump versions, then regenerate the version constants (SDK_VERSION, TOOL_VERSION).
-          version: pnpm release:version
+          # Bump versions, regenerate the version constants (SDK_VERSION, TOOL_VERSION),
+          # then build and test the bumped tree so a version PR never breaks the tests.
+          version: pnpm release:version && pnpm build && pnpm test
           commit: 'chore: version packages'
           title: 'chore: version packages'
         env:
