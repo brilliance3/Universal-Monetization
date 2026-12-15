@@ -12,6 +12,7 @@ interface MonetizationProvider {
   isReady(format: AdFormat): Promise<boolean>;
   preload(request: AdRequest): Promise<void>;
   show(request: AdRequest): Promise<AdResult>;
+  hide?(format: AdFormat): Promise<void>;              // 지속형(banner) 제거. banner를 지원하면 필수
   destroy(): Promise<void>;
 }
 ```
@@ -33,7 +34,8 @@ interface MonetizationProvider {
 4. **`show()`는 결과로 끝나야 합니다.** 사용자 종료·오류 모두 `AdResult`로 resolve하세요. Core는 타임아웃(`timeouts.showMs`)과 예외를 `failed`로 처리하지만, 그것은 안전망일 뿐입니다.
 5. **보상 이벤트와 닫힘 이벤트 순서**가 SDK마다 다릅니다. 두 이벤트를 모두 기다린 뒤 한 번만 resolve하세요(`rewardEarned` + 최종 상태).
 6. **공개 식별자만.** 서버 키·보고서 API 자격 증명을 Adapter에 넣지 마세요.
-7. 공급자 SDK 초기화는 Core가 결정합니다(동의·아동·프리미엄이면 지연). `initialize()`에서 광고를 미리 로드하지 마세요.
+7. **지속형 형식(`PERSISTENT_FORMATS`, 현재 `banner`)**: `show()`는 배너가 자리 잡고 첫 로드가 끝나면 `completed`로 resolve합니다(닫힘을 기다리지 않음). 로드 실패 시 배너 뷰를 스스로 제거하고 `no_fill`/`failed`를 반환합니다. `hide(format)`을 반드시 구현하세요. `hide`가 없는 Provider는 Core가 banner에 선택하지 않습니다(계약 키트가 검사). 배너의 반복 노출은 빈도 예산에 넣지 않으므로 `impressionRecorded`는 false로 둡니다.
+8. 공급자 SDK 초기화는 Core가 결정합니다(동의·아동·프리미엄이면 지연). `initialize()`에서 광고를 미리 로드하지 마세요.
 
 ## Core가 대신 해 주는 것
 

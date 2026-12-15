@@ -1,6 +1,10 @@
 import { secureRandomId, type AdFormat, type AdRequest, type AdRequestOptions, type AdResult, type MonetizationProvider, type ProviderConfig } from '@brilliance/monetization-config-schema';
 import {
   ADMOB_TEST_AD_UNITS,
+  ADMOB_TEST_BANNER_UNITS,
+  BANNER_EVENTS,
+  type AdMobBannerPosition,
+  type AdMobBannerSize,
   FORMAT_SPECS,
   REWARD_CANCELLED_CODE,
   type AdMobFormat,
@@ -46,6 +50,11 @@ export interface AdMobProviderOptions {
   ssv?: { userId?: () => string | null | undefined };
   /** Random id source for SSV references (tests). Return `null` when no secure source exists. */
   idGenerator?: () => string | null;
+  /**
+   * Banner layout. Default: adaptive banner at the bottom. Keep the app's own controls clear of
+   * it (reserve the space) so it can never be tapped by accident.
+   */
+  banner?: { position?: AdMobBannerPosition; size?: AdMobBannerSize; margin?: number };
 }
 
 interface LoadedAd {
@@ -100,6 +109,7 @@ export function createAdMobProvider(options: AdMobProviderOptions): Monetization
   let config: ProviderConfig | null = null;
   const loaded = new Map<AdMobFormat, LoadedAd>();
   const loading = new Map<AdMobFormat, Promise<boolean>>();
+  let bannerPlaced = false;
 
   const testMode = () => config?.testMode !== false;
 
@@ -109,6 +119,48 @@ export function createAdMobProvider(options: AdMobProviderOptions): Monetization
     if (testMode()) return ADMOB_TEST_AD_UNITS[options.platform as AdMobPlatform][format];
     const units = { ...(config?.adUnits ?? {}), ...(options.adUnits ?? {}) };
     return (placementId ? units[placementId] : undefined) ?? units[format] ?? null;
+  }
+
+  function bannerUnitFor(placementId?: string): string | null {
+    if (!native) return null;
+    if (testMode()) return ADMOB_TEST_BANNER_UNITS[options.platform as AdMobPlatform];
+    const units = { ...(config?.adUnits ?? {}), ...(options.adUnits ?? {}) };
+    return (placementId ? units[placementId] : undefined) ?? units.banner ?? null;
+  }
+
+  /** Place a banner and wait for its first load. A banner that fails to load is removed again. */
+  async function showBanner(request: AdRequest): Promise<AdResult> {
+    const base = { requestId: request.requestId };
+    const adId = bannerUnitFor(request.placementId);
+    if (!adId) return { ...base, status: 'failed', impressionRecorded: false, reason: 'no AdMob ad unit configured for banner' };
+    let settle!: (r: AdResult) => void;
+    const done = new Promise<AdResult>((resolve) => { settle = resolve; });
+    const handles = await listen([BANNER_EVENTS.loaded, BANNER_EVENTS.failedToLoad], (ev, data) => {
+      if (ev === BANNER_EVENTS.loaded) settle({ ...base, status: 'completed', impressionRecorded: false });
+      else {
+        const reason = errorMessage(data);
+        settle({ ...base, status: NO_FILL.test(reason) ? 'no_fill' : 'failed', impressionRecorded: false, reason });
+      }
+    }).catch(() => [] as Handle[]);
+    const guard = setTimeout(() => settle({ ...base, status: 'failed', impressionRecorded: false, reason: 'AdMob banner load timed out' }), loadTimeoutMs);
+    const b = options.banner ?? {};
+    plugin.showBanner({
+      adId,
+      isTesting: testMode(),
+      npa: !personalizedOf(request.options),
+      adSize: b.size ?? 'ADAPTIVE_BANNER',
+      position: b.position ?? 'BOTTOM_CENTER',
+      ...(b.margin !== undefined ? { margin: b.margin } : {}),
+    }).catch((e: unknown) => settle({ ...base, status: 'failed', impressionRecorded: false, reason: errorMessage(e) }));
+    try {
+      const result = await done;
+      bannerPlaced = result.status === 'completed';
+      if (!bannerPlaced) await plugin.removeBanner().catch(() => undefined);
+      return result;
+    } finally {
+      clearTimeout(guard);
+      await Promise.all(handles.map((h) => h.remove().catch(() => undefined)));
+    }
   }
 
   function personalizedOf(o: AdRequestOptions | undefined): boolean {
@@ -173,10 +225,13 @@ export function createAdMobProvider(options: AdMobProviderOptions): Monetization
     },
 
     supports(format: AdFormat): boolean {
+      if (format === 'banner') return bannerUnitFor() !== null;
       return native && isAdMobFormat(format) && (testMode() || adUnitFor(format) !== null);
     },
 
     async isReady(format: AdFormat): Promise<boolean> {
+      // Banners load when placed; the SDK refreshes them itself.
+      if (format === 'banner') return config !== null && bannerUnitFor() !== null;
       if (!isAdMobFormat(format) || !adUnitFor(format)) return false;
       if (loaded.has(format)) return true;
       // User-initiated ads may be loaded when the user taps; forced ones must be preloaded.
@@ -190,6 +245,7 @@ export function createAdMobProvider(options: AdMobProviderOptions): Monetization
 
     async show(request: AdRequest): Promise<AdResult> {
       const base = { requestId: request.requestId };
+      if (request.format === 'banner' && native) return showBanner(request);
       if (!isAdMobFormat(request.format) || !native) return { ...base, status: 'unsupported', impressionRecorded: false };
       const format = request.format;
       const spec = FORMAT_SPECS[format];
@@ -259,7 +315,17 @@ export function createAdMobProvider(options: AdMobProviderOptions): Monetization
       }
     },
 
+    async hide(format: AdFormat): Promise<void> {
+      if (format !== 'banner' || !bannerPlaced) return;
+      bannerPlaced = false;
+      await timeout(plugin.removeBanner(), loadTimeoutMs, 'AdMob removeBanner');
+    },
+
     async destroy(): Promise<void> {
+      if (bannerPlaced) {
+        bannerPlaced = false;
+        await plugin.removeBanner().catch(() => undefined);
+      }
       loaded.clear();
       loading.clear();
     },

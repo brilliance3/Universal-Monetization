@@ -13,6 +13,8 @@ import {
   createManualClock,
   createMemoryStorage,
   createMonetization,
+  AD_FORMATS,
+  PERSISTENT_FORMATS,
   type AdFormat,
   type AdRequest,
   type MonetizationProvider,
@@ -73,6 +75,14 @@ export function describeProviderContract(h: ProviderHarness): void {
       const { provider } = await ready();
       expect(provider.id).toMatch(/^[a-z0-9-]+$/);
       for (const f of h.formats) expect(provider.supports(f), f).toBe(true);
+    });
+
+    it('can take down every persistent format it supports (banner needs hide())', async () => {
+      const { provider } = await ready();
+      for (const f of AD_FORMATS) {
+        if (PERSISTENT_FORMATS.has(f) && provider.supports(f)) expect(typeof provider.hide, f).toBe('function');
+      }
+      if (provider.hide) for (const f of AD_FORMATS) await expect(provider.hide(f), f).resolves.toBeUndefined();
     });
 
     it.each(['completed', 'dismissed', 'failed', 'no_fill'] as const)('show() resolves a schema-valid result for "%s" and echoes the request id', async (outcome) => {

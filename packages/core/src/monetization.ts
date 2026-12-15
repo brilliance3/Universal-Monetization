@@ -1,4 +1,5 @@
 import {
+  PERSISTENT_FORMATS,
   systemClock,
   type AdFormat,
   type AdRequest,
@@ -23,7 +24,7 @@ import { ConfigState } from './config-state.js';
 import { ConsentManager } from './consent.js';
 import { EntitlementStore } from './entitlements.js';
 import { PersistedState } from './persisted.js';
-import { ProviderRegistry } from './providers.js';
+import { ProviderRegistry, type ProviderSlot } from './providers.js';
 import {
   DEFAULT_TIMEOUTS,
   SDK_VERSION,
@@ -74,6 +75,11 @@ export class Monetization {
   private disposed = false;
   private readonly recent: PolicyDecision[] = [];
   private readonly cleanups: (() => void)[] = [];
+  /** What the app asked for with showBanner(); null after hideBanner(). */
+  private bannerWanted: ShowOptions | null = null;
+  /** The banner currently on screen, if any. */
+  private bannerShown: { slot: ProviderSlot; placementId: string } | null = null;
+  private bannerChain: Promise<unknown> = Promise.resolve();
 
   constructor(options: CreateMonetizationOptions) {
     if (!options || typeof options.appId !== 'string' || options.appId.trim() === '') {
@@ -182,6 +188,8 @@ export class Monetization {
     if (this.disposed) return;
     this.disposed = true;
     for (const c of this.cleanups.splice(0)) c();
+    this.bannerWanted = null;
+    await this.reconcileBanner(false);
     await this.providers.destroyAll();
     await Promise.all([this.frequency.flush(), this.flushUsage()]);
     this.events.clear();
@@ -362,6 +370,7 @@ export class Monetization {
 
   /** Show any format. For rewarded ads prefer {@link showRewarded}. */
   async show(format: AdFormat, options: ShowOptions = {}): Promise<ShowResult> {
+    if (PERSISTENT_FORMATS.has(format)) return this.showBanner(options);
     const r = await this.runShow(format, options, null);
     return { requestId: r.requestId, status: r.status, decision: r.decision, ...(r.result ? { result: r.result } : {}) };
   }
@@ -443,6 +452,90 @@ export class Monetization {
     }
   }
 
+  // ---- Banner (persistent) ----
+
+  /**
+   * Place a banner. It stays until {@link hideBanner}. The SDK takes it down by itself the moment
+   * the policy stops allowing it (gameplay, payment, consent withdrawn, ads removed, kill switch…)
+   * and places it again when allowed while the app still wants it. Never rejects.
+   */
+  async showBanner(options: ShowOptions = {}): Promise<ShowResult> {
+    if (!this.initialized) await this.initialize();
+    this.bannerWanted = { ...options };
+    return (await this.reconcileBanner(true)) ?? { requestId: null, status: 'blocked', decision: this.check('banner') };
+  }
+
+  /** Remove the banner and stop placing it automatically. Never rejects. */
+  async hideBanner(): Promise<void> {
+    this.bannerWanted = null;
+    await this.reconcileBanner(false);
+  }
+
+  isBannerVisible(): boolean {
+    return this.bannerShown !== null;
+  }
+
+  /** Serialised: a hide requested while a banner is loading runs right after the load settles. */
+  private reconcileBanner(explicit: boolean): Promise<ShowResult | null> {
+    const run = this.bannerChain.then(() => this.doReconcileBanner(explicit));
+    this.bannerChain = run.catch(() => undefined);
+    return run.catch(() => null);
+  }
+
+  private bannerPrecheck(): PolicyDecision | null {
+    // A banner does not take the full-screen lock, so another ad being shown is not a reason to drop it.
+    return evaluatePrechecks({ ...this.policyInput('banner'), adShowing: false });
+  }
+
+  private async takeDownBanner(reason: string): Promise<void> {
+    const shown = this.bannerShown;
+    if (!shown) return;
+    this.bannerShown = null;
+    await this.providers.hide(shown.slot, 'banner');
+    this.emit('state_changed', { format: 'banner', placementId: shown.placementId, detail: `banner_hidden:${reason}` });
+  }
+
+  private async doReconcileBanner(explicit: boolean): Promise<ShowResult | null> {
+    const blocked = (decision: PolicyDecision): ShowResult => ({ requestId: null, status: 'blocked', decision });
+    if (this.disposed || !this.bannerWanted) {
+      await this.takeDownBanner('removed');
+      return null;
+    }
+    const pre = this.bannerPrecheck();
+    if (pre) {
+      await this.takeDownBanner(pre.code);
+      return blocked(explicit ? this.recordDecision(pre) : pre);
+    }
+    const input = { ...this.policyInput('banner'), adShowing: false };
+    if (this.bannerShown) {
+      return { requestId: null, status: 'completed', decision: evaluatePolicy({ ...input, provider: this.providers.stateSync('banner') }) };
+    }
+    const slot = this.providers.slotFor('banner');
+    const decision = this.recordDecision(evaluatePolicy({ ...input, provider: await this.providers.state('banner', slot) }));
+    if (!decision.allowed || !slot) return blocked(decision);
+
+    const request = this.request('banner', this.bannerWanted, decision);
+    const result = await this.providers.show(slot, request, this.timeouts.providerCallMs);
+    if (result.status === 'completed') {
+      this.bannerShown = { slot, placementId: request.placementId };
+      this.emit('state_changed', { format: 'banner', placementId: request.placementId, providerId: slot.provider.id, detail: 'banner_shown' });
+      if (result.impressionRecorded) {
+        this.frequency.recordImpression('banner');
+        this.emit('impression', { format: 'banner', placementId: request.placementId, providerId: slot.provider.id, status: result.status });
+      }
+      // The state may have changed while the banner was loading (e.g. gameplay started).
+      const after = this.bannerPrecheck();
+      if (after || !this.bannerWanted || this.disposed) {
+        await this.takeDownBanner(after?.code ?? 'removed');
+        if (after) return blocked(this.recordDecision(after));
+      }
+    }
+    const finalDecision: PolicyDecision = result.status === 'no_fill'
+      ? { ...decision, allowed: false, code: 'NO_FILL', step: 'provider', reason: result.reason ?? 'no ad available' }
+      : decision;
+    return { requestId: request.requestId, status: result.status, decision: finalDecision, result };
+  }
+
   /** Apply a server-side reward verification verdict (Phase 2 SSV). Grants at most once. */
   async confirmRewardVerification(transactionId: string, verified: boolean, onReward?: (tx: RewardTransaction) => void | Promise<void>): Promise<CompletionOutcome> {
     const outcome = await this.ledger.confirmVerified(transactionId, verified);
@@ -457,6 +550,13 @@ export class Monetization {
   }
 
   private emit(type: MonetizationEventType, fields: Partial<MonetizationEvent> = {}): void {
+    this.emitEvent(type, fields);
+    // Anything that can change the policy re-checks a banner the app wants or has on screen.
+    const policyChange = type === 'context_changed' || type === 'config_applied' || (type === 'state_changed' && !fields.detail?.startsWith('banner_'));
+    if (policyChange && (this.bannerWanted || this.bannerShown)) void this.reconcileBanner(false);
+  }
+
+  private emitEvent(type: MonetizationEventType, fields: Partial<MonetizationEvent>): void {
     this.events.emit({
       schemaVersion: '1.0.0',
       type,

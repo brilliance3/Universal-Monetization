@@ -22,6 +22,9 @@ export interface AdMobPluginLike {
   showRewardInterstitialAd(options?: { adId?: string }): Promise<{ type: string; amount: number }>;
   loadAppOpen(options: { adId: string }): Promise<{ adUnitId: string }>;
   showAppOpen(options?: { adId?: string }): Promise<void>;
+  /** Resolves once the banner view is placed; the load result arrives as an event. */
+  showBanner(options: AdMobBannerOptions): Promise<void>;
+  removeBanner(): Promise<void>;
 
   // `any`: the plugin declares one overload per event with a specific payload type; the
   // adapter narrows payloads itself. Method syntax keeps the overloads assignable.
@@ -49,6 +52,21 @@ export interface AdMobLoadOptions {
   ssv?: { userId?: string; customData?: string };
 }
 
+/** Mirrors the plugin's `BannerAdSize` enum values. */
+export type AdMobBannerSize = 'ADAPTIVE_BANNER' | 'BANNER' | 'FULL_BANNER' | 'LARGE_BANNER' | 'MEDIUM_RECTANGLE' | 'LEADERBOARD' | 'SMART_BANNER';
+/** Mirrors the plugin's `BannerAdPosition` enum values. */
+export type AdMobBannerPosition = 'TOP_CENTER' | 'CENTER' | 'BOTTOM_CENTER';
+
+export interface AdMobBannerOptions {
+  adId: string;
+  isTesting?: boolean;
+  npa?: boolean;
+  adSize?: AdMobBannerSize;
+  position?: AdMobBannerPosition;
+  /** Margin in density-independent pixels from the anchored edge. */
+  margin?: number;
+}
+
 export interface AdMobConsentInfo {
   status: 'NOT_REQUIRED' | 'OBTAINED' | 'REQUIRED' | 'UNKNOWN';
   isConsentFormAvailable?: boolean;
@@ -66,7 +84,7 @@ export interface AdMobRevenueData {
 
 export type AdMobPlatform = 'android' | 'ios';
 
-/** Full-screen formats this adapter serves. Banner and native are not supported yet. */
+/** Full-screen formats this adapter serves (banner is handled separately; native is not supported). */
 export type AdMobFormat = Extract<AdFormat, 'rewarded' | 'interstitial' | 'rewarded_interstitial' | 'app_open'>;
 
 interface FormatSpec {
@@ -117,6 +135,15 @@ export const ADMOB_TEST_AD_UNITS: Readonly<Record<AdMobPlatform, Readonly<Record
     app_open: 'ca-app-pub-3940256099942544/5575463023',
   },
 };
+
+/** Google's demo banner units (the same ones the plugin itself defaults to). */
+export const ADMOB_TEST_BANNER_UNITS: Readonly<Record<AdMobPlatform, string>> = {
+  android: 'ca-app-pub-3940256099942544/6300978111',
+  ios: 'ca-app-pub-3940256099942544/2934735716',
+};
+
+/** Banner load results, from the plugin's `BannerAdPluginEvents` (checked by the contract test). */
+export const BANNER_EVENTS = { loaded: 'bannerAdLoaded', failedToLoad: 'bannerAdFailedToLoad' } as const;
 
 export const GOOGLE_TEST_PUBLISHER_ID = 'ca-app-pub-3940256099942544';
 

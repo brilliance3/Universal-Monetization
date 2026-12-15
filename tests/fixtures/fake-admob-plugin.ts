@@ -1,5 +1,5 @@
-import type { AdMobConsentInfo, AdMobFormat, AdMobLoadOptions, AdMobPluginLike } from '@brilliance/monetization-adapter-admob';
-import { FORMAT_SPECS } from '@brilliance/monetization-adapter-admob';
+import type { AdMobBannerOptions, AdMobConsentInfo, AdMobFormat, AdMobLoadOptions, AdMobPluginLike } from '@brilliance/monetization-adapter-admob';
+import { BANNER_EVENTS, FORMAT_SPECS } from '@brilliance/monetization-adapter-admob';
 
 export type LoadOutcome = 'ok' | 'no_fill' | 'error' | 'hang';
 export type ShowOutcome = 'complete' | 'early_close' | 'fail_to_show' | 'reject' | 'hang';
@@ -25,6 +25,9 @@ export class FakeAdMobPlugin implements AdMobPluginLike {
   rewardAfterDismiss = false;
   /** Re-emit lifecycle callbacks after the first dismissal (buggy SDK/bridge). */
   duplicateCallbacks = false;
+  /** Banner load result, reported by event after `showBanner` resolves (as on Android). */
+  bannerOutcome: 'ok' | 'no_fill' | 'error' | 'reject' | 'hang' = 'ok';
+  bannerVisible = false;
   revenue = { valueMicros: 12_000, currencyCode: 'USD', precision: 1 };
   readonly calls: { method: string; args: unknown }[] = [];
   readonly listeners = new Map<string, Set<Listener>>();
@@ -100,6 +103,20 @@ export class FakeAdMobPlugin implements AdMobPluginLike {
   showRewardInterstitialAd(o?: { adId?: string }) { return this.present('rewarded_interstitial', 'showRewardInterstitialAd', o) as Promise<{ type: string; amount: number }>; }
   loadAppOpen(o: { adId: string }) { return this.prepare('app_open', 'loadAppOpen', o); }
   showAppOpen(o?: { adId?: string }) { return this.present('app_open', 'showAppOpen', o) as Promise<void>; }
+
+  async showBanner(o: AdMobBannerOptions) {
+    this.log('showBanner', o);
+    if (this.bannerOutcome === 'reject') throw new Error('Activity unavailable');
+    this.bannerVisible = true;
+    const outcome = this.bannerOutcome;
+    setTimeout(() => {
+      if (outcome === 'ok') this.emit(BANNER_EVENTS.loaded);
+      else if (outcome === 'no_fill') this.emit(BANNER_EVENTS.failedToLoad, { code: 3, message: 'No fill.' });
+      else if (outcome === 'error') this.emit(BANNER_EVENTS.failedToLoad, { code: 0, message: 'Internal error' });
+    }, 1);
+  }
+
+  async removeBanner() { this.log('removeBanner'); this.bannerVisible = false; }
 
   async addListener(eventName: string, listenerFunc: (data: unknown) => void) {
     const set = this.listeners.get(eventName) ?? new Set<Listener>();

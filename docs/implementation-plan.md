@@ -57,7 +57,7 @@
 | 작업 | 상태 | 근거 / 남은 것 |
 | --- | --- | --- |
 | 2.1 core 리팩터링 | ✅ | `monetization.ts` 817 → 494줄. `providers.ts`·`config-state.ts`·`persisted.ts`·`entitlements.ts`·`consent.ts`·`rewards.ts`·`util.ts`로 분리. 기존 테스트 그대로 통과 |
-| 2.2 AdMob Capacitor Adapter | 🟡 | `packages/adapter-admob` (계획의 두 패키지 adapter-admob-capacitor·adapter-consent-ump를 **하나로 합침**: 같은 플러그인 하나만 감싸므로). rewarded·interstitial·rewarded_interstitial·app_open. banner ⬜. testMode에서 Google 데모 ad unit 강제. 플러그인 동작을 재현한 가짜 플러그인 + 실제 v9 타입·enum 계약 테스트로 검증. **실제 광고 표시·실기기 미검증** |
+| 2.2 AdMob Capacitor Adapter | 🟡 | `packages/adapter-admob` (계획의 두 패키지 adapter-admob-capacitor·adapter-consent-ump를 **하나로 합침**: 같은 플러그인 하나만 감싸므로). rewarded·interstitial·rewarded_interstitial·app_open·banner(🟡 가짜 플러그인·실제 v9 enum 계약 테스트만, 실기기 미검증). testMode에서 Google 데모 ad unit 강제. 플러그인 동작을 재현한 가짜 플러그인 + 실제 v9 타입·enum 계약 테스트로 검증. **실제 광고 표시·실기기 미검증** |
 | 2.3 UMP + ATT ConsentAdapter | 🟡 | `createAdMobConsentAdapter`. `canRequestAds` 전 SDK 초기화·광고 요청 0회를 통합 테스트로 확인(`tests/integration/admob.test.ts`, 가짜 플러그인 호출 기록 기준). 실제 UMP 폼·ATT 프롬프트는 실기기 미검증 |
 | 2.4 Provider 계약 테스트 키트 | ✅ | `tests/contract/provider-kit.ts` — 결과 스키마, 상태별 노출·보상, 중복 콜백, 지연 보상, 멈춘 SDK, core 경유 보상 1회. Mock·AdMob 둘 다 통과 |
 | 2.5 `bum integrate --apply` | ✅ | 깨끗한 git 트리에서만 적용, 적용 전 diff 표시, 되돌리기 안내. 새 파일·package.json·`<App />` 1곳 감싸기만 수정. 의존성 설치는 하지 않음 |

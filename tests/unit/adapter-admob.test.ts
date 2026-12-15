@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AdRequestOptions, ProviderConfig } from '@brilliance/monetization-config-schema';
-import { ADMOB_TEST_AD_UNITS, GOOGLE_TEST_PUBLISHER_ID, createAdMobConsentAdapter, createAdMobProvider } from '@brilliance/monetization-adapter-admob';
+import { ADMOB_TEST_AD_UNITS, ADMOB_TEST_BANNER_UNITS, GOOGLE_TEST_PUBLISHER_ID, createAdMobConsentAdapter, createAdMobProvider } from '@brilliance/monetization-adapter-admob';
 import { FakeAdMobPlugin } from '../fixtures/fake-admob-plugin.js';
 
 const opts = (o: Partial<AdRequestOptions> = {}): AdRequestOptions => ({ personalized: true, childDirectedTreatment: false, underAgeOfConsent: false, testMode: true, ...o });
@@ -294,5 +294,88 @@ describe('AdMob provider: server-side verification (SSV)', () => {
     } finally {
       Object.defineProperty(globalThis, 'crypto', { value: saved, configurable: true });
     }
+  });
+});
+
+describe('AdMob provider: banner', () => {
+  const banner = (o: Partial<AdRequestOptions> = {}, placementId = 'home') => ({ placementId, format: 'banner' as const, requestId: `r-banner-${Math.random()}`, options: opts(o) });
+
+  it('places an adaptive bottom banner with the demo unit in test mode and removes it on hide', async () => {
+    const { plugin, provider } = await setup('ios', cfg({ adUnits: { banner: 'ca-app-pub-1/5' } }));
+    expect(provider.supports('banner')).toBe(true);
+    expect(await provider.isReady('banner')).toBe(true);
+    const r = await provider.show(banner({ personalized: false }));
+    expect(r).toMatchObject({ status: 'completed', impressionRecorded: false });
+    expect(plugin.callsTo('showBanner')[0]!.args).toEqual({ adId: ADMOB_TEST_BANNER_UNITS.ios, isTesting: true, npa: true, adSize: 'ADAPTIVE_BANNER', position: 'BOTTOM_CENTER' });
+    expect(plugin.bannerVisible).toBe(true);
+    expect(plugin.listenerCount()).toBe(0);
+    await provider.hide!('banner');
+    expect(plugin.bannerVisible).toBe(false);
+    await provider.hide!('banner');
+    expect(plugin.callsTo('removeBanner')).toHaveLength(1);
+  });
+
+  it('applies layout options and production units (placement first)', async () => {
+    const { plugin, provider } = await setup('android', cfg({ testMode: false, adUnits: { banner: 'ca-app-pub-1/5', settings: 'ca-app-pub-1/6' } }), { banner: { position: 'TOP_CENTER', size: 'BANNER', margin: 8 } });
+    await provider.show(banner({ testMode: false, personalized: true }, 'settings'));
+    expect(plugin.callsTo('showBanner')[0]!.args).toEqual({ adId: 'ca-app-pub-1/6', isTesting: false, npa: false, adSize: 'BANNER', position: 'TOP_CENTER', margin: 8 });
+    await provider.show(banner({ testMode: false }));
+    expect((plugin.callsTo('showBanner')[1]!.args as { adId: string }).adId).toBe('ca-app-pub-1/5');
+  });
+
+  it('is not supported without a production banner unit or on the web', async () => {
+    const prod = await setup('android', cfg({ testMode: false }));
+    expect(prod.provider.supports('banner')).toBe(false);
+    expect(await prod.provider.isReady('banner')).toBe(false);
+    expect((await prod.provider.show(banner({ testMode: false })))).toMatchObject({ status: 'failed' });
+    const web = await setup('web');
+    expect(web.provider.supports('banner')).toBe(false);
+    expect((await web.provider.show(banner())).status).toBe('unsupported');
+  });
+
+  it.each([
+    ['no_fill', 'no_fill'],
+    ['error', 'failed'],
+    ['reject', 'failed'],
+  ] as const)('a %s load is reported and the banner view is removed', async (outcome, status) => {
+    const { plugin, provider } = await setup();
+    plugin.bannerOutcome = outcome;
+    const r = await provider.show(banner());
+    expect(r).toMatchObject({ status, impressionRecorded: false });
+    expect(plugin.bannerVisible).toBe(false);
+    expect(plugin.listenerCount()).toBe(0);
+    await provider.hide!('banner');
+    expect(plugin.callsTo('removeBanner')).toHaveLength(1);
+  });
+
+  it('gives up on a banner that never loads', async () => {
+    const { plugin, provider } = await setup('android', cfg(), { loadTimeoutMs: 20 });
+    plugin.bannerOutcome = 'hang';
+    expect(await provider.show(banner())).toMatchObject({ status: 'failed', reason: 'AdMob banner load timed out' });
+    expect(plugin.bannerVisible).toBe(false);
+  });
+
+  it('tolerates a bridge whose listener and remove calls fail', async () => {
+    const { plugin, provider } = await setup('android', cfg(), { loadTimeoutMs: 20, maxShowMs: 20 });
+    plugin.removeBanner = async () => { throw new Error('bridge gone'); };
+    const add = plugin.addListener.bind(plugin);
+    plugin.addListener = async (ev, fn) => { const h = await add(ev, fn); return { remove: async () => { await h.remove(); throw new Error('bridge gone'); } }; };
+    plugin.bannerOutcome = 'no_fill';
+    expect((await provider.show(banner())).status).toBe('no_fill');
+    plugin.bannerOutcome = 'ok';
+    expect((await provider.show(banner())).status).toBe('completed');
+    await expect(provider.destroy()).resolves.toBeUndefined();
+    expect((await provider.show(req('interstitial'))).status).toBe('completed');
+
+    plugin.addListener = async () => { throw new Error('no listeners'); };
+    expect(await provider.show(banner())).toMatchObject({ status: 'failed', reason: 'AdMob banner load timed out' });
+    expect((await provider.show(req('interstitial'))).status).toBe('failed');
+  });
+
+  it('removes a placed banner on destroy', async () => {
+    const { plugin, provider } = await setup();
+    await provider.show(banner());
+    await provider.destroy();
+    expect(plugin.bannerVisible).toBe(false);
   });
 });
