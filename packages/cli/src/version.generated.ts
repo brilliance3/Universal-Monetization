@@ -6,6 +6,7 @@ export const PACKAGE_VERSIONS: Readonly<Record<string, string>> = {
   "@brilliance/monetization-adapter-admob": "0.2.0",
   "@brilliance/monetization-adapter-adsense": "0.2.0",
   "@brilliance/monetization-adapter-firebase": "0.2.0",
+  "@brilliance/monetization-adapter-gpt": "0.2.0",
   "@brilliance/monetization-adapter-mock": "0.2.0",
   "@brilliance/monetization-adapter-revenuecat": "0.2.0",
   "@brilliance/monetization-adapter-storage": "0.2.0",

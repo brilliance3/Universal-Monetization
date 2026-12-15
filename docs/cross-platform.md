@@ -6,7 +6,7 @@ port to another language checkable.
 
 | Platform | Status | How |
 | --- | --- | --- |
-| Web (React / plain JS) | ✅ | `@brilliance/monetization` + `-react`; web ads via `-adapter-adsense` (🟡 not run against Google's script) |
+| Web (React / plain JS) | ✅ | `@brilliance/monetization` + `-react`; web ads via `-adapter-adsense` or `-adapter-gpt` (🟡 neither run against Google's scripts) |
 | Capacitor (iOS/Android) | ✅ code, ⬜ devices | `-adapter-admob`, `-adapter-firebase`, `-adapter-revenuecat`; not verified on real devices or accounts |
 | React Native | 🟡 documented, not tested | Same core + React packages; you supply storage, app-state, connectivity and an ad provider (below) |
 | Flutter (Dart) | ⬜ not implemented | Port the engines; prove the port with the conformance vectors |

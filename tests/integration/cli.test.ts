@@ -354,7 +354,7 @@ describe('bum migrate', () => {
     const rep = r.json();
     expect(reportSchema(rep)).toBe(true);
     expect(rep.status).toBe('warning');
-    const sites = rep.data.sites as { file: string; kind: string; replacement: string }[];
+    const sites = rep.data.sites as { file: string; line: number; kind: string; replacement: string }[];
     expect(sites.every((s) => s.file === 'src/ads.ts')).toBe(true);
     expect(sites.map((s) => s.kind).sort()).toEqual(['import', 'show', 'show']);
     expect(sites.map((s) => s.line)).toEqual([1, 3, 5]);
@@ -388,7 +388,7 @@ describe('bum migrate', () => {
     // Original lines are all still there, unchanged; only comments were added.
     expect(lines.filter((l) => !l.includes('TODO(bum-migrate UM001)')).join('\n')).toBe(ads);
     const i = lines.indexOf('  await AdMob.showInterstitial();');
-    expect(lines[i - 1]).toMatch(/^  \/\/ TODO\(bum-migrate UM001\): await monetization\.showInterstitial/);
+    expect(lines[i - 1]).toMatch(/^ {2}\/\/ TODO\(bum-migrate UM001\): await monetization\.showInterstitial/);
     expect(after).toMatch(/TODO\(bum-migrate UM001\): await monetization\.showBanner/);
     // The markers do not hide the bypass: the audit still reports it until it is migrated.
     expect((await bum(dir, 'audit', '--no-save', '--format', 'json')).json().findings.some((f: { id: string }) => f.id === 'UM001')).toBe(true);

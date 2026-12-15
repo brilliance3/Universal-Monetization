@@ -14,6 +14,7 @@
       "@brilliance/monetization-reward-engine": ["packages/reward-engine/src/index.ts"],
       "@brilliance/monetization-house-ads": ["packages/house-ads/src/index.ts"],
       "@brilliance/monetization-adapter-adsense": ["packages/adapter-adsense/src/index.ts"],
+      "@brilliance/monetization-adapter-gpt": ["packages/adapter-gpt/src/index.ts"],
       "@brilliance/monetization-adapter-revenuecat": ["packages/adapter-revenuecat/src/index.ts"],
       "@brilliance/monetization-revenue-engine": ["packages/revenue-engine/src/index.ts"],
       "@brilliance/monetization-adapter-storage": ["packages/adapter-storage/src/index.ts"],

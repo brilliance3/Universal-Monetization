@@ -34,6 +34,6 @@ Calling `adBreak()` or `adsbygoogle.push()` anywhere else in app code is flagged
 - 🟡 The callback names, `breakStatus` values and script attributes follow Google's documentation as
   recalled; they were **not** run against Google's script or an AdSense account. Check in a browser with
   `data-adbreak-test="on"` before relying on it.
-- ⬜ Google Publisher Tag (GPT) display/rewarded slots: not implemented.
+- Google Publisher Tag (GPT) slots: see `@brilliance/monetization-adapter-gpt`.
 
 MIT licence. No runtime dependencies.

@@ -85,6 +85,7 @@ bum disable --apply            # 광고 비활성화
 | `@brilliance/monetization-ssv` | AdMob 보상 서버 검증(SSV) — Node 서버용 (실제 콜백 미검증) |
 | `@brilliance/monetization-house-ads` | 자체 홍보 카탈로그 검증·선택·노출 상한 (`useCrossPromotion`이 사용) |
 | `@brilliance/monetization-adapter-adsense` | 웹 광고: AdSense H5 Ad Placement API Provider (테스트 모드 기본, 실제 계정 미검증) |
+| `@brilliance/monetization-adapter-gpt` | 웹 광고: Google Publisher Tag(Ad Manager) rewarded·게임 수동 전면·banner Provider (테스트 모드에서는 테스트 ad unit만, 실제 계정 미검증) |
 | `@brilliance/monetization-adapter-revenuecat` | 인앱결제: RevenueCat(Capacitor) EntitlementSource (실제 스토어 미검증) |
 | `@brilliance/monetization-react` | React 바인딩 |
 | `@brilliance/monetization-cli` | `bum` CLI |
