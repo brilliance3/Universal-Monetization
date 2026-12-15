@@ -40,7 +40,8 @@ jobs:
         with:
           # Bump versions, regenerate the version constants (SDK_VERSION, TOOL_VERSION),
           # then build and test the bumped tree so a version PR never breaks the tests.
-          version: pnpm release:version && pnpm build && pnpm test
+          # The action runs this without a shell, so the chain lives in a package script.
+          version: pnpm release:version:ci
           commit: 'chore: version packages'
           title: 'chore: version packages'
         env:

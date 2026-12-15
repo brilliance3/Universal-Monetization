@@ -30,7 +30,8 @@
     "release:version": "changeset version && pnpm versions:sync && pnpm install --lockfile-only",
     "release": "pnpm verify && node tools/scripts/check-pack.mjs && changeset publish",
     "report:tests": "vitest run --coverage --reporter=default --reporter=json --outputFile.json=test-results/vitest-results.json && node tools/scripts/test-report.mjs",
-    "conformance:sync": "UPDATE_CONFORMANCE=1 vitest run tests/contract/conformance.test.ts"
+    "conformance:sync": "UPDATE_CONFORMANCE=1 vitest run tests/contract/conformance.test.ts",
+    "release:version:ci": "pnpm release:version && pnpm build && pnpm test"
   },
   "devDependencies": {
     "@capacitor-community/admob": "9.0.1",
