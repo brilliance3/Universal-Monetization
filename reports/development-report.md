@@ -344,3 +344,47 @@ node packages/cli/dist/bin.js audit --root examples/react-game --out "$PWD/repor
 - RevenueCat: RevenueCat 프로젝트, App Store/Google Play 샌드박스 구매·복원, 실기기
 - React Native 런타임, Flutter·Unity(미구현)
 - GitHub Actions 실행, npm 게시(이전 단계와 동일)
+
+## 14. Phase 7 결과
+
+- 작성일: 2026-12-15
+- 기반 커밋: `fc9d6ca` (0.2.0 버전 PR 머지)
+
+### 14.1 검증 결과
+
+| 항목 | 결과 |
+| --- | --- |
+| `pnpm verify` | ✅ |
+| 단위·통합·계약 테스트 | ✅ 561 / 561 (unit 303, integration 148, contract 110) |
+| 커버리지 | ✅ statements 98.54 · branches 94.43 · functions 97.74 · lines 99.48 (adapter-gpt 임계값 추가) |
+| E2E | ✅ 10 / 10 |
+| `pnpm pack:check` | ✅ 18개 패키지 |
+| `pnpm release:preflight` | ✅ 18개 모두 레지스트리에 없음(새 이름). scope 소유는 익명으로 확인 불가 |
+| `bum audit --strict` (react-game) | ✅ PASS |
+| Dart 포팅 (Dart 3.14.4) | ✅ `dart analyze` 0건, 정책 벡터 239 / 239 |
+| C# 포팅 (.NET SDK 8.0.134, netstandard2.1) | ✅ 경고 0(경고=오류), 정책 벡터 239 / 239 |
+| 포팅 변이 검사 | ✅ 단계 하나·요청 플래그 하나를 바꾸면 각각 2개·4개 벡터 실패(러너가 차이를 잡음을 확인 후 원복) |
+
+### 14.2 구현 내역
+
+`docs/implementation-plan.md`의 Phase 7 표 참조(7.1 ✅, 7.2 🟡, 7.3 ✅, 7.4 🟡, 7.5 문서·점검 ✅/게시 ⬜, 7.6 문서 ✅, 7.7 🟡).
+
+### 14.3 이번 단계에서 발견해 고친 결함
+
+| 발견 경로 | 결함 | 영향 | 수정 |
+| --- | --- | --- | --- |
+| `bum migrate --apply` 테스트 | 마이그레이션 계획이 파일당 첫 직접 호출만 포함(`bum audit`가 규칙당 한 번만 보고) | 두 번째 이후 호출이 계획에서 빠짐 | 표시된 파일의 모든 직접 호출 줄을 계획에 포함 |
+| 기존 `migrate --apply` | 미구현 응답이 종료 코드 1(규약은 2) | CLI 규약 불일치 | 기능 구현으로 해소 |
+| 배너 테스트 | (테스트 작성 오류) 존재하지 않는 컨텍스트 `menu`를 넣어 설정 전체가 거부되고 광고가 꺼짐 | — (안전 동작 확인) | 유효한 컨텍스트 사용. 잘못된 설정 → 광고 비활성이 의도대로 동작함을 확인 |
+
+### 14.4 검증되지 않은 것
+
+- 배너: 실기기의 배치·안전 영역·조작부 겹침, AdMob 배너 수익 이벤트(`bannerAdPaid`) 미보고
+- GPT: gpt.js·Ad Manager 네트워크, 게임 수동 전면(제한 접근 형식) 승인
+- Dart·C# 포팅: Flutter 앱·Unity 에디터 안에서 실행하지 않음, 빈도 제어 포팅 없음
+- npm 게시, `docs/verification-checklist.md`의 모든 실기기·실계정 항목
+
+### 14.5 사용자 승인이 필요해 진행하지 않은 것
+
+- npm 첫 게시(`@brilliance` scope 소유 확인, `access` 결정, `NPM_TOKEN`, `release` 환경 승인)
+- AdMob·AdSense·Ad Manager·RevenueCat·Firebase 실제 계정 작업

@@ -120,6 +120,20 @@
 
 **하지 않은 것(의도):** 엔진 패키지를 RN 전용으로 복제하지 않음(같은 코드 사용), 실제 광고·결제 계정 사용 없음.
 
+## Phase 7 — 미구현 보완·게시 준비·포팅 (구현, 실제 계정·기기 검증 대기)
+
+| 작업 | 상태 | 근거 / 남은 것 |
+| --- | --- | --- |
+| 7.1 빈도 제어 적합성 벡터 | ✅ | `schemas/conformance/frequency-vectors.json`(17개 단계형 시나리오: 노출·세션·사용 시간·재시작·시계 되감기/점프·정리) + 스키마. TS 엔진에서 생성(`pnpm conformance:sync`), 계약 테스트가 불일치·누락 코드 검출 |
+| 7.2 배너 | 🟡 | `PERSISTENT_FORMATS`, Provider `hide()`, Core `showBanner`/`hideBanner`/`isBannerVisible`: 정책이 바뀔 때마다 다시 판단해 게임 진행·결제·동의 철회·광고 제거·킬 스위치 시 스스로 내리고 다시 허용되면 다시 표시, 로드 중 상태 변화도 처리. AdMob(`showBanner`/`removeBanner`, 데모 배너 unit, 실제 v9 enum 계약), React `useBanner`, 계약 키트 규칙(banner 지원 시 `hide` 필수), `bum test` DEV-011. **실기기 미검증** |
+| 7.3 `bum migrate --apply` | ✅ | 깨끗한 git 트리에서 UM001 파일의 모든 직접 호출 위에 `TODO(bum-migrate UM001)` 주석(멱등). 호출은 바꾸지 않음(보상·흐름은 사람이 판단), 그래서 UM001은 실제 이전 전까지 남음 |
+| 7.4 Google Publisher Tag(웹) | 🟡 | `packages/adapter-gpt`: rewarded, 게임 수동 전면(opt-in, 제한 접근 형식), banner. 테스트 모드에서는 앱이 준 테스트 ad unit만 요청. 가짜 `googletag` + 공급자 계약 키트 + `@types/google-publisher-tag` 컴파일 계약. **gpt.js·Ad Manager 네트워크 미검증** |
+| 7.5 npm 게시 준비 | ✅(문서·점검) / ⬜ 게시 | `docs/release.md`, `pnpm release:preflight`(익명·읽기 전용 레지스트리 점검, publish 작업에도 추가). 게시는 소유자의 scope·토큰·승인 필요 |
+| 7.6 실기기·실계정 체크리스트 | ✅(문서) | `docs/verification-checklist.md`: AdMob(DEV-001~011), AdSense, GPT, RevenueCat, Firebase + 기록 양식. **항목 자체는 아직 아무도 수행하지 않음** |
+| 7.7 Flutter·Unity 포팅 | 🟡 | `ports/dart`(순수 Dart), `ports/dotnet`(C# 9, netstandard2.1): 정책 엔진만, 239/239 벡터 통과(CI `ports` 작업). 빈도 제어·Core·저장소·광고 공급자 ⬜, Flutter 앱·Unity 에디터에서 실행 안 함, 게시 안 함 |
+
+**사용자 승인이 필요한 것:** npm scope 소유 확인·`access` 결정·`NPM_TOKEN`·첫 게시, 실기기·실계정 검증 수행.
+
 ## Phase 3–6 개요 (원 계획)
 
 | Phase | 내용 |

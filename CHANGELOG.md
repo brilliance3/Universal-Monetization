@@ -2,7 +2,21 @@
 
 이 프로젝트는 [Semantic Versioning](https://semver.org/)과 [Changesets](https://github.com/changesets/changesets)를 사용합니다.
 
-## Unreleased — Phase 6
+## Unreleased — Phase 7
+
+### Added
+- Banners: `showBanner()` / `hideBanner()` / `isBannerVisible()` in the core and `show('banner')`. The SDK re-checks the policy on every context, config and state change and takes the banner down by itself (gameplay, payment, sign-in, multiplayer, consent withdrawn, ad removal, kill switch), then places it again when allowed while the app still wants it. Providers serve banners only if they implement the new optional `hide(format)` (`PERSISTENT_FORMATS`).
+- AdMob adapter: banners (`showBanner` / `removeBanner`, Google demo banner units in test mode, adaptive bottom banner by default). React: `useBanner()`. Not verified on devices.
+- New package `@brilliance/monetization-adapter-gpt`: Google Publisher Tag (Ad Manager) rewarded slots, opt-in game manual interstitials and banners. Test mode requests only app-supplied test ad units. Not run against gpt.js or an Ad Manager network.
+- `bum migrate --apply`: marks every direct ad-SDK call with a `TODO(bum-migrate UM001)` comment (clean git tree only, idempotent); the plan now lists every call in a flagged file, not just the first.
+- Frequency-controller conformance vectors (`schemas/conformance/frequency-vectors.json`).
+- Ports: Dart (`ports/dart`) and C# / .NET Standard 2.1 (`ports/dotnet`) policy engines passing all 239 policy vectors; CI job `ports`. Policy engine only.
+- `pnpm release:preflight` (read-only npm registry check), `docs/release.md`, `docs/verification-checklist.md`, `bum test` check DEV-011 (banner).
+
+### Not implemented
+- Frequency controller, core and providers in Dart/C#; Flutter and Unity packages; native ads; StoreKit / Play Billing without RevenueCat; web CMP.
+
+## Phase 6 (versioned 0.2.0, not published)
 
 ### Added
 - New package `@brilliance/monetization-house-ads`: house-ad catalog validation (`schemas/house-ad-catalog.schema.json`), eligibility (dates, locale, platform, context, child-safe), weighted selection that avoids repeating the last item, and a rolling 24-hour per-item cap that survives clock rollback. Re-exported by the core.

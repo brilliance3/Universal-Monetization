@@ -80,7 +80,7 @@ bum disable --apply            # 광고 비활성화
 | `@brilliance/monetization-revenue-engine` | 운영비 충당률 계산 및 규칙 기반 권고 |
 | `@brilliance/monetization-adapter-storage` | 메모리 / Web Storage / 비동기 KV 저장소 |
 | `@brilliance/monetization-adapter-mock` | 네트워크를 쓰지 않는 결정론적 Mock Provider |
-| `@brilliance/monetization-adapter-admob` | AdMob(Capacitor) Provider + UMP/ATT ConsentAdapter (테스트 광고 강제, 실기기 미검증) |
+| `@brilliance/monetization-adapter-admob` | AdMob(Capacitor) Provider(보상형·전면·앱 오프닝·배너) + UMP/ATT ConsentAdapter (테스트 광고 강제, 실기기 미검증) |
 | `@brilliance/monetization-adapter-firebase` | Firebase Remote Config 소스 + PII 없는 Analytics 전달 (실제 프로젝트 미검증) |
 | `@brilliance/monetization-ssv` | AdMob 보상 서버 검증(SSV) — Node 서버용 (실제 콜백 미검증) |
 | `@brilliance/monetization-house-ads` | 자체 홍보 카탈로그 검증·선택·노출 상한 (`useCrossPromotion`이 사용) |
