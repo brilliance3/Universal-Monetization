@@ -1,6 +1,6 @@
 {
   "name": "@brilliance/monetization-adapter-firebase",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Firebase Remote Config source and PII-free Firebase Analytics forwarding for Universal Monetization (web SDK or @capacitor-firebase plugins)",
   "license": "MIT",
   "type": "module",
