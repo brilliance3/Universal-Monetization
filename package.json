@@ -25,6 +25,7 @@
     "versions:check": "node tools/scripts/sync-versions.mjs --check",
     "deps:check": "node tools/audit/check-deps.mjs",
     "pack:check": "pnpm build && node tools/scripts/check-pack.mjs",
+    "release:preflight": "node tools/scripts/check-registry.mjs",
     "verify": "pnpm presets:check && pnpm versions:check && pnpm deps:check && pnpm lint && pnpm typecheck && pnpm build && pnpm test:coverage",
     "changeset": "changeset",
     "release:version": "changeset version && pnpm versions:sync && pnpm install --lockfile-only",

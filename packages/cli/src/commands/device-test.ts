@@ -25,6 +25,7 @@ export const DEVICE_CHECKLIST: readonly CheckItem[] = [
   { id: 'DEV-008', platforms: ['ios'], title: 'ATT prompt after consent', how: 'The ATT prompt appears only after the UMP step, uses the NSUserTrackingUsageDescription text, and denial still allows non-personalised ads.' },
   { id: 'DEV-009', platforms: ['android'], title: 'AdMob App ID and manifest', how: 'App launches without the "missing APPLICATION_ID" crash; the Google sample app id is used in development builds only.' },
   { id: 'DEV-010', platforms: ['android', 'ios'], title: 'Remove-ads purchase', how: 'After restore/purchase of remove-ads, forced ads stop at once; opt-in rewarded ads behave per the preset.' },
+  { id: 'DEV-011', platforms: ['android', 'ios'], title: 'Banner follows the policy', how: 'With banners enabled: the test banner appears only in configured placements, never covers game controls or the safe area, disappears as soon as gameplay, purchase or sign-in starts and comes back afterwards; it is gone after remove-ads.' },
 ];
 
 export interface EvidenceEntry {

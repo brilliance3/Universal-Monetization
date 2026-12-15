@@ -1,0 +1,113 @@
+# 실기기·실계정 검증 체크리스트
+
+자동 테스트는 Mock Provider와 SDK 가짜 구현(AdMob 플러그인, AdSense 런타임, `googletag`, RevenueCat,
+Firebase)으로만 실행됩니다. 아래 항목은 **사람이 실제 기기·브라우저·계정으로 확인해야** 하며, 자동 테스트 결과만으로
+완료 처리하지 않습니다. 결과는 §7 기록 양식으로 남기고, 모바일 항목은 `bum test --record`로 증거 파일에도 기록합니다.
+
+## 0. 공통 규칙
+
+- **테스트 광고만 사용합니다.** 앱은 `testMode`(기본값 true)로 빌드합니다. AdMob은 Google 데모 ad unit(`ca-app-pub-3940256099942544/…`)이 쓰이는지, 웹은 `data-adbreak-test="on"`(AdSense)·테스트 ad unit(GPT)이 쓰이는지 먼저 확인합니다.
+- 운영 광고를 클릭하거나, 운영 ID로 반복 요청하지 않습니다(무효 트래픽 위험). 자동화 도구로 광고를 누르지 않습니다.
+- 실제 계정(AdMob, AdSense, Ad Manager, RevenueCat, App Store Connect, Google Play Console, Firebase)의 생성·설정·결제는 소유자가 직접 합니다. 인증정보·서비스 계정 키를 기록 양식이나 보고서에 넣지 않습니다.
+- 기록에는 개인정보(이메일, 광고 ID, 기기 일련번호)를 적지 않습니다. 기기는 "Pixel 8, Android 16"처럼 모델과 OS 버전만 적습니다.
+
+선행 조건: `pnpm verify` 통과, `bum validate`·`bum audit` 오류 0, 해당 예제 앱 또는 실제 앱의 개발 빌드.
+
+## 1. AdMob (Capacitor, Android·iOS)
+
+`bum test --list`의 DEV-001~DEV-011이 기준입니다. 플랫폼마다 따로 기록합니다.
+
+| ID | 확인 | 기대 결과 |
+| --- | --- | --- |
+| DEV-001 | 테스트 광고만 표시 | 모든 광고에 "Test Ad" 표시. 로그에 데모 publisher id만 등장 |
+| DEV-002 | 동의 전 광고 요청 없음 | UMP 디버그 지역 EEA, 새 설치: 동의 응답 전 광고 로드 로그 없음. 거부 시 광고 없음 |
+| DEV-003 | 동의 양식·개인정보 옵션 | 양식 표시, 앱 내 버튼으로 다시 열림, 철회 시 개인화 중단 |
+| DEV-004 | 보상형: 끝까지 봐야 보상 | 완료 → 보상 1회, 중간 종료 → 보상 없음, 회전·백그라운드 → 중복 보상 없음 |
+| DEV-005 | 전면 광고가 플레이를 끊지 않음 | 게임 진행·결제·로그인 중 전면/앱 오프닝 광고 없음, 설정된 지점과 쿨다운 준수 |
+| DEV-006 | 오디오·입력·상태 복원 | 광고 중 소리 정지, 종료 후 재개, 타이머·입력·화면 방향 유지 |
+| DEV-007 | 오프라인·광고 없음 | 비행기 모드: 광고 UI·오류 대화상자 없음, 보상 버튼 숨김/비활성, 앱 정상 |
+| DEV-008 (iOS) | ATT 순서 | UMP 다음에만 ATT, 문구는 `NSUserTrackingUsageDescription`, 거부해도 비개인화 광고 |
+| DEV-009 (Android) | App ID·manifest | "missing APPLICATION_ID" 크래시 없음, 개발 빌드는 샘플 App ID |
+| DEV-010 | 광고 제거 구매 | 구매/복원 즉시 강제 광고 중단, 보상형은 Preset대로 |
+| DEV-011 | 배너가 정책을 따름 | 설정한 화면에서만 테스트 배너, 조작부·안전 영역을 가리지 않음, 게임 진행·결제·로그인 시작 즉시 사라지고 끝나면 다시 표시, 광고 제거 후 사라짐 |
+
+추가로 확인(기록 양식의 "AdMob 추가" 행): 영수증·SSV를 켠 경우 서버 콜백 수신(§5 FB-004), 노출 수익(`paid` 이벤트) 값이 Analytics에 들어가는지.
+
+## 2. AdSense H5 Games Ads (웹 브라우저)
+
+| ID | 확인 | 기대 결과 |
+| --- | --- | --- |
+| WEB-AS-001 | 동의 전 스크립트 없음 | 개발자 도구 Network: 동의(CMP) 전 `adsbygoogle.js` 요청 없음 |
+| WEB-AS-002 | 테스트 모드 | 스크립트 태그에 `data-adbreak-test="on"`, 테스트 광고 표시 |
+| WEB-AS-003 | 보상형 | 끝까지 → 보상 1회(`adViewed`), 닫기 → 보상 없음(`adDismissed`) |
+| WEB-AS-004 | 전면 | 레벨 사이에서만 요청, 게임 진행 중 없음. API가 거절하면(`frequencyCapped` 등) 게임이 그대로 진행 |
+| WEB-AS-005 | 비개인화 | 개인화 미동의 시 `adsbygoogle.requestNonPersonalizedAds === 1` |
+| WEB-AS-006 | 실제 API 형식 | 콜백 이름·`breakStatus` 값이 어댑터와 일치(어댑터는 문서 기억 기반으로 작성됨 — 차이가 있으면 이슈로 기록) |
+
+## 3. Google Publisher Tag / Ad Manager (웹 브라우저)
+
+| ID | 확인 | 기대 결과 |
+| --- | --- | --- |
+| WEB-GPT-001 | 동의 전 스크립트 없음 | 동의 전 `gpt.js` 요청 없음 |
+| WEB-GPT-002 | 테스트 ad unit만 | 개발 빌드의 모든 요청 경로가 `testAdUnits` 값 |
+| WEB-GPT-003 | 보상형 | `rewardedSlotReady` 후 표시, 보상 지급(`rewardedSlotGranted`) 후에만 보상, 닫기만 하면 보상 없음 |
+| WEB-GPT-004 | 지원 안 되는 화면 | `defineOutOfPageSlot`이 `null`인 화면(예: 데스크톱 일부)에서 보상 버튼이 숨겨지고 오류 없음 |
+| WEB-GPT-005 | 게임 수동 전면(선택) | Ad Manager에서 형식이 활성화된 경우에만. 레벨 사이에서만 표시 |
+| WEB-GPT-006 | 배너 | 예약된 컨테이너에만 표시, 게임 진행 중 제거, 다시 허용되면 재표시 |
+| WEB-GPT-007 | 개인정보 설정 | `setPrivacySettings`에 비개인화·아동·동의 연령 플래그가 정책대로 전달 |
+
+## 4. RevenueCat (인앱 결제, 샌드박스)
+
+| ID | 확인 | 기대 결과 |
+| --- | --- | --- |
+| IAP-001 | 샌드박스 계정 | iOS Sandbox 테스터 / Google Play 라이선스 테스터로만 결제 |
+| IAP-002 | 광고 제거 구매 | 구매 직후 `adsRemoved: true`, 강제 광고·배너 즉시 중단 |
+| IAP-003 | 복원 | 재설치 후 "구매 복원" → 광고 제거 상태 복원 |
+| IAP-004 | 오프라인 | 오프라인 시작 시 마지막 권한(로컬) 유지, 결제 서버 오류로 광고가 다시 켜지지 않음 |
+| IAP-005 | 환불·만료(구독인 경우) | 샌드박스 만료 후 권한 해제가 다음 동기화에 반영 |
+
+## 5. Firebase
+
+| ID | 확인 | 기대 결과 |
+| --- | --- | --- |
+| FB-001 | Remote Config 템플릿 | `bum remote-config`로 만든 템플릿을 소유자가 게시. 앱이 값을 받고 `config_applied` 이벤트 |
+| FB-002 | 안전 하한선 | 콘솔에서 쿨다운 0·하루 한도 999 등 위험 값 설정 → SDK가 안전 하한선을 지킴(검증에 실패한 값은 거부하고 마지막 유효 설정 유지, 정책 우회 불가) |
+| FB-003 | 킬 스위치 | `monetization_kill_switch = true` 게시 → 다음 가져오기에서 모든 광고(배너 포함) 즉시 중단 |
+| FB-004 | SSV(서버 보상 검증) | `examples/firebase-functions` 배포 후 테스트 광고 시청 → 서명 검증된 콜백 1회, 위조·재전송 콜백 거부 |
+| FB-005 | Analytics | 광고 이벤트에 개인정보 없음(사용자 ID·이메일·광고 ID 미포함), 이벤트 이름·파라미터가 문서와 일치 |
+
+## 6. 완료 기준
+
+- 출시하려는 플랫폼·공급자 항목이 모두 `pass`이고 기록이 남아 있어야 합니다. `fail`이 하나라도 있으면 수정 후 그 항목을 다시 확인합니다.
+- 확인하지 않은 공급자는 README와 `docs/implementation-plan.md`에서 🟡로 둡니다.
+- 모바일: `bum test --platform android` / `--platform ios`가 종료 코드 0이어야 합니다(증거가 없으면 3).
+
+## 7. 기록 양식
+
+복사해서 `reports/verification/<날짜>-<플랫폼>.md`에 채웁니다. 모바일 항목은 같은 결과를 아래 명령으로도 기록합니다.
+
+```bash
+bum test --record DEV-004 --platform android --result pass --by QA --device "Pixel 8, Android 16" --notes "close early → no reward"
+```
+
+```markdown
+# 검증 기록 — <앱 이름> <앱 버전> / SDK <@brilliance/monetization 버전>
+
+- 날짜: YYYY-MM-DD
+- 확인자: <이니셜>
+- 빌드: <development | release candidate>, testMode = <true>
+- 기기·브라우저: <모델, OS 버전 | 브라우저 이름·버전>
+- 공급자 계정: <AdMob | AdSense | Ad Manager | RevenueCat | Firebase> (계정 이름·키는 적지 않음)
+
+| ID | 결과 (pass/fail/skip) | 관찰 내용 | 증거 (스크린샷·로그 파일 이름) |
+| --- | --- | --- | --- |
+| DEV-001 | | | |
+| DEV-002 | | | |
+| … | | | |
+
+## 실패·이슈
+- <ID>: <재현 절차> → <이슈 링크>
+
+## 확인하지 않은 항목과 이유
+- <ID>: <이유>
+```

@@ -107,7 +107,7 @@ pnpm test:e2e      # 예제 게임 Playwright (빌드 후)
 
 ## 문서
 
-[아키텍처](docs/architecture.md) · [구현 계획](docs/implementation-plan.md) · [빠른 시작](docs/quick-start.md) · [통합 가이드](docs/integration-guide.md) · [광고 정책](docs/advertising-policy.md) · [개인정보·규제](docs/privacy-compliance.md) · [Provider 가이드](docs/provider-guide.md) · [크로스플랫폼](docs/cross-platform.md) · [수익·운영비 관리](docs/revenue-management.md) · [BADS 연동](docs/bads-integration.md) · [개발 보고서](reports/development-report.md)
+[아키텍처](docs/architecture.md) · [구현 계획](docs/implementation-plan.md) · [빠른 시작](docs/quick-start.md) · [통합 가이드](docs/integration-guide.md) · [광고 정책](docs/advertising-policy.md) · [개인정보·규제](docs/privacy-compliance.md) · [Provider 가이드](docs/provider-guide.md) · [크로스플랫폼](docs/cross-platform.md) · [수익·운영비 관리](docs/revenue-management.md) · [BADS 연동](docs/bads-integration.md) · [실기기·실계정 검증](docs/verification-checklist.md) · [npm 게시](docs/release.md) · [개발 보고서](reports/development-report.md)
 
 ## 라이선스
 
