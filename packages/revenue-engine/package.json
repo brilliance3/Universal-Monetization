@@ -1,6 +1,6 @@
 {
   "name": "@brilliance/monetization-revenue-engine",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Deterministic cost-recovery calculation and policy recommendation",
   "license": "MIT",
   "type": "module",

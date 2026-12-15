@@ -1,0 +1,17 @@
+# @brilliance/monetization-adapter-firebase
+
+## 0.2.0
+
+### Minor Changes
+
+- cbba1fc: Phase 3:
+  - Firebase Remote Config source and PII-free Analytics forwarding.
+  - AdMob server-side verification (SSV) package and verification references from the AdMob adapter.
+  - `bum remote-config` template generator.
+
+### Patch Changes
+
+- Updated dependencies [0b32ed4]
+- Updated dependencies [cbba1fc]
+- Updated dependencies [89d4c55]
+  - @brilliance/monetization-config-schema@0.2.0

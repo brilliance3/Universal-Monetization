@@ -1,0 +1,18 @@
+# @brilliance/monetization-adapter-revenuecat
+
+## 0.2.0
+
+### Minor Changes
+
+- 76907d0: Phase 6:
+  - House-ad catalog engine and `useCrossPromotion`.
+  - Web ads through the AdSense H5 Ad Placement API (test mode by default).
+  - RevenueCat entitlement source for in-app purchases.
+  - `bum audit` detects direct web ad calls.
+
+### Patch Changes
+
+- Updated dependencies [0b32ed4]
+- Updated dependencies [cbba1fc]
+- Updated dependencies [89d4c55]
+  - @brilliance/monetization-config-schema@0.2.0

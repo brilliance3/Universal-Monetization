@@ -1,6 +1,6 @@
 {
   "name": "@brilliance/monetization-adapter-mock",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Deterministic mock ad provider for development and tests",
   "license": "MIT",
   "type": "module",

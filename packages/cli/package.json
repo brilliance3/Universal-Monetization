@@ -1,6 +1,6 @@
 {
   "name": "@brilliance/monetization-cli",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "bum — Brilliance Universal Monetization CLI (detect, init, validate, audit, doctor, simulate, integrate)",
   "license": "MIT",
   "type": "module",

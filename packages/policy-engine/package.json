@@ -1,6 +1,6 @@
 {
   "name": "@brilliance/monetization-policy-engine",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Pure, deterministic ad-display decision engine",
   "license": "MIT",
   "type": "module",
