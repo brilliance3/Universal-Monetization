@@ -1,0 +1,8 @@
+name: brilliance_monetization_policy
+description: >-
+  Dart port of the Universal Monetization policy engine (pure Dart, no dependencies).
+  Verified against schemas/conformance/policy-vectors.json from the TypeScript reference.
+version: 0.1.0
+publish_to: none
+environment:
+  sdk: ">=3.0.0 <4.0.0"

@@ -9,8 +9,8 @@ port to another language checkable.
 | Web (React / plain JS) | ✅ | `@brilliance/monetization` + `-react`; web ads via `-adapter-adsense` or `-adapter-gpt` (🟡 neither run against Google's scripts) |
 | Capacitor (iOS/Android) | ✅ code, ⬜ devices | `-adapter-admob`, `-adapter-firebase`, `-adapter-revenuecat`; not verified on real devices or accounts |
 | React Native | 🟡 documented, not tested | Same core + React packages; you supply storage, app-state, connectivity and an ad provider (below) |
-| Flutter (Dart) | ⬜ not implemented | Port the engines; prove the port with the conformance vectors |
-| Unity (C#) | ⬜ not implemented | Same as Flutter |
+| Flutter (Dart) | 🟡 policy engine only | `ports/dart` (pure Dart): passes all 239 policy vectors in CI. Frequency controller, core, storage and ad providers ⬜ — not a usable Flutter SDK yet |
+| Unity (C#) | 🟡 policy engine only | `ports/dotnet` (`netstandard2.1`, C# 9, Unity 2021.2+): passes all 239 policy vectors in CI. Frequency controller, core and ad providers ⬜; not run inside the Unity editor |
 
 ## Conformance vectors (for ports)
 
@@ -33,7 +33,22 @@ for each vector:
   always visible in review, and a port can pin the file version it passes.
 
 Frequency limits are inputs here (`frequency`, `newUser`): a port must also reproduce the frequency
-controller's rules (`docs/advertising-policy.md`). Vectors for it are not generated yet.
+controller's rules (`docs/advertising-policy.md`). Those are pinned by
+`schemas/conformance/frequency-vectors.json`: 17 step-based scenarios (impressions, sessions, usage,
+restarts on the same storage, clock jumps backwards and forwards, pruning) that start a fresh device at
+`startMs` and assert every `check` / `checkNewUser` result (`reason` not compared). Shape:
+`frequency-vectors.schema.json`. No port implements the frequency controller yet.
+
+## Ports
+
+| Port | Location | Run | Status |
+| --- | --- | --- | --- |
+| Dart | `ports/dart` (`lib/policy.dart`, no dependencies) | `dart run bin/conformance.dart` | ✅ 239/239 policy vectors · frequency ⬜ |
+| C# | `ports/dotnet` (`Brilliance.Monetization.Policy`, netstandard2.1) | `dotnet run --project Brilliance.Monetization.Policy.Conformance` | ✅ 239/239 policy vectors · frequency ⬜ |
+
+Both are checked by the `ports` CI job and by a mutation check when they were written (a changed step or
+request flag makes the runner fail). They are not published (pub.dev / NuGet / UPM) and take no part in the
+TypeScript release.
 
 ## React Native
 

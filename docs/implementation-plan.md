@@ -28,7 +28,7 @@
 | --- | --- | --- |
 | AdMob / AdSense / 기타 실제 광고 공급자 Adapter | 🟡 | AdMob(Capacitor) Phase 2, AdSense H5(웹) Phase 6, GPT(웹) Phase 7 — 아래 표 참조. 기타 ⬜ |
 | Google UMP 동의 Adapter, iOS ATT | 🟡 | Phase 2 구현(Capacitor). 실기기 미검증 |
-| Capacitor / React Native / Flutter / Unity / 네이티브 바인딩 | 🟡 | Capacitor는 Adapter + 예제(Phase 2). React Native는 문서화만(Phase 6, 미검증). Flutter·Unity ⬜ (정책 적합성 벡터 제공) |
+| Capacitor / React Native / Flutter / Unity / 네이티브 바인딩 | 🟡 | Capacitor는 Adapter + 예제(Phase 2). React Native는 문서화만(Phase 6, 미검증). Flutter(Dart)·Unity(C#)는 정책 엔진 포팅만 🟡(Phase 7, 벡터 239/239 통과), 바인딩·광고 공급자 ⬜ |
 | 인앱결제(Google Play Billing, StoreKit) | 🟡 | Phase 6: RevenueCat(Capacitor) `EntitlementSource`. 스토어 직접 연동·실제 구매 미검증 |
 | Firebase Remote Config / Analytics / Functions Adapter | 🟡 | Phase 3 구현 — 아래 표 참조. 실제 프로젝트 미검증 |
 | 서버 측 보상 검증(SSV) 엔드포인트 | 🟡 | Phase 3 구현(`packages/ssv`, Functions 예제). 배포·실제 콜백 미검증 |
@@ -116,7 +116,7 @@
 | 6.1 House Ad 카탈로그·`useCrossPromotion` | ✅ | `packages/house-ads`(엔진: 카탈로그 검증, 기간·로캘·플랫폼·컨텍스트·아동 안전 필터, 가중치 선택, 24시간 노출 상한·직전 항목 회피, 시계 되감기 안전). `schemas/house-ad-catalog.schema.json` 계약 테스트. React `useCrossPromotion`(정책 `house_ad` 판단 + 프리미엄·아동 제한). react-game 예제·E2E |
 | 6.2 웹 광고 | 🟡 | `packages/adapter-adsense`: AdSense H5 Games Ad Placement API(rewarded·interstitial), 동의 후에만 스크립트 로드, 기본 테스트 모드(`data-adbreak-test="on"`), 비개인화 요청, 아동 대상 요청 거부. 가짜 런타임 + 공급자 계약 키트로 검증. `bum audit`가 `adBreak(`·`adsbygoogle.push(`·`googletag.display` 직접 호출을 UM001로 검출. **API 형식은 문서 기억에 기반, Google 스크립트·AdSense 계정으로 실행하지 않음.** GPT는 Phase 7(7.4), 웹 CMP ⬜ |
 | 6.3 인앱결제 Adapter | 🟡 | `packages/adapter-revenuecat`: RevenueCat Capacitor `getCustomerInfo`/`restorePurchases` → `Entitlements`(활성 entitlement만, remove-ads 매핑). 실제 `@revenuecat/purchases-capacitor@15.2.0` 타입 계약 테스트, SDK 통합 테스트(remove-ads → 전면 광고 차단, 오프라인 시 캐시 유지). **RevenueCat 프로젝트·스토어 샌드박스 구매·실기기 미검증.** StoreKit/Play Billing 직접 연동 ⬜ |
-| 6.4 React Native·Flutter·Unity | 🟡 | `schemas/conformance/policy-vectors.json`(239개, TS 엔진에서 생성, `pnpm conformance:sync`, 계약 테스트가 불일치 검출) — 다른 언어 포팅의 기준. React Native 사용법 문서(`docs/cross-platform.md`, RN 런타임 미검증). **Flutter·Unity 바인딩 ⬜**(SDK·런타임 없음). 빈도 제어 벡터 ⬜ |
+| 6.4 React Native·Flutter·Unity | 🟡 | `schemas/conformance/policy-vectors.json`(239개, TS 엔진에서 생성, `pnpm conformance:sync`, 계약 테스트가 불일치 검출) — 다른 언어 포팅의 기준. React Native 사용법 문서(`docs/cross-platform.md`, RN 런타임 미검증). Flutter·Unity: Phase 7(7.7) 참조. 빈도 제어 벡터는 Phase 7(7.1) |
 
 **하지 않은 것(의도):** 엔진 패키지를 RN 전용으로 복제하지 않음(같은 코드 사용), 실제 광고·결제 계정 사용 없음.
 
