@@ -388,3 +388,38 @@ node packages/cli/dist/bin.js audit --root examples/react-game --out "$PWD/repor
 
 - npm 첫 게시(`@brilliance` scope 소유 확인, `access` 결정, `NPM_TOKEN`, `release` 환경 승인)
 - AdMob·AdSense·Ad Manager·RevenueCat·Firebase 실제 계정 작업
+
+## 15. Phase 8 결과
+
+- 작성일: 2026-12-15
+- 기반 커밋: `371efd3` (0.3.0 버전 PR #6 머지)
+
+### 15.1 검증 결과
+
+| 항목 | 결과 |
+| --- | --- |
+| `pnpm verify` | ✅ (TypeScript 코드 변경 없음, 수치는 Phase 7과 같음) |
+| Dart 포팅 (Dart 3.14.4) | ✅ `dart analyze --fatal-infos` 0건, 정책 벡터 239 / 239, 빈도 시나리오 17 / 17(판정 40개), 저장 상태 검사 통과 |
+| C# 포팅 (.NET SDK 8.0.134, netstandard2.1) | ✅ 경고 0(경고=오류), 정책 벡터 239 / 239, 빈도 시나리오 17 / 17(판정 40개), 저장 상태 검사 통과 |
+| 변이 검사 | ✅ Dart: 시계 되감기 무시 → 3건 실패, 24시간 창 경계 `>`→`>=` → 2건 실패. C#: 세션 상한 비교 `>=`→`>` → 1건 실패. 두 포팅 모두 모르는 필드를 버리면 저장 상태 검사 1건 실패. 모두 원복 |
+| 변이 검사로 확인된 한계 | 기록 정리 기간(2일)을 늘려도 벡터는 실패하지 않음: 정리는 저장 크기만 제한하고 판정(24시간 창)에는 영향이 없기 때문 |
+
+### 15.2 구현 내역
+
+`docs/implementation-plan.md`의 Phase 8 표 참조(8.1 🟡).
+
+### 15.3 이번 단계에서 발견해 고친 결함
+
+| 발견 경로 | 결함 | 영향 | 수정 |
+| --- | --- | --- | --- |
+| CodeQL (PR #5) | `release:preflight`가 패키지 이름의 첫 `/`만 이스케이프(`js/incomplete-sanitization`) | npm 이름에는 `/`가 하나뿐이라 실제 동작 영향 없음 | 모든 `/`를 이스케이프(PR #5에 포함, 31358e8) |
+| 문서 점검 | CI 상태가 "GitHub에서 아직 실행되지 않음"으로 남아 있음, provider-guide에 GPT ⬜ 중복 행, architecture 대상 버전 0.1.0 | 문서 상태 표기가 실제와 다름 | 실제 상태로 수정 |
+
+### 15.4 검증되지 않은 것
+
+- Dart·C# 포팅: Flutter 앱·Unity 에디터 안에서 실행하지 않음, SharedPreferences·PlayerPrefs와 함께 실행하지 않음, Core 생명주기·동의·광고 공급자 포팅 없음
+- 그 밖에는 14.4와 같음
+
+### 15.5 사용자 승인이 필요해 진행하지 않은 것
+
+14.5와 같음.

@@ -93,7 +93,6 @@ createMonetization({
 | AdMob SSV 서버 검증 — `@brilliance/monetization-ssv` | 3 | 🟡 구현·자동 테스트 완료(로컬 생성 키), 실제 AdMob 콜백 미검증 |
 | AdSense H5 Ad Placement API (웹) — `@brilliance/monetization-adapter-adsense` | 6 | 🟡 구현·가짜 런타임 테스트 완료, Google 스크립트·AdSense 계정 미검증 |
 | Google Publisher Tag (웹, Ad Manager) — `@brilliance/monetization-adapter-gpt` | 7 | 🟡 rewarded·게임 수동 전면(opt-in)·banner. 가짜 `googletag` + 공식 타입 계약 테스트만, gpt.js·Ad Manager 네트워크 미검증 |
-| Google Publisher Tag (웹) | 6 | ⬜ |
 | AdMob (React Native / Flutter / Unity) | 6 | ⬜ (`docs/cross-platform.md`: RN은 앱이 Provider 작성, 포팅은 적합성 벡터 기준) |
 | 인앱결제 `EntitlementSource` — RevenueCat(Capacitor) `@brilliance/monetization-adapter-revenuecat` | 6 | 🟡 구현·실제 타입 계약 테스트 완료, 스토어 구매 미검증 |
 | 인앱결제 Play Billing / StoreKit 직접 | 6 | ⬜ |
