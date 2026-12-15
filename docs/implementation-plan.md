@@ -61,7 +61,7 @@
 | 2.3 UMP + ATT ConsentAdapter | 🟡 | `createAdMobConsentAdapter`. `canRequestAds` 전 SDK 초기화·광고 요청 0회를 통합 테스트로 확인(`tests/integration/admob.test.ts`, 가짜 플러그인 호출 기록 기준). 실제 UMP 폼·ATT 프롬프트는 실기기 미검증 |
 | 2.4 Provider 계약 테스트 키트 | ✅ | `tests/contract/provider-kit.ts` — 결과 스키마, 상태별 노출·보상, 중복 콜백, 지연 보상, 멈춘 SDK, core 경유 보상 1회. Mock·AdMob 둘 다 통과 |
 | 2.5 `bum integrate --apply` | ✅ | 깨끗한 git 트리에서만 적용, 적용 전 diff 표시, 되돌리기 안내. 새 파일·package.json·`<App />` 1곳 감싸기만 수정. 의존성 설치는 하지 않음 |
-| 2.6 `bum migrate` | ✅ | UM001 지점별 교체 계획(읽기 전용). `--apply`는 ⬜(종료 코드 2) |
+| 2.6 `bum migrate` | ✅ | UM001 파일의 모든 직접 호출 지점별 교체 계획. `--apply`(Phase 7)는 깨끗한 git 트리에서 각 지점 위에 `TODO(bum-migrate UM001)` 주석만 넣음(멱등). 호출 자체의 자동 재작성은 하지 않음 — 보상 처리·앱 흐름은 사람이 판단 |
 | 2.7 `bum test` | ✅ | 기기 체크리스트 10항목, 사람이 기록한 결과만 증거(`monetization.device-evidence.json`), 증거 없으면 종료 코드 3 |
 | 2.8 Capacitor 예제 앱 | 🟡 | `examples/capacitor-game`: 웹 빌드·audit --strict·브라우저 스모크 ✅, Android 프로젝트 생성 ✅. **Gradle 빌드 미실행**(개발 환경에 Android SDK 없음, 수동 워크플로 `android-example.yml` 미실행), iOS 프로젝트 미생성, 실기기 ⬜ |
 

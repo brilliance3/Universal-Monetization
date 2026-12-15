@@ -56,7 +56,7 @@ bum doctor                     # 설정 진단
 bum simulate --revenue 75000 --cost 50000   # 운영비 충당률 시뮬레이션
 bum integrate                  # 통합 계획 + diff (dry run)
 bum integrate --apply          # 적용 (깨끗한 git 트리에서만)
-bum migrate                    # 직접 광고 SDK 호출 → SDK 교체 계획
+bum migrate [--apply]          # 직접 광고 SDK 호출 → SDK 교체 계획 (--apply: 각 지점에 TODO 표시, 코드는 바꾸지 않음)
 bum test --list                # 실기기 검증 체크리스트 (증거 없으면 종료 코드 3)
 bum remote-config              # Firebase Remote Config 템플릿 생성 (게시하지 않음)
 bum report --revenue-file admob.json         # 수익 내보내기 + 운영비 → 충당률 보고서 (API 호출 없음)

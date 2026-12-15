@@ -4,7 +4,7 @@
 
 > **현재 범위:** Capacitor 앱은 AdMob + UMP/ATT Adapter(`@brilliance/monetization-adapter-admob`, 테스트 광고 전용, 실기기 미검증)를 쓸 수 있습니다. 그 외 플랫폼은 Mock Provider로 정책 흐름을 완성해 두고 Adapter가 나오면 `provider`만 바꿉니다. Firebase Remote Config·Analytics(`@brilliance/monetization-adapter-firebase`)와 AdMob SSV 서버 검증(`@brilliance/monetization-ssv`, `examples/firebase-functions`)은 Phase 3에서 추가됐고, 실제 Firebase 프로젝트에서는 검증하지 않았습니다. 인앱결제 Adapter는 아직 없습니다.
 >
-> 자동 적용: 깨끗한 git 트리에서 `bum integrate`로 diff를 확인하고 `bum integrate --apply`로 적용합니다. 기존 직접 광고 호출은 `bum migrate`가 교체 계획을 만듭니다.
+> 자동 적용: 깨끗한 git 트리에서 `bum integrate`로 diff를 확인하고 `bum integrate --apply`로 적용합니다. 기존 직접 광고 호출은 `bum migrate`가 교체 계획을 만들고, `bum migrate --apply`가 각 지점에 TODO 주석을 남깁니다(호출 코드는 직접 바꿔야 하며, 바꾸기 전까지 `bum audit` UM001은 남습니다).
 
 ## 0. 사전 확인
 

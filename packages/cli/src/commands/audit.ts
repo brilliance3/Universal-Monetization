@@ -12,7 +12,7 @@ const GOOGLE_TEST_PUBLISHER = '3940256099942544';
 const AD_UNIT_RE = /ca-app-pub-(\d{16})[/~](\d{8,12})/g;
 
 /** Direct ad-SDK show calls that bypass the policy engine. */
-const DIRECT_SHOW_RE = /\b(AdMob\.(showInterstitial|showRewardVideoAd|showRewardInterstitialAd|showBanner|prepareInterstitial)|InterstitialAd\.(createForAdRequest|load)|RewardedAd\.(createForAdRequest|load)|AppOpenAd\.(createForAdRequest|load)|RewardedAd\.load|InterstitialAd\.load|GADInterstitialAd|GADRewardedAd|adBreak\s*\(\s*\{|adsbygoogle\s*(?:\|\|\s*\[\]\s*\))?\s*\.push\s*\(|googletag\.(?:display|defineOutOfPageSlot)\b)/;
+export const DIRECT_SHOW_RE = /\b(AdMob\.(showInterstitial|showRewardVideoAd|showRewardInterstitialAd|showBanner|prepareInterstitial)|InterstitialAd\.(createForAdRequest|load)|RewardedAd\.(createForAdRequest|load)|AppOpenAd\.(createForAdRequest|load)|RewardedAd\.load|InterstitialAd\.load|GADInterstitialAd|GADRewardedAd|adBreak\s*\(\s*\{|adsbygoogle\s*(?:\|\|\s*\[\]\s*\))?\s*\.push\s*\(|googletag\.(?:display|defineOutOfPageSlot)\b)/;
 
 /** Consent API usage (Google UMP / Apple ATT / this SDK's ConsentAdapter). Ad plugins bundle UMP, so usage matters, not presence. */
 const CONSENT_API_RE = /\b(requestConsentInfo(Update)?|showConsentForm|loadAndShowConsentFormIfRequired|AdsConsent\.|ConsentInformation|UMPConsentInformation|requestTrackingAuthorization|trackingAuthorizationStatus|ConsentAdapter|create\w*ConsentAdapter|initialConsent)\b/;

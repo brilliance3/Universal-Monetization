@@ -356,12 +356,49 @@ describe('bum migrate', () => {
     expect(rep.status).toBe('warning');
     const sites = rep.data.sites as { file: string; kind: string; replacement: string }[];
     expect(sites.every((s) => s.file === 'src/ads.ts')).toBe(true);
-    expect(sites.map((s) => s.kind).sort()).toEqual(['import', 'show']);
+    expect(sites.map((s) => s.kind).sort()).toEqual(['import', 'show', 'show']);
+    expect(sites.map((s) => s.line)).toEqual([1, 3, 5]);
+    expect(sites[2]!.replacement).toMatch(/showRewarded/);
     expect(sites.find((s) => s.kind === 'show')!.replacement).toMatch(/showInterstitial/);
     expect(readFileSync(join(dir, 'src/ads.ts'), 'utf8')).toBe(ads);
     expect(existsSync(join(dir, 'reports/migration-plan.md'))).toBe(true);
-    expect((await bum(dir, 'migrate', '--apply')).stderr).toMatch(/not implemented yet/);
     expect((await bum(project({ 'package.json': pkg({}) }), 'migrate', '--no-save', '--format', 'json')).json().status).toBe('pass');
+  });
+
+  it('--apply marks every site with a TODO, never rewrites the call, and is idempotent', async () => {
+    const ads = "import { AdMob } from '@capacitor-community/admob';\nexport async function between() {\n  await AdMob.showInterstitial();\n}\nexport const banner = () => AdMob.showBanner({ adId: 'x' });\n";
+    const files = { 'package.json': pkg({ dependencies: { '@capacitor-community/admob': '9' } }), 'src/ads.ts': ads, '.gitignore': 'reports/\n' };
+
+    const dirty = project(files);
+    const refused = await bum(dirty, 'migrate', '--apply');
+    expect(refused.code).toBe(EXIT.VIOLATION);
+    expect(refused.stderr).toMatch(/refused: not a git repository/);
+    expect(readFileSync(join(dirty, 'src/ads.ts'), 'utf8')).toBe(ads);
+
+    const dir = gitProject(files);
+    const r = await bum(dir, 'migrate', '--apply', '--format', 'json');
+    expect(r.code).toBe(EXIT.OK);
+    const rep = r.json();
+    expect(reportSchema(rep)).toBe(true);
+    expect(rep.summary).toMatchObject({ filesChanged: 1, alreadyAnnotated: 0 });
+    expect(rep.summary.annotated).toBe(rep.summary.sites);
+    expect(rep.data.filesChanged).toEqual(['src/ads.ts']);
+    const after = readFileSync(join(dir, 'src/ads.ts'), 'utf8');
+    const lines = after.split('\n');
+    // Original lines are all still there, unchanged; only comments were added.
+    expect(lines.filter((l) => !l.includes('TODO(bum-migrate UM001)')).join('\n')).toBe(ads);
+    const i = lines.indexOf('  await AdMob.showInterstitial();');
+    expect(lines[i - 1]).toMatch(/^  \/\/ TODO\(bum-migrate UM001\): await monetization\.showInterstitial/);
+    expect(after).toMatch(/TODO\(bum-migrate UM001\): await monetization\.showBanner/);
+    // The markers do not hide the bypass: the audit still reports it until it is migrated.
+    expect((await bum(dir, 'audit', '--no-save', '--format', 'json')).json().findings.some((f: { id: string }) => f.id === 'UM001')).toBe(true);
+
+    git(dir, 'add', '-A');
+    git(dir, 'commit', '-q', '-m', 'marked');
+    const again = await bum(dir, 'migrate', '--apply', '--no-save', '--format', 'json');
+    expect(again.json().summary).toMatchObject({ annotated: 0, filesChanged: 0 });
+    expect(again.json().summary.alreadyAnnotated).toBe(rep.summary.sites);
+    expect(readFileSync(join(dir, 'src/ads.ts'), 'utf8')).toBe(after);
   });
 });
 
