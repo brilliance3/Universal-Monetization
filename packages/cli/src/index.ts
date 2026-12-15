@@ -17,7 +17,7 @@ import { makeReport, reportMarkdown, saveReport, statusFromFindings, type Findin
 import { audit, stripSchema } from './commands/audit.js';
 import { detect, detectText } from './commands/detect.js';
 import { gitClean, planIntegrationChanges } from './commands/integrate.js';
-import { planMigration } from './commands/migrate.js';
+import { applyMigration, planMigration } from './commands/migrate.js';
 import { DEVICE_CHECKLIST, EVIDENCE_FILE, evaluateChecklist, readEvidence, writeEvidence, type DevicePlatform } from './commands/device-test.js';
 import { unifiedDiff } from './diff.js';
 import { remoteConfigTemplate } from './commands/remote-config.js';
@@ -39,7 +39,7 @@ Implemented:
   doctor                 Diagnose SDK setup and environment
   simulate               Cost-recovery simulation → reports/revenue-simulation.json
   integrate              Integration plan + diff; --apply writes it (clean git tree only)
-  migrate                Plan to route direct ad-SDK calls (UM001) through the SDK
+  migrate                Plan to route direct ad-SDK calls (UM001) through the SDK; --apply marks each site (clean git tree only)
   test                   Device verification checklist; record human-verified results
   remote-config          Firebase Remote Config template from monetization.config.json
   report                 Revenue (AdMob/BigQuery export files) vs operating cost → reports/revenue-report.{json,md}
@@ -366,22 +366,43 @@ async function cmdIntegrate(argv: string[], io: Io): Promise<number> {
 
 async function cmdMigrate(argv: string[], io: Io): Promise<number> {
   const { flags } = parse(argv, { apply: { type: 'boolean' } }, io.cwd);
-  if (flags.help) { io.out('bum migrate [--format text|json|md] [--no-save]   Read-only plan for direct ad-SDK calls (UM001).'); return EXIT.OK; }
-  if (flags['apply']) { io.err('bum migrate --apply: not implemented yet — automatic rewriting is planned; apply the plan by hand (or with the Claude Code skill).'); return EXIT.ERROR; }
+  if (flags.help) {
+    io.out([
+      'bum migrate [--format text|json|md] [--no-save]   Read-only plan for direct ad-SDK calls (UM001).',
+      'bum migrate --apply                              Put a TODO(bum-migrate UM001) comment with the replacement above each site.',
+      '                                                 Never rewrites the calls themselves. Git tree must be clean; re-runs skip marked sites.',
+    ].join('\n'));
+    return EXIT.OK;
+  }
   const root = rootOf(flags, io);
+  const apply = flags['apply'] === true;
+  if (apply) {
+    const git = gitClean(root);
+    if (!git.ok) { io.err(`bum migrate --apply refused: ${git.reason}. Nothing was changed.`); return EXIT.VIOLATION; }
+  }
   const { sites, filesScanned } = planMigration(root);
+  const applied = apply ? applyMigration(root, sites) : null;
   const report = makeReport(io, root, 'monetization-migration-plan', {
     status: sites.length ? 'warning' : 'pass',
-    summary: { sites: sites.length, files: new Set(sites.map((s) => s.file)).size, filesScanned },
-    data: { sites },
-    limitations: ['Read-only: no file is modified.', 'Pattern-based detection (same rules as bum audit UM001); calls built dynamically are not found.'],
+    summary: {
+      sites: sites.length, files: new Set(sites.map((s) => s.file)).size, filesScanned,
+      ...(applied ? { annotated: applied.annotated, alreadyAnnotated: applied.alreadyAnnotated, filesChanged: applied.files.length } : {}),
+    },
+    data: { sites, ...(applied ? { filesChanged: applied.files } : {}) },
+    limitations: [
+      applied ? 'Only TODO comments were added; every call still has to be routed through the SDK by hand, so UM001 remains until then.' : 'Read-only: no file is modified.',
+      'Pattern-based detection (same rules as bum audit UM001); calls built dynamically are not found.',
+    ],
   });
   const body = sites.length
     ? sites.map((s, i) => `${i + 1}. \`${s.file}${s.line ? `:${s.line}` : ''}\` (${s.kind})\n   - now: \`${s.code}\`\n   - use: ${s.replacement}`).join('\n')
     : 'No direct ad-SDK use found outside the adapter layer.';
-  const md = reportMarkdown(report, 'Migration plan (dry run)', `## Sites\n\n${body}\n\nAfter migrating, run \`bum audit\` — UM001 must be gone.\n`);
+  const appliedNote = applied
+    ? `Marked ${applied.annotated} site(s) in ${applied.files.length} file(s)${applied.alreadyAnnotated ? `; ${applied.alreadyAnnotated} already marked` : ''}. Review with \`git diff\`; search for TODO(bum-migrate UM001).`
+    : '';
+  const md = reportMarkdown(report, applied ? 'Migration plan (sites marked)' : 'Migration plan (dry run)', `## Sites\n\n${body}\n\n${appliedNote ? `${appliedNote}\n\n` : ''}After migrating, run \`bum audit\` — UM001 must be gone.\n`);
   const saved = flags.save ? saveReport(root, flags.out, 'migration-plan', report, md) : [];
-  emit(io, flags, report, `Migration plan: ${sites.length} site(s) in ${report.summary['files']} file(s)\n\n${body}`, md);
+  emit(io, flags, report, `Migration plan: ${sites.length} site(s) in ${report.summary['files']} file(s)\n\n${body}${appliedNote ? `\n\n${appliedNote}` : ''}`, md);
   savedNote(io, flags, saved, root);
   return EXIT.OK;
 }

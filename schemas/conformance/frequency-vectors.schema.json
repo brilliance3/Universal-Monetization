@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/brilliance3/universal-monetization/schemas/conformance/frequency-vectors.schema.json",
+  "title": "Frequency controller conformance vectors",
+  "description": "Shape of frequency-vectors.json. Each scenario's frequency is a FrequencyConfig (monetization.schema.json, frequency).",
+  "type": "object",
+  "required": ["version", "description", "startMs", "scenarios"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "version": { "const": 1 },
+    "description": { "type": "string" },
+    "startMs": { "type": "integer" },
+    "scenarios": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "frequency", "steps"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9_+./-]+$" },
+          "frequency": { "type": "object" },
+          "steps": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/step" } }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "check": {
+      "type": "object",
+      "required": ["ok"],
+      "additionalProperties": false,
+      "properties": {
+        "ok": { "type": "boolean" },
+        "code": { "enum": ["COOLDOWN_ACTIVE", "DAILY_LIMIT_REACHED", "SESSION_LIMIT_REACHED", "NEW_USER_PROTECTION"] },
+        "retryAfterMs": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "step": {
+      "oneOf": [
+        { "type": "object", "additionalProperties": false, "required": ["op", "ms"], "properties": { "op": { "const": "advance" }, "ms": { "type": "integer", "minimum": 0 } } },
+        { "type": "object", "additionalProperties": false, "required": ["op", "ms"], "properties": { "op": { "const": "setClock" }, "ms": { "type": "integer" } } },
+        { "type": "object", "additionalProperties": false, "required": ["op", "format"], "properties": { "op": { "const": "impression" }, "format": { "type": "string" } } },
+        { "type": "object", "additionalProperties": false, "required": ["op"], "properties": { "op": { "const": "sessionCompleted" } } },
+        { "type": "object", "additionalProperties": false, "required": ["op", "ms"], "properties": { "op": { "const": "usage" }, "ms": { "type": "integer" } } },
+        { "type": "object", "additionalProperties": false, "required": ["op"], "properties": { "op": { "const": "restart" } } },
+        { "type": "object", "additionalProperties": false, "required": ["op", "format", "expected"], "properties": { "op": { "const": "check" }, "format": { "type": "string" }, "expected": { "$ref": "#/$defs/check" } } },
+        { "type": "object", "additionalProperties": false, "required": ["op", "expected"], "properties": { "op": { "const": "checkNewUser" }, "expected": { "$ref": "#/$defs/check" } } }
+      ]
+    }
+  }
+}

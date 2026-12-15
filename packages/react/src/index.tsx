@@ -197,6 +197,44 @@ export function useEntitlements(): {
   return { entitlements, setEntitlements, restore };
 }
 
+export interface UseBannerOptions {
+  /** Placement id (defaults to the current context). */
+  placement?: string;
+  /** Set false to remove the banner without unmounting the component. Default true. */
+  enabled?: boolean;
+}
+
+export interface UseBanner {
+  /** True while a banner is on screen: reserve its space in your layout. */
+  visible: boolean;
+  decision: PolicyDecision;
+}
+
+/**
+ * Keep a banner on screen while the component is mounted. The SDK takes it down by itself
+ * when the policy stops allowing it (gameplay, payment, consent withdrawn, ad removal bought…)
+ * and puts it back when allowed again. It is removed on unmount.
+ */
+export function useBanner(options: UseBannerOptions = {}): UseBanner {
+  const m = useMonetization();
+  const decision = useAdDecision('banner');
+  const version = useMonetizationVersion(m);
+  const [visible, setVisible] = useState(() => m.isBannerVisible());
+  const enabled = options.enabled !== false;
+  const placement = options.placement;
+  useEffect(() => {
+    if (!enabled) return undefined;
+    let active = true;
+    void m.showBanner(placement ? { placement } : {}).then(() => { if (active) setVisible(m.isBannerVisible()); });
+    return () => {
+      active = false;
+      void m.hideBanner();
+    };
+  }, [m, enabled, placement]);
+  useEffect(() => setVisible(m.isBannerVisible()), [m, version]);
+  return { visible, decision };
+}
+
 export interface UseCrossPromotionOptions {
   /** Validated catalog (`validateCatalog`), or null while it loads. */
   catalog: HouseAdCatalog | null;

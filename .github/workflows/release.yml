@@ -67,6 +67,8 @@ jobs:
       - run: pnpm verify
       - name: Package tarballs
         run: node tools/scripts/check-pack.mjs
+      - name: Registry preflight (no version already published)
+        run: node tools/scripts/check-registry.mjs
       - run: pnpm changeset publish
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

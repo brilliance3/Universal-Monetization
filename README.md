@@ -56,7 +56,7 @@ bum doctor                     # 설정 진단
 bum simulate --revenue 75000 --cost 50000   # 운영비 충당률 시뮬레이션
 bum integrate                  # 통합 계획 + diff (dry run)
 bum integrate --apply          # 적용 (깨끗한 git 트리에서만)
-bum migrate                    # 직접 광고 SDK 호출 → SDK 교체 계획
+bum migrate [--apply]          # 직접 광고 SDK 호출 → SDK 교체 계획 (--apply: 각 지점에 TODO 표시, 코드는 바꾸지 않음)
 bum test --list                # 실기기 검증 체크리스트 (증거 없으면 종료 코드 3)
 bum remote-config              # Firebase Remote Config 템플릿 생성 (게시하지 않음)
 bum report --revenue-file admob.json         # 수익 내보내기 + 운영비 → 충당률 보고서 (API 호출 없음)
@@ -80,11 +80,12 @@ bum disable --apply            # 광고 비활성화
 | `@brilliance/monetization-revenue-engine` | 운영비 충당률 계산 및 규칙 기반 권고 |
 | `@brilliance/monetization-adapter-storage` | 메모리 / Web Storage / 비동기 KV 저장소 |
 | `@brilliance/monetization-adapter-mock` | 네트워크를 쓰지 않는 결정론적 Mock Provider |
-| `@brilliance/monetization-adapter-admob` | AdMob(Capacitor) Provider + UMP/ATT ConsentAdapter (테스트 광고 강제, 실기기 미검증) |
+| `@brilliance/monetization-adapter-admob` | AdMob(Capacitor) Provider(보상형·전면·앱 오프닝·배너) + UMP/ATT ConsentAdapter (테스트 광고 강제, 실기기 미검증) |
 | `@brilliance/monetization-adapter-firebase` | Firebase Remote Config 소스 + PII 없는 Analytics 전달 (실제 프로젝트 미검증) |
 | `@brilliance/monetization-ssv` | AdMob 보상 서버 검증(SSV) — Node 서버용 (실제 콜백 미검증) |
 | `@brilliance/monetization-house-ads` | 자체 홍보 카탈로그 검증·선택·노출 상한 (`useCrossPromotion`이 사용) |
 | `@brilliance/monetization-adapter-adsense` | 웹 광고: AdSense H5 Ad Placement API Provider (테스트 모드 기본, 실제 계정 미검증) |
+| `@brilliance/monetization-adapter-gpt` | 웹 광고: Google Publisher Tag(Ad Manager) rewarded·게임 수동 전면·banner Provider (테스트 모드에서는 테스트 ad unit만, 실제 계정 미검증) |
 | `@brilliance/monetization-adapter-revenuecat` | 인앱결제: RevenueCat(Capacitor) EntitlementSource (실제 스토어 미검증) |
 | `@brilliance/monetization-react` | React 바인딩 |
 | `@brilliance/monetization-cli` | `bum` CLI |
@@ -106,7 +107,7 @@ pnpm test:e2e      # 예제 게임 Playwright (빌드 후)
 
 ## 문서
 
-[아키텍처](docs/architecture.md) · [구현 계획](docs/implementation-plan.md) · [빠른 시작](docs/quick-start.md) · [통합 가이드](docs/integration-guide.md) · [광고 정책](docs/advertising-policy.md) · [개인정보·규제](docs/privacy-compliance.md) · [Provider 가이드](docs/provider-guide.md) · [크로스플랫폼](docs/cross-platform.md) · [수익·운영비 관리](docs/revenue-management.md) · [BADS 연동](docs/bads-integration.md) · [개발 보고서](reports/development-report.md)
+[아키텍처](docs/architecture.md) · [구현 계획](docs/implementation-plan.md) · [빠른 시작](docs/quick-start.md) · [통합 가이드](docs/integration-guide.md) · [광고 정책](docs/advertising-policy.md) · [개인정보·규제](docs/privacy-compliance.md) · [Provider 가이드](docs/provider-guide.md) · [크로스플랫폼](docs/cross-platform.md) · [수익·운영비 관리](docs/revenue-management.md) · [BADS 연동](docs/bads-integration.md) · [실기기·실계정 검증](docs/verification-checklist.md) · [npm 게시](docs/release.md) · [개발 보고서](reports/development-report.md)
 
 ## 라이선스
 

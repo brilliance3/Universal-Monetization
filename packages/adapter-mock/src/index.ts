@@ -19,7 +19,7 @@ import {
 export type MockOutcome = 'completed' | 'dismissed' | 'failed' | 'no_fill' | 'throw' | 'hang';
 
 export interface MockCall {
-  method: 'initialize' | 'isReady' | 'preload' | 'show' | 'destroy';
+  method: 'initialize' | 'isReady' | 'preload' | 'show' | 'hide' | 'destroy';
   format?: AdFormat;
   request?: AdRequest;
   config?: ProviderConfig;
@@ -109,6 +109,9 @@ export function createMockProvider(options: MockProviderOptions = {}): MockProvi
       } finally {
         inFlight--;
       }
+    },
+    async hide(format) {
+      calls.push({ method: 'hide', format });
     },
     async destroy() {
       calls.push({ method: 'destroy' });

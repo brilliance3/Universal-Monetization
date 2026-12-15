@@ -55,3 +55,27 @@ describeProviderContract({
     };
   },
 });
+
+describeProviderContract({
+  name: 'gpt (fake googletag)',
+  formats: ['rewarded', 'interstitial'],
+  settlesHungShowItself: true,
+  rewardCallback: false,
+  async create() {
+    const { createGptProvider } = await import('@brilliance/monetization-adapter-gpt');
+    const { fakeGptPage } = await import('../fixtures/fake-gpt.js');
+    const page = fakeGptPage();
+    const provider = createGptProvider({
+      window: page.win, loadScript: page.loadScript, maxShowMs: 40, gameManualInterstitial: true,
+      testAdUnits: { rewarded: '/6355419/test/rewarded', interstitial: '/6355419/test/gmi' },
+    });
+    return {
+      provider,
+      script(format: AdFormat, outcome: ScriptedOutcome) {
+        const next = outcome === 'completed' ? 'granted' : outcome === 'dismissed' ? 'closed_early' : outcome === 'no_fill' ? 'empty' : outcome === 'failed' ? 'not_visible' : 'hang';
+        if (format === 'rewarded') page.gt.next.rewarded = next; else page.gt.next.interstitial = next;
+      },
+      duplicateCallbacks: () => { page.gt.duplicateEvents = true; },
+    };
+  },
+});

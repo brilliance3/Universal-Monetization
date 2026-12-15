@@ -24,7 +24,7 @@
                                   @brilliance/monetization  (core)
                      ┌──────────────┬───────────┼────────────┬──────────────┐
              adapter-storage   adapter-mock   policy-engine  reward-engine  revenue-engine
-             (adapter-admob·adsense·revenuecat·firebase: 앱이 직접 주입 — core는 의존하지 않음)
+             (adapter-admob·adsense·gpt·revenuecat·firebase: 앱이 직접 주입 — core는 의존하지 않음)
                                                │      │
                                   context-engine  frequency-controller
                                                │      │
@@ -38,7 +38,7 @@
 | 0 계약 | config-schema | 없음 |
 | 1 엔진 | context-engine, frequency-controller, reward-engine, revenue-engine, house-ads | config-schema |
 | 1 엔진 | policy-engine | config-schema, context-engine, frequency-controller |
-| 1 어댑터 | adapter-storage, adapter-mock, adapter-admob, adapter-adsense, adapter-revenuecat, adapter-firebase | config-schema (광고·결제 SDK는 선택적 peer 또는 런타임 주입, 구조적 타입) |
+| 1 어댑터 | adapter-storage, adapter-mock, adapter-admob, adapter-adsense, adapter-gpt, adapter-revenuecat, adapter-firebase | config-schema (광고·결제 SDK는 선택적 peer 또는 런타임 주입, 구조적 타입) |
 | 2 런타임 | core | 위 전부 |
 | 3 바인딩 | react | core (+ react peer) |
 | 3 도구 | cli | core 계열 엔진(번들 시 인라인) |
@@ -162,4 +162,4 @@ Kill switch(원격/로컬) = 어떤 경우에도 광고 끔. 원격 페이로드
 - 저장 상태 호환(Phase 5): 빈도 상태와 보상 원장은 같은 버전 안에서 필드 추가만 허용합니다. 더 새로운 SDK가 쓴 상태도 v1 필드로 읽고, 버전 번호와 모르는 필드는 그대로 다시 씁니다. 그래서 SDK를 되돌려도 한도가 초기화되거나 새 데이터가 지워지지 않습니다. 설정 파일은 `migrateConfig()`(같은 major: 버전만 기록, 다른 major: `CONFIG_MIGRATIONS` 단계 필요, 더 새 버전: 변경 거부)를 따릅니다.
 - 빈도 상태는 기기 로컬입니다. 계정 단위 상한은 서버가 필요하며 아직 구현하지 않았습니다(Phase 3 선택 항목, 미구현). 금전 가치가 있는 보상은 SSV(`@brilliance/monetization-ssv`)로 서버에서 확인하세요.
 - `bum`의 소스 스캔은 정규식 기반입니다. AST 기반 분석이 아니므로 우회 가능합니다 — 감사 보조 도구로만 취급합니다.
-- 웹 광고(AdSense/GPT) 공급자에 대한 정책 매핑(배너/네이티브 lifecycle)은 아직 설계 수준입니다.
+- 배너는 지속형 형식(`PERSISTENT_FORMATS`)으로, Core가 정책 변화마다 다시 확인해 내리고 다시 띄웁니다(AdMob·GPT). 네이티브 광고 lifecycle은 아직 설계 수준입니다.

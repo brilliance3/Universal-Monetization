@@ -4,7 +4,7 @@
 
 > **현재 범위:** Capacitor 앱은 AdMob + UMP/ATT Adapter(`@brilliance/monetization-adapter-admob`, 테스트 광고 전용, 실기기 미검증)를 쓸 수 있습니다. 그 외 플랫폼은 Mock Provider로 정책 흐름을 완성해 두고 Adapter가 나오면 `provider`만 바꿉니다. Firebase Remote Config·Analytics(`@brilliance/monetization-adapter-firebase`)와 AdMob SSV 서버 검증(`@brilliance/monetization-ssv`, `examples/firebase-functions`)은 Phase 3에서 추가됐고, 실제 Firebase 프로젝트에서는 검증하지 않았습니다. 인앱결제 Adapter는 아직 없습니다.
 >
-> 자동 적용: 깨끗한 git 트리에서 `bum integrate`로 diff를 확인하고 `bum integrate --apply`로 적용합니다. 기존 직접 광고 호출은 `bum migrate`가 교체 계획을 만듭니다.
+> 자동 적용: 깨끗한 git 트리에서 `bum integrate`로 diff를 확인하고 `bum integrate --apply`로 적용합니다. 기존 직접 광고 호출은 `bum migrate`가 교체 계획을 만들고, `bum migrate --apply`가 각 지점에 TODO 주석을 남깁니다(호출 코드는 직접 바꿔야 하며, 바꾸기 전까지 `bum audit` UM001은 남습니다).
 
 ## 0. 사전 확인
 
@@ -81,6 +81,7 @@ await monetization.setEntitlements({ adsRemoved: true, source: 'store' }); // �
 ## 5. 광고 호출
 
 - 보상형: 버튼은 `check('rewarded').allowed`일 때만 보이세요. 보상은 `onReward`에서만 지급합니다.
+- 배너: `showBanner({ placement })` / `hideBanner()` (React: `useBanner()`). 앱이 원하는 동안 SDK가 정책을 계속 다시 확인해, 게임 진행·결제·인증·멀티플레이·동의 철회·광고 제거 구매·킬 스위치 시 **스스로 내리고**, 다시 허용되면 다시 띄웁니다. 기본 Preset은 배너가 꺼져 있습니다(`formats.banner`, `placements.banner` 설정 필요). 버튼과 겹치지 않도록 배너 영역을 레이아웃에서 비워 두세요(`useBanner().visible`).
 - 전면형: 자연스러운 중단 지점에서 `showInterstitial()`을 호출하고 결과와 무관하게 다음 화면으로 진행하세요. 차단되어도 앱 흐름이 멈추지 않아야 합니다.
 - 서버 비용이 있는 보상: `reward.requiresServerVerification: true` → 서버 검증 후 `confirmRewardVerification(txId, true)`. AdMob은 `createAdMobProvider({ ..., ssv: {} })`로 `verificationRef`를 `custom_data`에 실어 보내고, `showRewarded()` 결과의 `verificationRef`로 서버 판정(`examples/firebase-functions`의 `rewardVerdict`)을 조회합니다.
 - Remote Config 템플릿: `bum remote-config` → `remoteconfig.template.json`(게시하지 않음. 콘솔에서 검토 후 게시하세요. `firebase deploy --only remoteconfig`는 템플릿 전체를 교체합니다).

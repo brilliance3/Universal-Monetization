@@ -1,4 +1,4 @@
-import type { AdFormat, AdRequest, AdResult, Clock, MonetizationProvider, ProviderConfig } from '@brilliance/monetization-config-schema';
+import { PERSISTENT_FORMATS, type AdFormat, type AdRequest, type AdResult, type Clock, type MonetizationProvider, type ProviderConfig } from '@brilliance/monetization-config-schema';
 import type { ProviderState } from '@brilliance/monetization-policy-engine';
 import type { ProviderDiagnostics, ProviderStatus, Timeouts } from './types.js';
 import { TimeoutError, errMsg, withTimeout } from './util.js';
@@ -63,9 +63,22 @@ export class ProviderRegistry {
     return slot.init;
   }
 
-  /** First non-failed provider supporting the format, else any provider supporting it. */
+  /**
+   * First non-failed provider supporting the format, else any provider supporting it.
+   * Persistent formats (banner) count as supported only if the provider can `hide()` them.
+   */
   slotFor(format: AdFormat): ProviderSlot | undefined {
-    return this.slots.find((s) => s.status !== 'failed' && s.provider.supports(format)) ?? this.slots.find((s) => s.provider.supports(format));
+    const can = (s: ProviderSlot) => s.provider.supports(format) && (!PERSISTENT_FORMATS.has(format) || typeof s.provider.hide === 'function');
+    return this.slots.find((s) => s.status !== 'failed' && can(s)) ?? this.slots.find(can);
+  }
+
+  /** Remove a persistent ad. Never rejects; a failure counts toward the circuit breaker. */
+  async hide(slot: ProviderSlot, format: AdFormat): Promise<void> {
+    try {
+      await withTimeout(Promise.resolve(slot.provider.hide?.(format)), this.o.timeouts.providerCallMs, 'hide');
+    } catch (e) {
+      this.recordFailure(slot, e);
+    }
   }
 
   isSuspended(slot: ProviderSlot): boolean {

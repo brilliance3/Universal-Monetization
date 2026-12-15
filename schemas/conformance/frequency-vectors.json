@@ -1,0 +1,756 @@
+{
+  "$schema": "./frequency-vectors.schema.json",
+  "version": 1,
+  "description": "Frequency-controller conformance vectors generated from the TypeScript reference (pnpm conformance:sync). Each scenario starts a fresh device at startMs with empty storage. advance/setClock move the device clock (setClock is relative to startMs and may go backwards); restart persists state and starts a new app session on the same storage. Each check/checkNewUser must return expected (reason is not compared).",
+  "startMs": 1767225600000,
+  "scenarios": [
+    {
+      "id": "new-user/thresholds",
+      "frequency": {
+        "minimumCompletedSessions": 3,
+        "minimumUsageSeconds": 600,
+        "interstitialCooldownSeconds": 600,
+        "maxInterstitialPerDay": 3,
+        "maxInterstitialPerSession": 2,
+        "maxRewardedPerDay": 5,
+        "rewardedCooldownSeconds": 0
+      },
+      "steps": [
+        {
+          "op": "checkNewUser",
+          "expected": {
+            "ok": false,
+            "code": "NEW_USER_PROTECTION"
+          }
+        },
+        {
+          "op": "sessionCompleted"
+        },
+        {
+          "op": "sessionCompleted"
+        },
+        {
+          "op": "usage",
+          "ms": 700000
+        },
+        {
+          "op": "checkNewUser",
+          "expected": {
+            "ok": false,
+            "code": "NEW_USER_PROTECTION"
+          }
+        },
+        {
+          "op": "sessionCompleted"
+        },
+        {
+          "op": "checkNewUser",
+          "expected": {
+            "ok": true
+          }
+        },
+        {
+          "op": "restart"
+        },
+        {
+          "op": "checkNewUser",
+          "expected": {
+            "ok": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "new-user/usage-below-threshold",
+      "frequency": {
+        "minimumCompletedSessions": 3,
+        "minimumUsageSeconds": 600,
+        "interstitialCooldownSeconds": 600,
+        "maxInterstitialPerDay": 3,
+        "maxInterstitialPerSession": 2,
+        "maxRewardedPerDay": 5,
+        "rewardedCooldownSeconds": 0
+      },
+      "steps": [
+        {
+          "op": "sessionCompleted"
+        },
+        {
+          "op": "sessionCompleted"
+        },
+        {
+          "op": "sessionCompleted"
+        },
+        {
+          "op": "usage",
+          "ms": 599999
+        },
+        {
+          "op": "checkNewUser",
+          "expected": {
+            "ok": false,
+            "code": "NEW_USER_PROTECTION"
+          }
+        },
+        {
+          "op": "usage",
+          "ms": 1
+        },
+        {
+          "op": "checkNewUser",
+          "expected": {
+            "ok": true
+          }
+        },
+        {
+          "op": "usage",
+          "ms": 0
+        },
+        {
+          "op": "usage",
+          "ms": -5000
+        },
+        {
+          "op": "checkNewUser",
+          "expected": {
+            "ok": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "new-user/disabled",
+      "frequency": {
+        "minimumCompletedSessions": 0,
+        "minimumUsageSeconds": 0,
+        "interstitialCooldownSeconds": 600,
+        "maxInterstitialPerDay": 3,
+        "maxInterstitialPerSession": 2,
+        "maxRewardedPerDay": 5,
+        "rewardedCooldownSeconds": 0
+      },
+      "steps": [
+        {
+          "op": "checkNewUser",
+          "expected": {
+            "ok": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "interstitial/cooldown",
+      "frequency": {
+        "minimumCompletedSessions": 3,
+        "minimumUsageSeconds": 600,
+        "interstitialCooldownSeconds": 600,
+        "maxInterstitialPerDay": 3,
+        "maxInterstitialPerSession": 2,
+        "maxRewardedPerDay": 5,
+        "rewardedCooldownSeconds": 0
+      },
+      "steps": [
+        {
+          "op": "check",
+          "format": "interstitial",
+          "expected": {
+            "ok": true
+          }
+        },
+        {
+          "op": "impression",
+          "format": "interstitial"
+        },
+        {
+          "op": "check",
+          "format": "interstitial",
+          "expected": {
+            "ok": false,
+            "code": "COOLDOWN_ACTIVE",
+            "retryAfterMs": 600000
+          }
+        },
+        {
+          "op": "advance",
+          "ms": 599000
+        },
+        {
+          "op": "check",
+          "format": "interstitial",
+          "expected": {
+            "ok": false,
+            "code": "COOLDOWN_ACTIVE",
+            "retryAfterMs": 1000
+          }
+        },
+        {
+          "op": "advance",
+          "ms": 1000
+        },
+        {
+          "op": "check",
+          "format": "interstitial",
+          "expected": {
+            "ok": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "interstitial/no-cooldown",
+      "frequency": {
+        "minimumCompletedSessions": 3,
+        "minimumUsageSeconds": 600,
+        "interstitialCooldownSeconds": 0,
+        "maxInterstitialPerDay": 3,
+        "maxInterstitialPerSession": 2,
+        "maxRewardedPerDay": 5,
+        "rewardedCooldownSeconds": 0
+      },
+      "steps": [
+        {
+          "op": "impression",
+          "format": "interstitial"
+        },
+        {
+          "op": "check",
+          "format": "interstitial",
+          "expected": {
+            "ok": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "interstitial/shared-forced-budget",
+      "frequency": {
+        "minimumCompletedSessions": 3,
+        "minimumUsageSeconds": 600,
+        "interstitialCooldownSeconds": 600,
+        "maxInterstitialPerDay": 3,
+        "maxInterstitialPerSession": 2,
+        "maxRewardedPerDay": 5,
+        "rewardedCooldownSeconds": 0
+      },
+      "steps": [
+        {
+          "op": "impression",
+          "format": "app_open"
+        },
+        {
+          "op": "check",
+          "format": "interstitial",
+          "expected": {
+            "ok": false,
+            "code": "COOLDOWN_ACTIVE",
+            "retryAfterMs": 600000
+          }
+        },
+        {
+          "op": "check",
+          "format": "rewarded_interstitial",
+          "expected": {
+            "ok": false,
+            "code": "COOLDOWN_ACTIVE",
+            "retryAfterMs": 600000
+          }
+        },
+        {
+          "op": "check",
+          "format": "app_open",
+          "expected": {
+            "ok": false,
+            "code": "COOLDOWN_ACTIVE",
+            "retryAfterMs": 600000
+          }
+        },
+        {
+          "op": "check",
+          "format": "rewarded",
+          "expected": {
+            "ok": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "interstitial/session-cap-resets-on-restart",
+      "frequency": {
+        "minimumCompletedSessions": 3,
+        "minimumUsageSeconds": 600,
+        "interstitialCooldownSeconds": 0,
+        "maxInterstitialPerDay": 10,
+        "maxInterstitialPerSession": 2,
+        "maxRewardedPerDay": 5,
+        "rewardedCooldownSeconds": 0
+      },
+      "steps": [
+        {
+          "op": "impression",
+          "format": "interstitial"
+        },
+        {
+          "op": "impression",
+          "format": "rewarded_interstitial"
+        },
+        {
+          "op": "check",
+          "format": "interstitial",
+          "expected": {
+            "ok": false,
+            "code": "SESSION_LIMIT_REACHED"
+          }
+        },
+        {
+          "op": "restart"
+        },
+        {
+          "op": "check",
+          "format": "interstitial",
+          "expected": {
+            "ok": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "interstitial/daily-cap-rolling-24h",
+      "frequency": {
+        "minimumCompletedSessions": 3,
+        "minimumUsageSeconds": 600,
+        "interstitialCooldownSeconds": 0,
+        "maxInterstitialPerDay": 3,
+        "maxInterstitialPerSession": 10,
+        "maxRewardedPerDay": 5,
+        "rewardedCooldownSeconds": 0
+      },
+      "steps": [
+        {
+          "op": "impression",
+          "format": "interstitial"
+        },
+        {
+          "op": "advance",
+          "ms": 7200000
+        },
+        {
+          "op": "impression",
+          "format": "interstitial"
+        },
+        {
+          "op": "advance",
+          "ms": 7200000
+        },
+        {
+          "op": "impression",
+          "format": "app_open"
+        },
+        {
+          "op": "check",
+          "format": "interstitial",
+          "expected": {
+            "ok": false,
+            "code": "DAILY_LIMIT_REACHED",
+            "retryAfterMs": 72000000
+          }
+        },
+        {
+          "op": "advance",
+          "ms": 71999999
+        },
+        {
+          "op": "check",
+          "format": "interstitial",
+          "expected": {
+            "ok": false,
+            "code": "DAILY_LIMIT_REACHED",
+            "retryAfterMs": 1
+          }
+        },
+        {
+          "op": "advance",
+          "ms": 1
+        },
+        {
+          "op": "check",
+          "format": "interstitial",
+          "expected": {
+            "ok": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "interstitial/daily-cap-zero",
+      "frequency": {
+        "minimumCompletedSessions": 3,
+        "minimumUsageSeconds": 600,
+        "interstitialCooldownSeconds": 600,
+        "maxInterstitialPerDay": 0,
+        "maxInterstitialPerSession": 0,
+        "maxRewardedPerDay": 5,
+        "rewardedCooldownSeconds": 0
+      },
+      "steps": [
+        {
+          "op": "check",
+          "format": "interstitial",
+          "expected": {
+            "ok": false,
+            "code": "DAILY_LIMIT_REACHED"
+          }
+        }
+      ]
+    },
+    {
+      "id": "interstitial/cooldown-survives-restart",
+      "frequency": {
+        "minimumCompletedSessions": 3,
+        "minimumUsageSeconds": 600,
+        "interstitialCooldownSeconds": 600,
+        "maxInterstitialPerDay": 3,
+        "maxInterstitialPerSession": 2,
+        "maxRewardedPerDay": 5,
+        "rewardedCooldownSeconds": 0
+      },
+      "steps": [
+        {
+          "op": "impression",
+          "format": "interstitial"
+        },
+        {
+          "op": "advance",
+          "ms": 300000
+        },
+        {
+          "op": "restart"
+        },
+        {
+          "op": "check",
+          "format": "interstitial",
+          "expected": {
+            "ok": false,
+            "code": "COOLDOWN_ACTIVE",
+            "retryAfterMs": 300000
+          }
+        }
+      ]
+    },
+    {
+      "id": "rewarded/daily-cap",
+      "frequency": {
+        "minimumCompletedSessions": 3,
+        "minimumUsageSeconds": 600,
+        "interstitialCooldownSeconds": 600,
+        "maxInterstitialPerDay": 3,
+        "maxInterstitialPerSession": 2,
+        "maxRewardedPerDay": 2,
+        "rewardedCooldownSeconds": 0
+      },
+      "steps": [
+        {
+          "op": "impression",
+          "format": "rewarded"
+        },
+        {
+          "op": "check",
+          "format": "rewarded",
+          "expected": {
+            "ok": true
+          }
+        },
+        {
+          "op": "impression",
+          "format": "rewarded"
+        },
+        {
+          "op": "check",
+          "format": "rewarded",
+          "expected": {
+            "ok": false,
+            "code": "DAILY_LIMIT_REACHED",
+            "retryAfterMs": 86400000
+          }
+        },
+        {
+          "op": "check",
+          "format": "interstitial",
+          "expected": {
+            "ok": true
+          }
+        },
+        {
+          "op": "advance",
+          "ms": 86400000
+        },
+        {
+          "op": "check",
+          "format": "rewarded",
+          "expected": {
+            "ok": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "rewarded/cooldown",
+      "frequency": {
+        "minimumCompletedSessions": 3,
+        "minimumUsageSeconds": 600,
+        "interstitialCooldownSeconds": 600,
+        "maxInterstitialPerDay": 3,
+        "maxInterstitialPerSession": 2,
+        "maxRewardedPerDay": 5,
+        "rewardedCooldownSeconds": 30
+      },
+      "steps": [
+        {
+          "op": "impression",
+          "format": "rewarded"
+        },
+        {
+          "op": "advance",
+          "ms": 29000
+        },
+        {
+          "op": "check",
+          "format": "rewarded",
+          "expected": {
+            "ok": false,
+            "code": "COOLDOWN_ACTIVE",
+            "retryAfterMs": 1000
+          }
+        },
+        {
+          "op": "advance",
+          "ms": 1000
+        },
+        {
+          "op": "check",
+          "format": "rewarded",
+          "expected": {
+            "ok": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "rewarded/no-session-cap",
+      "frequency": {
+        "minimumCompletedSessions": 3,
+        "minimumUsageSeconds": 600,
+        "interstitialCooldownSeconds": 600,
+        "maxInterstitialPerDay": 3,
+        "maxInterstitialPerSession": 2,
+        "maxRewardedPerDay": 50,
+        "rewardedCooldownSeconds": 0
+      },
+      "steps": [
+        {
+          "op": "impression",
+          "format": "rewarded"
+        },
+        {
+          "op": "impression",
+          "format": "rewarded"
+        },
+        {
+          "op": "impression",
+          "format": "rewarded"
+        },
+        {
+          "op": "impression",
+          "format": "rewarded"
+        },
+        {
+          "op": "check",
+          "format": "rewarded",
+          "expected": {
+            "ok": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "placements-only-formats",
+      "frequency": {
+        "minimumCompletedSessions": 3,
+        "minimumUsageSeconds": 600,
+        "interstitialCooldownSeconds": 600,
+        "maxInterstitialPerDay": 0,
+        "maxInterstitialPerSession": 2,
+        "maxRewardedPerDay": 0,
+        "rewardedCooldownSeconds": 0
+      },
+      "steps": [
+        {
+          "op": "impression",
+          "format": "banner"
+        },
+        {
+          "op": "impression",
+          "format": "native"
+        },
+        {
+          "op": "impression",
+          "format": "house_ad"
+        },
+        {
+          "op": "check",
+          "format": "banner",
+          "expected": {
+            "ok": true
+          }
+        },
+        {
+          "op": "check",
+          "format": "native",
+          "expected": {
+            "ok": true
+          }
+        },
+        {
+          "op": "check",
+          "format": "house_ad",
+          "expected": {
+            "ok": true
+          }
+        },
+        {
+          "op": "check",
+          "format": "interstitial",
+          "expected": {
+            "ok": false,
+            "code": "DAILY_LIMIT_REACHED"
+          }
+        }
+      ]
+    },
+    {
+      "id": "clock/rollback-does-not-skip-cooldown",
+      "frequency": {
+        "minimumCompletedSessions": 3,
+        "minimumUsageSeconds": 600,
+        "interstitialCooldownSeconds": 600,
+        "maxInterstitialPerDay": 3,
+        "maxInterstitialPerSession": 2,
+        "maxRewardedPerDay": 5,
+        "rewardedCooldownSeconds": 0
+      },
+      "steps": [
+        {
+          "op": "advance",
+          "ms": 3600000
+        },
+        {
+          "op": "impression",
+          "format": "interstitial"
+        },
+        {
+          "op": "setClock",
+          "ms": 0
+        },
+        {
+          "op": "check",
+          "format": "interstitial",
+          "expected": {
+            "ok": false,
+            "code": "COOLDOWN_ACTIVE",
+            "retryAfterMs": 600000
+          }
+        },
+        {
+          "op": "restart"
+        },
+        {
+          "op": "check",
+          "format": "interstitial",
+          "expected": {
+            "ok": false,
+            "code": "COOLDOWN_ACTIVE",
+            "retryAfterMs": 600000
+          }
+        },
+        {
+          "op": "setClock",
+          "ms": 4200000
+        },
+        {
+          "op": "check",
+          "format": "interstitial",
+          "expected": {
+            "ok": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "clock/rollback-does-not-reset-daily",
+      "frequency": {
+        "minimumCompletedSessions": 3,
+        "minimumUsageSeconds": 600,
+        "interstitialCooldownSeconds": 0,
+        "maxInterstitialPerDay": 1,
+        "maxInterstitialPerSession": 2,
+        "maxRewardedPerDay": 5,
+        "rewardedCooldownSeconds": 0
+      },
+      "steps": [
+        {
+          "op": "advance",
+          "ms": 108000000
+        },
+        {
+          "op": "impression",
+          "format": "interstitial"
+        },
+        {
+          "op": "setClock",
+          "ms": 0
+        },
+        {
+          "op": "check",
+          "format": "interstitial",
+          "expected": {
+            "ok": false,
+            "code": "DAILY_LIMIT_REACHED",
+            "retryAfterMs": 86400000
+          }
+        }
+      ]
+    },
+    {
+      "id": "history/older-than-two-days-pruned",
+      "frequency": {
+        "minimumCompletedSessions": 3,
+        "minimumUsageSeconds": 600,
+        "interstitialCooldownSeconds": 0,
+        "maxInterstitialPerDay": 1,
+        "maxInterstitialPerSession": 2,
+        "maxRewardedPerDay": 5,
+        "rewardedCooldownSeconds": 0
+      },
+      "steps": [
+        {
+          "op": "impression",
+          "format": "interstitial"
+        },
+        {
+          "op": "advance",
+          "ms": 176400000
+        },
+        {
+          "op": "impression",
+          "format": "rewarded"
+        },
+        {
+          "op": "check",
+          "format": "interstitial",
+          "expected": {
+            "ok": true
+          }
+        }
+      ]
+    }
+  ]
+}

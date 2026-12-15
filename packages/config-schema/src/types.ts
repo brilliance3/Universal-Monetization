@@ -75,6 +75,11 @@ export const USER_INITIATED_FORMATS: ReadonlySet<AdFormat> = new Set(['rewarded'
 
 /** First-party cross-promotion. Never involves a third-party ad network. */
 export const FIRST_PARTY_FORMATS: ReadonlySet<AdFormat> = new Set(['house_ad']);
+/**
+ * Formats that stay on screen until removed. A provider serves one only if it implements
+ * `hide()`, because the core must be able to take it down the moment the context becomes unsafe.
+ */
+export const PERSISTENT_FORMATS: ReadonlySet<AdFormat> = new Set(['banner']);
 
 /** Monetization operating modes (spec §10.1). */
 export const MONETIZATION_MODES = [
@@ -303,7 +308,16 @@ export interface MonetizationProvider {
   supports(format: AdFormat): boolean;
   isReady(format: AdFormat): Promise<boolean>;
   preload(request: AdRequest): Promise<void>;
+  /**
+   * Full-screen formats: resolves when the ad is closed. Persistent formats (`banner`):
+   * resolves once the ad is placed on screen (`completed`) and it stays until `hide()`.
+   */
   show(request: AdRequest): Promise<AdResult>;
+  /**
+   * Remove a persistent ad (`banner`) from the screen and stop its refresh.
+   * Required to serve persistent formats; called by the core whenever policy no longer allows it.
+   */
+  hide?(format: AdFormat): Promise<void>;
   destroy(): Promise<void>;
 }
 

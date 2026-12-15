@@ -26,15 +26,15 @@
 
 | 항목 | 상태 | 비고 |
 | --- | --- | --- |
-| AdMob / AdSense / 기타 실제 광고 공급자 Adapter | 🟡 | AdMob(Capacitor) Phase 2, AdSense H5(웹) Phase 6 — 아래 표 참조. GPT·기타 ⬜ |
+| AdMob / AdSense / 기타 실제 광고 공급자 Adapter | 🟡 | AdMob(Capacitor) Phase 2, AdSense H5(웹) Phase 6, GPT(웹) Phase 7 — 아래 표 참조. 기타 ⬜ |
 | Google UMP 동의 Adapter, iOS ATT | 🟡 | Phase 2 구현(Capacitor). 실기기 미검증 |
-| Capacitor / React Native / Flutter / Unity / 네이티브 바인딩 | 🟡 | Capacitor는 Adapter + 예제(Phase 2). React Native는 문서화만(Phase 6, 미검증). Flutter·Unity ⬜ (정책 적합성 벡터 제공) |
+| Capacitor / React Native / Flutter / Unity / 네이티브 바인딩 | 🟡 | Capacitor는 Adapter + 예제(Phase 2). React Native는 문서화만(Phase 6, 미검증). Flutter(Dart)·Unity(C#)는 정책 엔진 포팅만 🟡(Phase 7, 벡터 239/239 통과), 바인딩·광고 공급자 ⬜ |
 | 인앱결제(Google Play Billing, StoreKit) | 🟡 | Phase 6: RevenueCat(Capacitor) `EntitlementSource`. 스토어 직접 연동·실제 구매 미검증 |
 | Firebase Remote Config / Analytics / Functions Adapter | 🟡 | Phase 3 구현 — 아래 표 참조. 실제 프로젝트 미검증 |
 | 서버 측 보상 검증(SSV) 엔드포인트 | 🟡 | Phase 3 구현(`packages/ssv`, Functions 예제). 배포·실제 콜백 미검증 |
 | 자체 홍보(House Ad / Cross Promotion) 콘텐츠·`useCrossPromotion` | ✅ | Phase 6: `packages/house-ads` 카탈로그·순환, `useCrossPromotion`, 예제·E2E |
 | 수익 수집·대시보드(`bum report`) | 🟡 | Phase 4: 내보내기 파일 기반 보고서. API 직접 수집·대시보드 UI는 없음 |
-| 웹 광고(AdSense, GPT) 정책 매핑 | 🟡 | Phase 6: AdSense H5 Ad Placement API Adapter(가짜 런타임으로만 검증). GPT ⬜ |
+| 웹 광고(AdSense, GPT) 정책 매핑 | 🟡 | Phase 6: AdSense H5 Ad Placement API Adapter, Phase 7: GPT Adapter(둘 다 가짜 런타임으로만 검증) |
 | 다국어 동의·IAP 문자열 | ⬜ | universal-i18n 카탈로그 연동은 Phase 2 이후 |
 
 ## Phase 2 — 공급자·동의·플랫폼 (구현, 실기기 검증 대기)
@@ -57,11 +57,11 @@
 | 작업 | 상태 | 근거 / 남은 것 |
 | --- | --- | --- |
 | 2.1 core 리팩터링 | ✅ | `monetization.ts` 817 → 494줄. `providers.ts`·`config-state.ts`·`persisted.ts`·`entitlements.ts`·`consent.ts`·`rewards.ts`·`util.ts`로 분리. 기존 테스트 그대로 통과 |
-| 2.2 AdMob Capacitor Adapter | 🟡 | `packages/adapter-admob` (계획의 두 패키지 adapter-admob-capacitor·adapter-consent-ump를 **하나로 합침**: 같은 플러그인 하나만 감싸므로). rewarded·interstitial·rewarded_interstitial·app_open. banner ⬜. testMode에서 Google 데모 ad unit 강제. 플러그인 동작을 재현한 가짜 플러그인 + 실제 v9 타입·enum 계약 테스트로 검증. **실제 광고 표시·실기기 미검증** |
+| 2.2 AdMob Capacitor Adapter | 🟡 | `packages/adapter-admob` (계획의 두 패키지 adapter-admob-capacitor·adapter-consent-ump를 **하나로 합침**: 같은 플러그인 하나만 감싸므로). rewarded·interstitial·rewarded_interstitial·app_open·banner(🟡 가짜 플러그인·실제 v9 enum 계약 테스트만, 실기기 미검증). testMode에서 Google 데모 ad unit 강제. 플러그인 동작을 재현한 가짜 플러그인 + 실제 v9 타입·enum 계약 테스트로 검증. **실제 광고 표시·실기기 미검증** |
 | 2.3 UMP + ATT ConsentAdapter | 🟡 | `createAdMobConsentAdapter`. `canRequestAds` 전 SDK 초기화·광고 요청 0회를 통합 테스트로 확인(`tests/integration/admob.test.ts`, 가짜 플러그인 호출 기록 기준). 실제 UMP 폼·ATT 프롬프트는 실기기 미검증 |
 | 2.4 Provider 계약 테스트 키트 | ✅ | `tests/contract/provider-kit.ts` — 결과 스키마, 상태별 노출·보상, 중복 콜백, 지연 보상, 멈춘 SDK, core 경유 보상 1회. Mock·AdMob 둘 다 통과 |
 | 2.5 `bum integrate --apply` | ✅ | 깨끗한 git 트리에서만 적용, 적용 전 diff 표시, 되돌리기 안내. 새 파일·package.json·`<App />` 1곳 감싸기만 수정. 의존성 설치는 하지 않음 |
-| 2.6 `bum migrate` | ✅ | UM001 지점별 교체 계획(읽기 전용). `--apply`는 ⬜(종료 코드 2) |
+| 2.6 `bum migrate` | ✅ | UM001 파일의 모든 직접 호출 지점별 교체 계획. `--apply`(Phase 7)는 깨끗한 git 트리에서 각 지점 위에 `TODO(bum-migrate UM001)` 주석만 넣음(멱등). 호출 자체의 자동 재작성은 하지 않음 — 보상 처리·앱 흐름은 사람이 판단 |
 | 2.7 `bum test` | ✅ | 기기 체크리스트 10항목, 사람이 기록한 결과만 증거(`monetization.device-evidence.json`), 증거 없으면 종료 코드 3 |
 | 2.8 Capacitor 예제 앱 | 🟡 | `examples/capacitor-game`: 웹 빌드·audit --strict·브라우저 스모크 ✅, Android 프로젝트 생성 ✅. **Gradle 빌드 미실행**(개발 환경에 Android SDK 없음, 수동 워크플로 `android-example.yml` 미실행), iOS 프로젝트 미생성, 실기기 ⬜ |
 
@@ -114,11 +114,25 @@
 | 작업 | 상태 | 근거 / 남은 것 |
 | --- | --- | --- |
 | 6.1 House Ad 카탈로그·`useCrossPromotion` | ✅ | `packages/house-ads`(엔진: 카탈로그 검증, 기간·로캘·플랫폼·컨텍스트·아동 안전 필터, 가중치 선택, 24시간 노출 상한·직전 항목 회피, 시계 되감기 안전). `schemas/house-ad-catalog.schema.json` 계약 테스트. React `useCrossPromotion`(정책 `house_ad` 판단 + 프리미엄·아동 제한). react-game 예제·E2E |
-| 6.2 웹 광고 | 🟡 | `packages/adapter-adsense`: AdSense H5 Games Ad Placement API(rewarded·interstitial), 동의 후에만 스크립트 로드, 기본 테스트 모드(`data-adbreak-test="on"`), 비개인화 요청, 아동 대상 요청 거부. 가짜 런타임 + 공급자 계약 키트로 검증. `bum audit`가 `adBreak(`·`adsbygoogle.push(`·`googletag.display` 직접 호출을 UM001로 검출. **API 형식은 문서 기억에 기반, Google 스크립트·AdSense 계정으로 실행하지 않음.** GPT ⬜, 웹 CMP ⬜ |
+| 6.2 웹 광고 | 🟡 | `packages/adapter-adsense`: AdSense H5 Games Ad Placement API(rewarded·interstitial), 동의 후에만 스크립트 로드, 기본 테스트 모드(`data-adbreak-test="on"`), 비개인화 요청, 아동 대상 요청 거부. 가짜 런타임 + 공급자 계약 키트로 검증. `bum audit`가 `adBreak(`·`adsbygoogle.push(`·`googletag.display` 직접 호출을 UM001로 검출. **API 형식은 문서 기억에 기반, Google 스크립트·AdSense 계정으로 실행하지 않음.** GPT는 Phase 7(7.4), 웹 CMP ⬜ |
 | 6.3 인앱결제 Adapter | 🟡 | `packages/adapter-revenuecat`: RevenueCat Capacitor `getCustomerInfo`/`restorePurchases` → `Entitlements`(활성 entitlement만, remove-ads 매핑). 실제 `@revenuecat/purchases-capacitor@15.2.0` 타입 계약 테스트, SDK 통합 테스트(remove-ads → 전면 광고 차단, 오프라인 시 캐시 유지). **RevenueCat 프로젝트·스토어 샌드박스 구매·실기기 미검증.** StoreKit/Play Billing 직접 연동 ⬜ |
-| 6.4 React Native·Flutter·Unity | 🟡 | `schemas/conformance/policy-vectors.json`(239개, TS 엔진에서 생성, `pnpm conformance:sync`, 계약 테스트가 불일치 검출) — 다른 언어 포팅의 기준. React Native 사용법 문서(`docs/cross-platform.md`, RN 런타임 미검증). **Flutter·Unity 바인딩 ⬜**(SDK·런타임 없음). 빈도 제어 벡터 ⬜ |
+| 6.4 React Native·Flutter·Unity | 🟡 | `schemas/conformance/policy-vectors.json`(239개, TS 엔진에서 생성, `pnpm conformance:sync`, 계약 테스트가 불일치 검출) — 다른 언어 포팅의 기준. React Native 사용법 문서(`docs/cross-platform.md`, RN 런타임 미검증). Flutter·Unity: Phase 7(7.7) 참조. 빈도 제어 벡터는 Phase 7(7.1) |
 
 **하지 않은 것(의도):** 엔진 패키지를 RN 전용으로 복제하지 않음(같은 코드 사용), 실제 광고·결제 계정 사용 없음.
+
+## Phase 7 — 미구현 보완·게시 준비·포팅 (구현, 실제 계정·기기 검증 대기)
+
+| 작업 | 상태 | 근거 / 남은 것 |
+| --- | --- | --- |
+| 7.1 빈도 제어 적합성 벡터 | ✅ | `schemas/conformance/frequency-vectors.json`(17개 단계형 시나리오: 노출·세션·사용 시간·재시작·시계 되감기/점프·정리) + 스키마. TS 엔진에서 생성(`pnpm conformance:sync`), 계약 테스트가 불일치·누락 코드 검출 |
+| 7.2 배너 | 🟡 | `PERSISTENT_FORMATS`, Provider `hide()`, Core `showBanner`/`hideBanner`/`isBannerVisible`: 정책이 바뀔 때마다 다시 판단해 게임 진행·결제·동의 철회·광고 제거·킬 스위치 시 스스로 내리고 다시 허용되면 다시 표시, 로드 중 상태 변화도 처리. AdMob(`showBanner`/`removeBanner`, 데모 배너 unit, 실제 v9 enum 계약), React `useBanner`, 계약 키트 규칙(banner 지원 시 `hide` 필수), `bum test` DEV-011. **실기기 미검증** |
+| 7.3 `bum migrate --apply` | ✅ | 깨끗한 git 트리에서 UM001 파일의 모든 직접 호출 위에 `TODO(bum-migrate UM001)` 주석(멱등). 호출은 바꾸지 않음(보상·흐름은 사람이 판단), 그래서 UM001은 실제 이전 전까지 남음 |
+| 7.4 Google Publisher Tag(웹) | 🟡 | `packages/adapter-gpt`: rewarded, 게임 수동 전면(opt-in, 제한 접근 형식), banner. 테스트 모드에서는 앱이 준 테스트 ad unit만 요청. 가짜 `googletag` + 공급자 계약 키트 + `@types/google-publisher-tag` 컴파일 계약. **gpt.js·Ad Manager 네트워크 미검증** |
+| 7.5 npm 게시 준비 | ✅(문서·점검) / ⬜ 게시 | `docs/release.md`, `pnpm release:preflight`(익명·읽기 전용 레지스트리 점검, publish 작업에도 추가). 게시는 소유자의 scope·토큰·승인 필요 |
+| 7.6 실기기·실계정 체크리스트 | ✅(문서) | `docs/verification-checklist.md`: AdMob(DEV-001~011), AdSense, GPT, RevenueCat, Firebase + 기록 양식. **항목 자체는 아직 아무도 수행하지 않음** |
+| 7.7 Flutter·Unity 포팅 | 🟡 | `ports/dart`(순수 Dart), `ports/dotnet`(C# 9, netstandard2.1): 정책 엔진만, 239/239 벡터 통과(CI `ports` 작업). 빈도 제어·Core·저장소·광고 공급자 ⬜, Flutter 앱·Unity 에디터에서 실행 안 함, 게시 안 함 |
+
+**사용자 승인이 필요한 것:** npm scope 소유 확인·`access` 결정·`NPM_TOKEN`·첫 게시, 실기기·실계정 검증 수행.
 
 ## Phase 3–6 개요 (원 계획)
 

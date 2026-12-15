@@ -210,3 +210,49 @@ describe('useCrossPromotion (Phase 6)', async () => {
     expect(empty.result.current.item).toBeNull();
   });
 });
+
+describe('useBanner', async () => {
+  const { useBanner } = await import('@brilliance/monetization-react');
+
+  async function setupBanner() {
+    const clock = createManualClock();
+    const provider = createMockProvider();
+    const m = createMonetization({ appId: 'banner', preset: 'casual-game', provider, storage: createMemoryStorage(), clock, online: true, initialConsent: { status: 'obtained', canRequestAds: true, personalizedAdsAllowed: false }, config: { formats: { banner: true }, placements: { banner: ['home'] } } });
+    await m.initialize();
+    m.setContext('home');
+    for (let i = 0; i < 12; i++) { clock.advance(60_000); m.setContext(i % 2 ? 'home' : 'gameplay'); }
+    for (let i = 0; i < 3; i++) m.recordSessionCompleted();
+    const wrapper = ({ children }: { children: ReactNode }) => <MonetizationProvider monetization={m} autoInitialize={false}>{children}</MonetizationProvider>;
+    return { m, provider, wrapper };
+  }
+
+  it('shows while mounted, follows the policy and is removed on unmount', async () => {
+    const { m, provider, wrapper } = await setupBanner();
+    const { result, rerender, unmount } = renderHook(({ ctx, enabled }) => {
+      useAppContext(ctx);
+      return useBanner({ placement: 'home', enabled });
+    }, { wrapper, initialProps: { ctx: 'home' as 'home' | 'gameplay', enabled: true } });
+    await waitFor(() => expect(result.current.visible).toBe(true));
+    expect(result.current.decision.allowed).toBe(true);
+
+    rerender({ ctx: 'gameplay', enabled: true });
+    await waitFor(() => expect(result.current.visible).toBe(false));
+    rerender({ ctx: 'home', enabled: true });
+    await waitFor(() => expect(result.current.visible).toBe(true));
+
+    rerender({ ctx: 'home', enabled: false });
+    await waitFor(() => expect(m.isBannerVisible()).toBe(false));
+    rerender({ ctx: 'home', enabled: true });
+    await waitFor(() => expect(result.current.visible).toBe(true));
+
+    unmount();
+    await waitFor(() => expect(m.isBannerVisible()).toBe(false));
+    expect(provider.calls.filter((c) => c.method === 'hide')).toHaveLength(3);
+  });
+
+  it('works with default options', async () => {
+    const { wrapper } = await setupBanner();
+    const { result } = renderHook(() => useBanner(), { wrapper });
+    await waitFor(() => expect(result.current.visible).toBe(true));
+  });
+});
