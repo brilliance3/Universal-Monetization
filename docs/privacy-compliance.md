@@ -25,7 +25,7 @@
 - **연령 신호** — 연령 확인 방식(자기 신고, 계정 정보)은 앱의 몫입니다. SDK는 받은 신호만 적용합니다.
 - **개인정보처리방침·스토어 데이터 안전 섹션** — 광고 SDK가 수집하는 데이터(광고 ID 등)를 신고하세요. Universal Monetization 자체는 원격으로 데이터를 보내지 않습니다.
 - **app-ads.txt** — AdMob 사용 시 개발자 웹사이트에 게시(Phase 2). 웹(AdSense)은 `ads.txt`.
-- **웹 동의(CMP)** — AdSense Adapter는 동의를 수집하지 않습니다. 유럽 등에서는 Google 인증 CMP(TCF)를 쓰고 결과를 `setConsent()`로 전달하세요. Adapter는 동의 후에만 `adsbygoogle.js`를 로드하고, 개인화 불가 시 비개인화 요청을 설정합니다(Phase 6, 실제 스크립트 미검증).
+- **웹 동의(CMP)** — AdSense·GPT Adapter는 동의를 수집하지 않습니다. 유럽 등에서는 Google 인증 CMP(TCF v2.2)를 페이지에 두고 `@brilliance/monetization-adapter-tcf`로 결과를 SDK에 연결하세요(Phase 9: 목적 1 동의 + 목적 2·7·9·10 + Google vendor 755가 없으면 광고 없음, 개인화는 목적 3·4 동의 필요, CMP 오류는 `unknown`, 이후 결정·철회는 `onChange` → `setConsent()`). CMP 메시지 구성(문구·거부 버튼·대상 지역)은 운영자 몫입니다. Adapter는 가짜 CMP로만 검증했습니다. Adapter는 동의 후에만 `adsbygoogle.js`를 로드하고, 개인화 불가 시 비개인화 요청을 설정합니다(Phase 6, 실제 스크립트 미검증).
 - **지역별 규정** — GDPR/ePrivacy, 영국, 미국 주법(CCPA/CPRA 등), 한국 개인정보보호법. UMP 메시지 설정은 AdMob 콘솔에서 운영자가 해야 합니다.
 
 ## 검증 상태

@@ -62,9 +62,11 @@ Universal Monetization은 BADS(Brilliance App Development System)의 **수익화
 - baf의 구현 모듈은 core·settings·offline·motion·haptics·audio·display·game-feedback·sharing(experimental)이며, `legal`(동의 기록), `subscription`(구매·복원·권한), `analytics`(동의 기반)는 **planned**입니다.
 - 향후 연결: baf `subscription` → `EntitlementSource`, baf `legal` → `ConsentAdapter` 상태 공급, baf `audio` → `onAdStart`/`onAdEnd`에서 일시정지. 모두 앱 코드에서 연결하며 패키지 의존성은 만들지 않습니다.
 
-### universal-i18n ⬜ 연동 없음
+### universal-i18n 🟡 카탈로그 제공, 앱이 복사해 사용
 
-- SDK는 사용자에게 보이는 문자열을 만들지 않습니다(버튼·동의 화면은 앱 UI). 앱은 광고·결제·동의 문구를 universal-i18n 카탈로그에 두고, 결제·법적 문구는 `critical` 네임스페이스 규칙(`skills/apply-universal-i18n/SKILL.md`)을 따르면 됩니다.
+- SDK는 사용자에게 보이는 문자열을 만들지 않습니다(버튼·동의 화면은 앱 UI). Phase 9부터 `i18n/catalogs/{en,ko}`에 universal-i18n 형식(`<lang>/<ns>.json`, 중첩 키, `{x}` 자리표시자)의 카탈로그 두 개를 둡니다: `monetization`(보상 결과, 차단 코드별 안내, 광고 표시, 개인정보 설정), `monetizationPayment`(광고 제거 구매·복원 — 앱의 `critical` 네임스페이스에 추가).
+- 앱은 파일을 자기 `locales/catalogs/<lang>/`로 복사하거나 키를 병합합니다. 패키지 의존성·자동 동기화는 없습니다. 차단 결정은 `unavailableMessageKey(decision)`(config-schema, core 재수출)로 키를 얻습니다.
+- 문구는 원어민·법률 검토를 받지 않았으므로 `draft`로 등록해 universal-i18n의 결제 문구 검토 게이트를 거치게 합니다. 형식 일치는 `tests/contract/i18n.test.ts`가 검사합니다(universal-i18n 저장소 d634b84 기준, 그 저장소의 검사기로 실행하지는 않음).
 
 ### app-strategist (`bas`) · design-system ⬜ 연동 없음
 

@@ -56,6 +56,18 @@ Firebase)으로만 실행됩니다. 아래 항목은 **사람이 실제 기기·
 | WEB-GPT-006 | 배너 | 예약된 컨테이너에만 표시, 게임 진행 중 제거, 다시 허용되면 재표시 |
 | WEB-GPT-007 | 개인정보 설정 | `setPrivacySettings`에 비개인화·아동·동의 연령 플래그가 정책대로 전달 |
 
+### 3a. 웹 CMP 동의 (IAB TCF v2.2, `adapter-tcf`)
+
+| ID | 확인 | 기대 결과 |
+| --- | --- | --- |
+| WEB-CMP-001 | 결정 전 | EEA 지역(또는 CMP 강제 표시)에서 첫 방문 시 CMP 메시지 표시, 결정 전 광고 스크립트·광고 요청 없음 |
+| WEB-CMP-002 | 모두 동의 | 동의 후 `getDiagnostics().consent`가 `obtained`, 개인화 허용(프리셋이 허용하는 경우) |
+| WEB-CMP-003 | 모두 거부 | `denied`, 광고 스크립트·요청 없음, 보상 버튼 숨김 |
+| WEB-CMP-004 | 일부 동의 | 목적 1·2·7·9·10과 Google(755)만 동의 → 비개인화 광고. 목적 1 거부 → 광고 없음(제한 광고 미사용) |
+| WEB-CMP-005 | 철회 | 개인정보 설정에서 동의 철회 → 다음 광고부터 차단(`onChange`) |
+| WEB-CMP-006 | 비EEA | `gdprApplies: false` → `not_required`, 비개인화 광고 |
+| WEB-CMP-007 | 실제 TCData | 실제 CMP의 `tcData` 필드 이름·값(`eventStatus`, `purpose.consents`, `vendor.legitimateInterests` 등)이 어댑터와 일치(어댑터는 명세 기억 기반 — 차이는 이슈로 기록) |
+
 ## 4. RevenueCat (인앱 결제, 샌드박스)
 
 | ID | 확인 | 기대 결과 |

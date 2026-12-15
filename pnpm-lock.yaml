@@ -209,6 +209,12 @@ importers:
         specifier: workspace:*
         version: link:../config-schema
 
+  packages/adapter-tcf:
+    dependencies:
+      '@brilliance/monetization-config-schema':
+        specifier: workspace:*
+        version: link:../config-schema
+
   packages/cli:
     dependencies:
       '@brilliance/monetization-config-schema':

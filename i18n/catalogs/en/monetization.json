@@ -1,0 +1,36 @@
+{
+  "rewarded": {
+    "watch": "Watch an ad to get {reward}",
+    "granted": "Reward received: {reward}",
+    "notGranted": "The ad was closed before the end, so no reward was given.",
+    "pendingVerification": "Checking your reward. It will arrive shortly.",
+    "failed": "The ad couldn't play. Please try again later."
+  },
+  "unavailable": {
+    "ADS_DISABLED": "Ads aren't available right now.",
+    "ACTIVE_GAMEPLAY": "Ads aren't shown while you play.",
+    "MULTIPLAYER_ACTIVE": "Ads aren't shown during a multiplayer match.",
+    "UNSAFE_CONTEXT": "Ads aren't available on this screen.",
+    "COOLDOWN_ACTIVE": "Another ad will be available soon.",
+    "DAILY_LIMIT_REACHED": "You've reached today's limit for ads. Come back tomorrow.",
+    "SESSION_LIMIT_REACHED": "No more ads this session.",
+    "NEW_USER_PROTECTION": "Ads aren't available yet.",
+    "CONSENT_REQUIRED": "Ads need your privacy choice first. You can set it in privacy settings.",
+    "CHILD_PROTECTION": "Ads aren't available right now.",
+    "PREMIUM_USER": "Ads are turned off for your account.",
+    "PROVIDER_NOT_READY": "The ad is still loading. Please try again in a moment.",
+    "UNSUPPORTED_FORMAT": "This kind of ad isn't available on this device.",
+    "OFFLINE": "You're offline. Connect to the internet to watch an ad.",
+    "AD_ALREADY_SHOWING": "An ad is already playing.",
+    "NO_FILL": "No ad is available right now. Please try again later.",
+    "retryIn": "Try again in {minutes} min."
+  },
+  "label": {
+    "advertisement": "Advertisement",
+    "houseAd": "Promotion"
+  },
+  "privacy": {
+    "settings": "Privacy settings",
+    "description": "Choose how ads may use your data. You can change this at any time."
+  }
+}

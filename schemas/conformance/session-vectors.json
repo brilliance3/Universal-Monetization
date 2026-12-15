@@ -1,0 +1,4361 @@
+{
+  "$schema": "./session-vectors.schema.json",
+  "version": 1,
+  "description": "Session (core ad flow) conformance vectors generated from the TypeScript core with the mock provider (pnpm conformance:sync). Each scenario creates one SDK instance at startMs with empty storage, the given config, consent, age, connectivity and a mock provider (all formats unless provider.formats; every format ready; outcome \"completed\" unless enqueued). Observing steps (initialize, check, canShow, show, showRewarded with reward {type: coins, amount: 10}, calls) must return expected; calls lists the provider initialize/show/destroy calls since the previous calls step.",
+  "startMs": 1767225600000,
+  "scenarios": [
+    {
+      "id": "rewarded/completed-grants-once",
+      "config": {
+        "schemaVersion": "1.0.0",
+        "preset": "casual-game",
+        "enabled": true,
+        "mode": "minimal",
+        "formats": {
+          "rewarded": true,
+          "interstitial": false,
+          "banner": false,
+          "native": false,
+          "appOpen": false,
+          "rewardedInterstitial": false,
+          "houseAd": true
+        },
+        "frequency": {
+          "minimumCompletedSessions": 3,
+          "minimumUsageSeconds": 600,
+          "interstitialCooldownSeconds": 600,
+          "maxInterstitialPerDay": 3,
+          "maxInterstitialPerSession": 2,
+          "maxRewardedPerDay": 5,
+          "rewardedCooldownSeconds": 0
+        },
+        "placements": {
+          "interstitial": [
+            "game_completed",
+            "level_completed",
+            "multiplayer_completed"
+          ],
+          "rewarded": [
+            "home",
+            "game_completed",
+            "game_failed"
+          ],
+          "houseAd": [
+            "home",
+            "game_completed"
+          ]
+        },
+        "blockedContexts": [
+          "app_start",
+          "gameplay",
+          "game_paused",
+          "multiplayer_active",
+          "screen_mirroring",
+          "payment_active",
+          "authentication",
+          "background",
+          "unknown"
+        ],
+        "privacy": {
+          "audience": "general",
+          "childDirectedAdsEnabled": false,
+          "unknownAgeMode": "restricted",
+          "personalizedAdsDefault": false,
+          "consentRequired": true,
+          "allowHouseAdsForChildren": false
+        },
+        "entitlements": {
+          "keepRewardedForPremium": true,
+          "hideHouseAdsForPremium": false
+        },
+        "failSafe": {
+          "allowAppUsageWithoutAds": true,
+          "disableAdsOnInvalidConfig": true
+        }
+      },
+      "initialConsent": {
+        "status": "obtained",
+        "canRequestAds": true,
+        "personalizedAdsAllowed": false
+      },
+      "age": "adult",
+      "online": true,
+      "testMode": true,
+      "provider": {
+        "formats": null,
+        "failInitialize": false
+      },
+      "steps": [
+        {
+          "op": "initialize",
+          "expected": {
+            "adsActive": true,
+            "providerStatus": "ready"
+          }
+        },
+        {
+          "op": "calls",
+          "expected": [
+            {
+              "method": "initialize",
+              "options": {
+                "personalized": false,
+                "childDirectedTreatment": false,
+                "underAgeOfConsent": false,
+                "testMode": true
+              },
+              "testMode": true
+            }
+          ]
+        },
+        {
+          "op": "context",
+          "context": "home"
+        },
+        {
+          "op": "check",
+          "format": "rewarded",
+          "expected": {
+            "allowed": true,
+            "code": "ALLOWED"
+          }
+        },
+        {
+          "op": "canShow",
+          "format": "rewarded",
+          "expected": {
+            "allowed": true,
+            "code": "ALLOWED"
+          }
+        },
+        {
+          "op": "showRewarded",
+          "expected": {
+            "status": "completed",
+            "code": "ALLOWED",
+            "rewardOutcome": "granted",
+            "rewardGranted": true
+          }
+        },
+        {
+          "op": "calls",
+          "expected": [
+            {
+              "method": "show",
+              "format": "rewarded",
+              "options": {
+                "personalized": false,
+                "childDirectedTreatment": false,
+                "underAgeOfConsent": false,
+                "testMode": true
+              }
+            }
+          ]
+        },
+        {
+          "op": "advance",
+          "ms": 60000
+        },
+        {
+          "op": "showRewarded",
+          "expected": {
+            "status": "completed",
+            "code": "ALLOWED",
+            "rewardOutcome": "granted",
+            "rewardGranted": true
+          }
+        },
+        {
+          "op": "calls",
+          "expected": [
+            {
+              "method": "show",
+              "format": "rewarded",
+              "options": {
+                "personalized": false,
+                "childDirectedTreatment": false,
+                "underAgeOfConsent": false,
+                "testMode": true
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rewarded/dismissed-failed-no-fill-throw",
+      "config": {
+        "schemaVersion": "1.0.0",
+        "preset": "casual-game",
+        "enabled": true,
+        "mode": "minimal",
+        "formats": {
+          "rewarded": true,
+          "interstitial": false,
+          "banner": false,
+          "native": false,
+          "appOpen": false,
+          "rewardedInterstitial": false,
+          "houseAd": true
+        },
+        "frequency": {
+          "minimumCompletedSessions": 3,
+          "minimumUsageSeconds": 600,
+          "interstitialCooldownSeconds": 600,
+          "maxInterstitialPerDay": 3,
+          "maxInterstitialPerSession": 2,
+          "maxRewardedPerDay": 5,
+          "rewardedCooldownSeconds": 0
+        },
+        "placements": {
+          "interstitial": [
+            "game_completed",
+            "level_completed",
+            "multiplayer_completed"
+          ],
+          "rewarded": [
+            "home",
+            "game_completed",
+            "game_failed"
+          ],
+          "houseAd": [
+            "home",
+            "game_completed"
+          ]
+        },
+        "blockedContexts": [
+          "app_start",
+          "gameplay",
+          "game_paused",
+          "multiplayer_active",
+          "screen_mirroring",
+          "payment_active",
+          "authentication",
+          "background",
+          "unknown"
+        ],
+        "privacy": {
+          "audience": "general",
+          "childDirectedAdsEnabled": false,
+          "unknownAgeMode": "restricted",
+          "personalizedAdsDefault": false,
+          "consentRequired": true,
+          "allowHouseAdsForChildren": false
+        },
+        "entitlements": {
+          "keepRewardedForPremium": true,
+          "hideHouseAdsForPremium": false
+        },
+        "failSafe": {
+          "allowAppUsageWithoutAds": true,
+          "disableAdsOnInvalidConfig": true
+        }
+      },
+      "initialConsent": {
+        "status": "obtained",
+        "canRequestAds": true,
+        "personalizedAdsAllowed": false
+      },
+      "age": "adult",
+      "online": true,
+      "testMode": true,
+      "provider": {
+        "formats": null,
+        "failInitialize": false
+      },
+      "steps": [
+        {
+          "op": "initialize",
+          "expected": {
+            "adsActive": true,
+            "providerStatus": "ready"
+          }
+        },
+        {
+          "op": "context",
+          "context": "home"
+        },
+        {
+          "op": "enqueue",
+          "format": "rewarded",
+          "outcomes": [
+            "dismissed",
+            "failed",
+            "no_fill",
+            "throw"
+          ]
+        },
+        {
+          "op": "showRewarded",
+          "expected": {
+            "status": "dismissed",
+            "code": "ALLOWED",
+            "rewardOutcome": "not_earned",
+            "rewardGranted": false
+          }
+        },
+        {
+          "op": "showRewarded",
+          "expected": {
+            "status": "failed",
+            "code": "ALLOWED",
+            "rewardOutcome": "not_earned",
+            "rewardGranted": false
+          }
+        },
+        {
+          "op": "showRewarded",
+          "expected": {
+            "status": "no_fill",
+            "code": "NO_FILL",
+            "rewardOutcome": "not_earned",
+            "rewardGranted": false
+          }
+        },
+        {
+          "op": "showRewarded",
+          "expected": {
+            "status": "failed",
+            "code": "ALLOWED",
+            "rewardOutcome": "not_earned",
+            "rewardGranted": false
+          }
+        },
+        {
+          "op": "calls",
+          "expected": [
+            {
+              "method": "initialize",
+              "options": {
+                "personalized": false,
+                "childDirectedTreatment": false,
+                "underAgeOfConsent": false,
+                "testMode": true
+              },
+              "testMode": true
+            },
+            {
+              "method": "show",
+              "format": "rewarded",
+              "options": {
+                "personalized": false,
+                "childDirectedTreatment": false,
+                "underAgeOfConsent": false,
+                "testMode": true
+              }
+            },
+            {
+              "method": "show",
+              "format": "rewarded",
+              "options": {
+                "personalized": false,
+                "childDirectedTreatment": false,
+                "underAgeOfConsent": false,
+                "testMode": true
+              }
+            },
+            {
+              "method": "show",
+              "format": "rewarded",
+              "options": {
+                "personalized": false,
+                "childDirectedTreatment": false,
+                "underAgeOfConsent": false,
+                "testMode": true
+              }
+            },
+            {
+              "method": "show",
+              "format": "rewarded",
+              "options": {
+                "personalized": false,
+                "childDirectedTreatment": false,
+                "underAgeOfConsent": false,
+                "testMode": true
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rewarded/competitive-reward-refused",
+      "config": {
+        "schemaVersion": "1.0.0",
+        "preset": "casual-game",
+        "enabled": true,
+        "mode": "minimal",
+        "formats": {
+          "rewarded": true,
+          "interstitial": false,
+          "banner": false,
+          "native": false,
+          "appOpen": false,
+          "rewardedInterstitial": false,
+          "houseAd": true
+        },
+        "frequency": {
+          "minimumCompletedSessions": 3,
+          "minimumUsageSeconds": 600,
+          "interstitialCooldownSeconds": 600,
+          "maxInterstitialPerDay": 3,
+          "maxInterstitialPerSession": 2,
+          "maxRewardedPerDay": 5,
+          "rewardedCooldownSeconds": 0
+        },
+        "placements": {
+          "interstitial": [
+            "game_completed",
+            "level_completed",
+            "multiplayer_completed"
+          ],
+          "rewarded": [
+            "home",
+            "game_completed",
+            "game_failed"
+          ],
+          "houseAd": [
+            "home",
+            "game_completed"
+          ]
+        },
+        "blockedContexts": [
+          "app_start",
+          "gameplay",
+          "game_paused",
+          "multiplayer_active",
+          "screen_mirroring",
+          "payment_active",
+          "authentication",
+          "background",
+          "unknown"
+        ],
+        "privacy": {
+          "audience": "general",
+          "childDirectedAdsEnabled": false,
+          "unknownAgeMode": "restricted",
+          "personalizedAdsDefault": false,
+          "consentRequired": true,
+          "allowHouseAdsForChildren": false
+        },
+        "entitlements": {
+          "keepRewardedForPremium": true,
+          "hideHouseAdsForPremium": false
+        },
+        "failSafe": {
+          "allowAppUsageWithoutAds": true,
+          "disableAdsOnInvalidConfig": true
+        }
+      },
+      "initialConsent": {
+        "status": "obtained",
+        "canRequestAds": true,
+        "personalizedAdsAllowed": false
+      },
+      "age": "adult",
+      "online": true,
+      "testMode": true,
+      "provider": {
+        "formats": null,
+        "failInitialize": false
+      },
+      "steps": [
+        {
+          "op": "initialize",
+          "expected": {
+            "adsActive": true,
+            "providerStatus": "ready"
+          }
+        },
+        {
+          "op": "context",
+          "context": "home"
+        },
+        {
+          "op": "showRewarded",
+          "competitive": true,
+          "expected": {
+            "status": "blocked",
+            "code": "UNSAFE_CONTEXT",
+            "rewardOutcome": "not_started",
+            "rewardGranted": false
+          }
+        },
+        {
+          "op": "calls",
+          "expected": [
+            {
+              "method": "initialize",
+              "options": {
+                "personalized": false,
+                "childDirectedTreatment": false,
+                "underAgeOfConsent": false,
+                "testMode": true
+              },
+              "testMode": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rewarded/daily-limit",
+      "config": {
+        "schemaVersion": "1.0.0",
+        "preset": "ai-service",
+        "enabled": true,
+        "mode": "rewarded_only",
+        "formats": {
+          "rewarded": true,
+          "interstitial": false,
+          "banner": false,
+          "native": false,
+          "appOpen": false,
+          "rewardedInterstitial": false,
+          "houseAd": true
+        },
+        "frequency": {
+          "minimumCompletedSessions": 3,
+          "minimumUsageSeconds": 600,
+          "interstitialCooldownSeconds": 600,
+          "maxInterstitialPerDay": 3,
+          "maxInterstitialPerSession": 2,
+          "maxRewardedPerDay": 3,
+          "rewardedCooldownSeconds": 60
+        },
+        "placements": {
+          "interstitial": [
+            "content_completed"
+          ],
+          "rewarded": [
+            "home",
+            "content_completed"
+          ],
+          "houseAd": [
+            "home"
+          ]
+        },
+        "blockedContexts": [
+          "app_start",
+          "gameplay",
+          "game_paused",
+          "multiplayer_active",
+          "screen_mirroring",
+          "payment_active",
+          "authentication",
+          "background",
+          "unknown",
+          "ai_processing",
+          "editor_active"
+        ],
+        "privacy": {
+          "audience": "general",
+          "childDirectedAdsEnabled": false,
+          "unknownAgeMode": "restricted",
+          "personalizedAdsDefault": false,
+          "consentRequired": true,
+          "allowHouseAdsForChildren": false
+        },
+        "entitlements": {
+          "keepRewardedForPremium": true,
+          "hideHouseAdsForPremium": false
+        },
+        "failSafe": {
+          "allowAppUsageWithoutAds": true,
+          "disableAdsOnInvalidConfig": true
+        }
+      },
+      "initialConsent": {
+        "status": "obtained",
+        "canRequestAds": true,
+        "personalizedAdsAllowed": false
+      },
+      "age": "adult",
+      "online": true,
+      "testMode": true,
+      "provider": {
+        "formats": null,
+        "failInitialize": false
+      },
+      "steps": [
+        {
+          "op": "initialize",
+          "expected": {
+            "adsActive": true,
+            "providerStatus": "ready"
+          }
+        },
+        {
+          "op": "context",
+          "context": "home"
+        },
+        {
+          "op": "showRewarded",
+          "expected": {
+            "status": "completed",
+            "code": "ALLOWED",
+            "rewardOutcome": "granted",
+            "rewardGranted": true
+          }
+        },
+        {
+          "op": "canShow",
+          "format": "rewarded",
+          "expected": {
+            "allowed": false,
+            "code": "COOLDOWN_ACTIVE",
+            "retryAfterMs": 60000
+          }
+        },
+        {
+          "op": "advance",
+          "ms": 60000
+        },
+        {
+          "op": "showRewarded",
+          "expected": {
+            "status": "completed",
+            "code": "ALLOWED",
+            "rewardOutcome": "granted",
+            "rewardGranted": true
+          }
+        },
+        {
+          "op": "advance",
+          "ms": 60000
+        },
+        {
+          "op": "showRewarded",
+          "expected": {
+            "status": "completed",
+            "code": "ALLOWED",
+            "rewardOutcome": "granted",
+            "rewardGranted": true
+          }
+        },
+        {
+          "op": "advance",
+          "ms": 60000
+        },
+        {
+          "op": "canShow",
+          "format": "rewarded",
+          "expected": {
+            "allowed": false,
+            "code": "DAILY_LIMIT_REACHED",
+            "retryAfterMs": 86220000
+          }
+        },
+        {
+          "op": "showRewarded",
+          "expected": {
+            "status": "blocked",
+            "code": "DAILY_LIMIT_REACHED",
+            "rewardOutcome": "not_started",
+            "rewardGranted": false
+          }
+        },
+        {
+          "op": "calls",
+          "expected": [
+            {
+              "method": "initialize",
+              "options": {
+                "personalized": false,
+                "childDirectedTreatment": false,
+                "underAgeOfConsent": false,
+                "testMode": true
+              },
+              "testMode": true
+            },
+            {
+              "method": "show",
+              "format": "rewarded",
+              "options": {
+                "personalized": false,
+                "childDirectedTreatment": false,
+                "underAgeOfConsent": false,
+                "testMode": true
+              }
+            },
+            {
+              "method": "show",
+              "format": "rewarded",
+              "options": {
+                "personalized": false,
+                "childDirectedTreatment": false,
+                "underAgeOfConsent": false,
+                "testMode": true
+              }
+            },
+            {
+              "method": "show",
+              "format": "rewarded",
+              "options": {
+                "personalized": false,
+                "childDirectedTreatment": false,
+                "underAgeOfConsent": false,
+                "testMode": true
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rewarded/cooldown",
+      "config": {
+        "schemaVersion": "1.0.0",
+        "preset": "ai-service",
+        "enabled": true,
+        "mode": "rewarded_only",
+        "formats": {
+          "rewarded": true,
+          "interstitial": false,
+          "banner": false,
+          "native": false,
+          "appOpen": false,
+          "rewardedInterstitial": false,
+          "houseAd": true
+        },
+        "frequency": {
+          "minimumCompletedSessions": 3,
+          "minimumUsageSeconds": 600,
+          "interstitialCooldownSeconds": 600,
+          "maxInterstitialPerDay": 3,
+          "maxInterstitialPerSession": 2,
+          "maxRewardedPerDay": 3,
+          "rewardedCooldownSeconds": 60
+        },
+        "placements": {
+          "interstitial": [
+            "content_completed"
+          ],
+          "rewarded": [
+            "home",
+            "content_completed"
+          ],
+          "houseAd": [
+            "home"
+          ]
+        },
+        "blockedContexts": [
+          "app_start",
+          "gameplay",
+          "game_paused",
+          "multiplayer_active",
+          "screen_mirroring",
+          "payment_active",
+          "authentication",
+          "background",
+          "unknown",
+          "ai_processing",
+          "editor_active"
+        ],
+        "privacy": {
+          "audience": "general",
+          "childDirectedAdsEnabled": false,
+          "unknownAgeMode": "restricted",
+          "personalizedAdsDefault": false,
+          "consentRequired": true,
+          "allowHouseAdsForChildren": false
+        },
+        "entitlements": {
+          "keepRewardedForPremium": true,
+          "hideHouseAdsForPremium": false
+        },
+        "failSafe": {
+          "allowAppUsageWithoutAds": true,
+          "disableAdsOnInvalidConfig": true
+        }
+      },
+      "initialConsent": {
+        "status": "obtained",
+        "canRequestAds": true,
+        "personalizedAdsAllowed": false
+      },
+      "age": "adult",
+      "online": true,
+      "testMode": true,
+      "provider": {
+        "formats": null,
+        "failInitialize": false
+      },
+      "steps": [
+        {
+          "op": "initialize",
+          "expected": {
+            "adsActive": true,
+            "providerStatus": "ready"
+          }
+        },
+        {
+          "op": "context",
+          "context": "home"
+        },
+        {
+          "op": "showRewarded",
+          "expected": {
+            "status": "completed",
+            "code": "ALLOWED",
+            "rewardOutcome": "granted",
+            "rewardGranted": true
+          }
+        },
+        {
+          "op": "check",
+          "format": "rewarded",
+          "expected": {
+            "allowed": false,
+            "code": "COOLDOWN_ACTIVE",
+            "retryAfterMs": 60000
+          }
+        },
+        {
+          "op": "advance",
+          "ms": 59000
+        },
+        {
+          "op": "check",
+          "format": "rewarded",
+          "expected": {
+            "allowed": false,
+            "code": "COOLDOWN_ACTIVE",
+            "retryAfterMs": 1000
+          }
+        },
+        {
+          "op": "advance",
+          "ms": 1000
+        },
+        {
+          "op": "check",
+          "format": "rewarded",
+          "expected": {
+            "allowed": true,
+            "code": "ALLOWED"
+          }
+        }
+      ]
+    },
+    {
+      "id": "context/unsafe-contexts-block-without-provider-calls",
+      "config": {
+        "schemaVersion": "1.0.0",
+        "preset": "casual-game",
+        "enabled": true,
+        "mode": "minimal",
+        "formats": {
+          "rewarded": true,
+          "interstitial": false,
+          "banner": false,
+          "native": false,
+          "appOpen": false,
+          "rewardedInterstitial": false,
+          "houseAd": true
+        },
+        "frequency": {
+          "minimumCompletedSessions": 3,
+          "minimumUsageSeconds": 600,
+          "interstitialCooldownSeconds": 600,
+          "maxInterstitialPerDay": 3,
+          "maxInterstitialPerSession": 2,
+          "maxRewardedPerDay": 5,
+          "rewardedCooldownSeconds": 0
+        },
+        "placements": {
+          "interstitial": [
+            "game_completed",
+            "level_completed",
+            "multiplayer_completed"
+          ],
+          "rewarded": [
+            "home",
+            "game_completed",
+            "game_failed"
+          ],
+          "houseAd": [
+            "home",
+            "game_completed"
+          ]
+        },
+        "blockedContexts": [
+          "app_start",
+          "gameplay",
+          "game_paused",
+          "multiplayer_active",
+          "screen_mirroring",
+          "payment_active",
+          "authentication",
+          "background",
+          "unknown"
+        ],
+        "privacy": {
+          "audience": "general",
+          "childDirectedAdsEnabled": false,
+          "unknownAgeMode": "restricted",
+          "personalizedAdsDefault": false,
+          "consentRequired": true,
+          "allowHouseAdsForChildren": false
+        },
+        "entitlements": {
+          "keepRewardedForPremium": true,
+          "hideHouseAdsForPremium": false
+        },
+        "failSafe": {
+          "allowAppUsageWithoutAds": true,
+          "disableAdsOnInvalidConfig": true
+        }
+      },
+      "initialConsent": {
+        "status": "obtained",
+        "canRequestAds": true,
+        "personalizedAdsAllowed": false
+      },
+      "age": "adult",
+      "online": true,
+      "testMode": true,
+      "provider": {
+        "formats": null,
+        "failInitialize": false
+      },
+      "steps": [
+        {
+          "op": "initialize",
+          "expected": {
+            "adsActive": true,
+            "providerStatus": "ready"
+          }
+        },
+        {
+          "op": "calls",
+          "expected": [
+            {
+              "method": "initialize",
+              "options": {
+                "personalized": false,
+                "childDirectedTreatment": false,
+                "underAgeOfConsent": false,
+                "testMode": true
+              },
+              "testMode": true
+            }
+          ]
+        },
+        {
+          "op": "context",
+          "context": "gameplay"
+        },
+        {
+          "op": "canShow",
+          "format": "rewarded",
+          "expected": {
+            "allowed": false,
+            "code": "ACTIVE_GAMEPLAY"
+          }
+        },
+        {
+          "op": "showRewarded",
+          "expected": {
+            "status": "blocked",
+            "code": "ACTIVE_GAMEPLAY",
+            "rewardOutcome": "not_started",
+            "rewardGranted": false
+          }
+        },
+        {
+          "op": "context",
+          "context": "multiplayer_active"
+        },
+        {
+          "op": "canShow",
+          "format": "rewarded",
+          "expected": {
+            "allowed": false,
+            "code": "MULTIPLAYER_ACTIVE"
+          }
+        },
+        {
+          "op": "context",
+          "context": "payment_active"
+        },
+        {
+          "op": "canShow",
+          "format": "rewarded",
+          "expected": {
+            "allowed": false,
+            "code": "UNSAFE_CONTEXT"
+          }
+        },
+        {
+          "op": "context",
+          "context": "background"
+        },
+        {
+          "op": "canShow",
+          "format": "rewarded",
+          "expected": {
+            "allowed": false,
+            "code": "UNSAFE_CONTEXT"
+          }
+        },
+        {
+          "op": "context",
+          "context": "authentication"
+        },
+        {
+          "op": "showRewarded",
+          "expected": {
+            "status": "blocked",
+            "code": "UNSAFE_CONTEXT",
+            "rewardOutcome": "not_started",
+            "rewardGranted": false
+          }
+        },
+        {
+          "op": "calls",
+          "expected": []
+        },
+        {
+          "op": "context",
+          "context": "home"
+        },
+        {
+          "op": "canShow",
+          "format": "rewarded",
+          "expected": {
+            "allowed": true,
+            "code": "ALLOWED"
+          }
+        }
+      ]
+    },
+    {
+      "id": "consent/default-unknown-defers-provider",
+      "config": {
+        "schemaVersion": "1.0.0",
+        "preset": "casual-game",
+        "enabled": true,
+        "mode": "minimal",
+        "formats": {
+          "rewarded": true,
+          "interstitial": false,
+          "banner": false,
+          "native": false,
+          "appOpen": false,
+          "rewardedInterstitial": false,
+          "houseAd": true
+        },
+        "frequency": {
+          "minimumCompletedSessions": 3,
+          "minimumUsageSeconds": 600,
+          "interstitialCooldownSeconds": 600,
+          "maxInterstitialPerDay": 3,
+          "maxInterstitialPerSession": 2,
+          "maxRewardedPerDay": 5,
+          "rewardedCooldownSeconds": 0
+        },
+        "placements": {
+          "interstitial": [
+            "game_completed",
+            "level_completed",
+            "multiplayer_completed"
+          ],
+          "rewarded": [
+            "home",
+            "game_completed",
+            "game_failed"
+          ],
+          "houseAd": [
+            "home",
+            "game_completed"
+          ]
+        },
+        "blockedContexts": [
+          "app_start",
+          "gameplay",
+          "game_paused",
+          "multiplayer_active",
+          "screen_mirroring",
+          "payment_active",
+          "authentication",
+          "background",
+          "unknown"
+        ],
+        "privacy": {
+          "audience": "general",
+          "childDirectedAdsEnabled": false,
+          "unknownAgeMode": "restricted",
+          "personalizedAdsDefault": false,
+          "consentRequired": true,
+          "allowHouseAdsForChildren": false
+        },
+        "entitlements": {
+          "keepRewardedForPremium": true,
+          "hideHouseAdsForPremium": false
+        },
+        "failSafe": {
+          "allowAppUsageWithoutAds": true,
+          "disableAdsOnInvalidConfig": true
+        }
+      },
+      "initialConsent": null,
+      "age": "adult",
+      "online": true,
+      "testMode": true,
+      "provider": {
+        "formats": null,
+        "failInitialize": false
+      },
+      "steps": [
+        {
+          "op": "initialize",
+          "expected": {
+            "adsActive": true,
+            "providerStatus": "deferred"
+          }
+        },
+        {
+          "op": "calls",
+          "expected": []
+        },
+        {
+          "op": "context",
+          "context": "home"
+        },
+        {
+          "op": "check",
+          "format": "rewarded",
+          "expected": {
+            "allowed": false,
+            "code": "CONSENT_REQUIRED"
+          }
+        },
+        {
+          "op": "canShow",
+          "format": "rewarded",
+          "expected": {
+            "allowed": false,
+            "code": "CONSENT_REQUIRED"
+          }
+        },
+        {
+          "op": "showRewarded",
+          "expected": {
+            "status": "blocked",
+            "code": "CONSENT_REQUIRED",
+            "rewardOutcome": "not_started",
+            "rewardGranted": false
+          }
+        },
+        {
+          "op": "calls",
+          "expected": []
+        },
+        {
+          "op": "consent",
+          "consent": {
+            "status": "obtained",
+            "canRequestAds": true,
+            "personalizedAdsAllowed": false
+          }
+        },
+        {
+          "op": "check",
+          "format": "rewarded",
+          "expected": {
+            "allowed": true,
+            "code": "ALLOWED"
+          }
+        },
+        {
+          "op": "canShow",
+          "format": "rewarded",
+          "expected": {
+            "allowed": true,
+            "code": "ALLOWED"
+          }
+        },
+        {
+          "op": "calls",
+          "expected": [
+            {
+              "method": "initialize",
+              "options": {
+                "personalized": false,
+                "childDirectedTreatment": false,
+                "underAgeOfConsent": false,
+                "testMode": true
+              },
+              "testMode": true
+            }
+          ]
+        },
+        {
+          "op": "showRewarded",
+          "expected": {
+            "status": "completed",
+            "code": "ALLOWED",
+            "rewardOutcome": "granted",
+            "rewardGranted": true
+          }
+        },
+        {
+          "op": "calls",
+          "expected": [
+            {
+              "method": "show",
+              "format": "rewarded",
+              "options": {
+                "personalized": false,
+                "childDirectedTreatment": false,
+                "underAgeOfConsent": false,
+                "testMode": true
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "consent/required-then-withdrawn",
+      "config": {
+        "schemaVersion": "1.0.0",
+        "preset": "casual-game",
+        "enabled": true,
+        "mode": "minimal",
+        "formats": {
+          "rewarded": true,
+          "interstitial": false,
+          "banner": false,
+          "native": false,
+          "appOpen": false,
+          "rewardedInterstitial": false,
+          "houseAd": true
+        },
+        "frequency": {
+          "minimumCompletedSessions": 3,
+          "minimumUsageSeconds": 600,
+          "interstitialCooldownSeconds": 600,
+          "maxInterstitialPerDay": 3,
+          "maxInterstitialPerSession": 2,
+          "maxRewardedPerDay": 5,
+          "rewardedCooldownSeconds": 0
+        },
+        "placements": {
+          "interstitial": [
+            "game_completed",
+            "level_completed",
+            "multiplayer_completed"
+          ],
+          "rewarded": [
+            "home",
+            "game_completed",
+            "game_failed"
+          ],
+          "houseAd": [
+            "home",
+            "game_completed"
+          ]
+        },
+        "blockedContexts": [
+          "app_start",
+          "gameplay",
+          "game_paused",
+          "multiplayer_active",
+          "screen_mirroring",
+          "payment_active",
+          "authentication",
+          "background",
+          "unknown"
+        ],
+        "privacy": {
+          "audience": "general",
+          "childDirectedAdsEnabled": false,
+          "unknownAgeMode": "restricted",
+          "personalizedAdsDefault": false,
+          "consentRequired": true,
+          "allowHouseAdsForChildren": false
+        },
+        "entitlements": {
+          "keepRewardedForPremium": true,
+          "hideHouseAdsForPremium": false
+        },
+        "failSafe": {
+          "allowAppUsageWithoutAds": true,
+          "disableAdsOnInvalidConfig": true
+        }
+      },
+      "initialConsent": {
+        "status": "required",
+        "canRequestAds": false,
+        "personalizedAdsAllowed": false
+      },
+      "age": "adult",
+      "online": true,
+      "testMode": true,
+      "provider": {
+        "formats": null,
+        "failInitialize": false
+      },
+      "steps": [
+        {
+          "op": "initialize",
+          "expected": {
+            "adsActive": true,
+            "providerStatus": "deferred"
+          }
+        },
+        {
+          "op": "calls",
+          "expected": []
+        },
+        {
+          "op": "context",
+          "context": "home"
+        },
+        {
+          "op": "canShow",
+          "format": "rewarded",
+          "expected": {
+            "allowed": false,
+            "code": "CONSENT_REQUIRED"
+          }
+        },
+        {
+          "op": "consent",
+          "consent": {
+            "status": "obtained",
+            "canRequestAds": true,
+            "personalizedAdsAllowed": true
+          }
+        },
+        {
+          "op": "showRewarded",
+          "expected": {
+            "status": "completed",
+            "code": "ALLOWED",
+            "rewardOutcome": "granted",
+            "rewardGranted": true
+          }
+        },
+        {
+          "op": "calls",
+          "expected": [
+            {
+              "method": "initialize",
+              "options": {
+                "personalized": false,
+                "childDirectedTreatment": false,
+                "underAgeOfConsent": false,
+                "testMode": true
+              },
+              "testMode": true
+            },
+            {
+              "method": "show",
+              "format": "rewarded",
+              "options": {
+                "personalized": false,
+                "childDirectedTreatment": false,
+                "underAgeOfConsent": false,
+                "testMode": true
+              }
+            }
+          ]
+        },
+        {
+          "op": "consent",
+          "consent": {
+            "status": "required",
+            "canRequestAds": false,
+            "personalizedAdsAllowed": false
+          }
+        },
+        {
+          "op": "canShow",
+          "format": "rewarded",
+          "expected": {
+            "allowed": false,
+            "code": "CONSENT_REQUIRED"
+          }
+        },
+        {
+          "op": "showRewarded",
+          "expected": {
+            "status": "blocked",
+            "code": "CONSENT_REQUIRED",
+            "rewardOutcome": "not_started",
+            "rewardGranted": false
+          }
+        },
+        {
+          "op": "calls",
+          "expected": []
+        }
+      ]
+    },
+    {
+      "id": "privacy/personalized-and-under-age-request-options",
+      "config": {
+        "schemaVersion": "1.0.0",
+        "preset": "casual-game",
+        "enabled": true,
+        "mode": "minimal",
+        "formats": {
+          "rewarded": true,
+          "interstitial": false,
+          "banner": false,
+          "native": false,
+          "appOpen": false,
+          "rewardedInterstitial": false,
+          "houseAd": true
+        },
+        "frequency": {
+          "minimumCompletedSessions": 3,
+          "minimumUsageSeconds": 600,
+          "interstitialCooldownSeconds": 600,
+          "maxInterstitialPerDay": 3,
+          "maxInterstitialPerSession": 2,
+          "maxRewardedPerDay": 5,
+          "rewardedCooldownSeconds": 0
+        },
+        "placements": {
+          "interstitial": [
+            "game_completed",
+            "level_completed",
+            "multiplayer_completed"
+          ],
+          "rewarded": [
+            "home",
+            "game_completed",
+            "game_failed"
+          ],
+          "houseAd": [
+            "home",
+            "game_completed"
+          ]
+        },
+        "blockedContexts": [
+          "app_start",
+          "gameplay",
+          "game_paused",
+          "multiplayer_active",
+          "screen_mirroring",
+          "payment_active",
+          "authentication",
+          "background",
+          "unknown"
+        ],
+        "privacy": {
+          "audience": "general",
+          "childDirectedAdsEnabled": false,
+          "unknownAgeMode": "restricted",
+          "personalizedAdsDefault": true,
+          "consentRequired": true,
+          "allowHouseAdsForChildren": false
+        },
+        "entitlements": {
+          "keepRewardedForPremium": true,
+          "hideHouseAdsForPremium": false
+        },
+        "failSafe": {
+          "allowAppUsageWithoutAds": true,
+          "disableAdsOnInvalidConfig": true
+        }
+      },
+      "initialConsent": {
+        "status": "obtained",
+        "canRequestAds": true,
+        "personalizedAdsAllowed": true
+      },
+      "age": "adult",
+      "online": true,
+      "testMode": true,
+      "provider": {
+        "formats": null,
+        "failInitialize": false
+      },
+      "steps": [
+        {
+          "op": "initialize",
+          "expected": {
+            "adsActive": true,
+            "providerStatus": "ready"
+          }
+        },
+        {
+          "op": "context",
+          "context": "home"
+        },
+        {
+          "op": "showRewarded",
+          "expected": {
+            "status": "completed",
+            "code": "ALLOWED",
+            "rewardOutcome": "granted",
+            "rewardGranted": true
+          }
+        },
+        {
+          "op": "calls",
+          "expected": [
+            {
+              "method": "initialize",
+              "options": {
+                "personalized": true,
+                "childDirectedTreatment": false,
+                "underAgeOfConsent": false,
+                "testMode": true
+              },
+              "testMode": true
+            },
+            {
+              "method": "show",
+              "format": "rewarded",
+              "options": {
+                "personalized": true,
+                "childDirectedTreatment": false,
+                "underAgeOfConsent": false,
+                "testMode": true
+              }
+            }
+          ]
+        },
+        {
+          "op": "age",
+          "age": "under_age_of_consent"
+        },
+        {
+          "op": "showRewarded",
+          "expected": {
+            "status": "completed",
+            "code": "ALLOWED",
+            "rewardOutcome": "granted",
+            "rewardGranted": true
+          }
+        },
+        {
+          "op": "calls",
+          "expected": [
+            {
+              "method": "show",
+              "format": "rewarded",
+              "options": {
+                "personalized": false,
+                "childDirectedTreatment": false,
+                "underAgeOfConsent": true,
+                "testMode": true
+              }
+            }
+          ]
+        },
+        {
+          "op": "age",
+          "age": "unknown"
+        },
+        {
+          "op": "showRewarded",
+          "expected": {
+            "status": "completed",
+            "code": "ALLOWED",
+            "rewardOutcome": "granted",
+            "rewardGranted": true
+          }
+        },
+        {
+          "op": "calls",
+          "expected": [
+            {
+              "method": "show",
+              "format": "rewarded",
+              "options": {
+                "personalized": false,
+                "childDirectedTreatment": false,
+                "underAgeOfConsent": false,
+                "testMode": true
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "privacy/child-blocks-and-never-initializes",
+      "config": {
+        "schemaVersion": "1.0.0",
+        "preset": "casual-game",
+        "enabled": true,
+        "mode": "minimal",
+        "formats": {
+          "rewarded": true,
+          "interstitial": false,
+          "banner": false,
+          "native": false,
+          "appOpen": false,
+          "rewardedInterstitial": false,
+          "houseAd": true
+        },
+        "frequency": {
+          "minimumCompletedSessions": 3,
+          "minimumUsageSeconds": 600,
+          "interstitialCooldownSeconds": 600,
+          "maxInterstitialPerDay": 3,
+          "maxInterstitialPerSession": 2,
+          "maxRewardedPerDay": 5,
+          "rewardedCooldownSeconds": 0
+        },
+        "placements": {
+          "interstitial": [
+            "game_completed",
+            "level_completed",
+            "multiplayer_completed"
+          ],
+          "rewarded": [
+            "home",
+            "game_completed",
+            "game_failed"
+          ],
+          "houseAd": [
+            "home",
+            "game_completed"
+          ]
+        },
+        "blockedContexts": [
+          "app_start",
+          "gameplay",
+          "game_paused",
+          "multiplayer_active",
+          "screen_mirroring",
+          "payment_active",
+          "authentication",
+          "background",
+          "unknown"
+        ],
+        "privacy": {
+          "audience": "general",
+          "childDirectedAdsEnabled": false,
+          "unknownAgeMode": "restricted",
+          "personalizedAdsDefault": false,
+          "consentRequired": true,
+          "allowHouseAdsForChildren": false
+        },
+        "entitlements": {
+          "keepRewardedForPremium": true,
+          "hideHouseAdsForPremium": false
+        },
+        "failSafe": {
+          "allowAppUsageWithoutAds": true,
+          "disableAdsOnInvalidConfig": true
+        }
+      },
+      "initialConsent": {
+        "status": "obtained",
+        "canRequestAds": true,
+        "personalizedAdsAllowed": false
+      },
+      "age": "child",
+      "online": true,
+      "testMode": true,
+      "provider": {
+        "formats": null,
+        "failInitialize": false
+      },
+      "steps": [
+        {
+          "op": "initialize",
+          "expected": {
+            "adsActive": true,
+            "providerStatus": "deferred"
+          }
+        },
+        {
+          "op": "calls",
+          "expected": []
+        },
+        {
+          "op": "context",
+          "context": "home"
+        },
+        {
+          "op": "check",
+          "format": "rewarded",
+          "expected": {
+            "allowed": false,
+            "code": "CHILD_PROTECTION"
+          }
+        },
+        {
+          "op": "canShow",
+          "format": "rewarded",
+          "expected": {
+            "allowed": false,
+            "code": "CHILD_PROTECTION"
+          }
+        },
+        {
+          "op": "showRewarded",
+          "expected": {
+            "status": "blocked",
+            "code": "CHILD_PROTECTION",
+            "rewardOutcome": "not_started",
+            "rewardGranted": false
+          }
+        },
+        {
+          "op": "calls",
+          "expected": []
+        }
+      ]
+    },
+    {
+      "id": "privacy/child-directed-preset",
+      "config": {
+        "schemaVersion": "1.0.0",
+        "preset": "child-safe",
+        "enabled": true,
+        "mode": "disabled",
+        "formats": {
+          "rewarded": false,
+          "interstitial": false,
+          "banner": false,
+          "native": false,
+          "appOpen": false,
+          "rewardedInterstitial": false,
+          "houseAd": false
+        },
+        "frequency": {
+          "minimumCompletedSessions": 3,
+          "minimumUsageSeconds": 600,
+          "interstitialCooldownSeconds": 600,
+          "maxInterstitialPerDay": 0,
+          "maxInterstitialPerSession": 0,
+          "maxRewardedPerDay": 0,
+          "rewardedCooldownSeconds": 0
+        },
+        "placements": {},
+        "blockedContexts": [
+          "app_start",
+          "home",
+          "idle",
+          "gameplay",
+          "game_paused",
+          "game_completed",
+          "game_failed",
+          "level_completed",
+          "multiplayer_active",
+          "multiplayer_completed",
+          "screen_mirroring",
+          "content_browsing",
+          "content_completed",
+          "editor_active",
+          "learning_active",
+          "learning_completed",
+          "ai_processing",
+          "payment_active",
+          "authentication",
+          "background",
+          "unknown"
+        ],
+        "privacy": {
+          "audience": "child_directed",
+          "childDirectedAdsEnabled": false,
+          "unknownAgeMode": "restricted",
+          "personalizedAdsDefault": false,
+          "consentRequired": true,
+          "allowHouseAdsForChildren": false
+        },
+        "entitlements": {
+          "keepRewardedForPremium": false,
+          "hideHouseAdsForPremium": true
+        },
+        "failSafe": {
+          "allowAppUsageWithoutAds": true,
+          "disableAdsOnInvalidConfig": true
+        }
+      },
+      "initialConsent": {
+        "status": "obtained",
+        "canRequestAds": true,
+        "personalizedAdsAllowed": false
+      },
+      "age": "adult",
+      "online": true,
+      "testMode": true,
+      "provider": {
+        "formats": null,
+        "failInitialize": false
+      },
+      "steps": [
+        {
+          "op": "initialize",
+          "expected": {
+            "adsActive": false,
+            "providerStatus": "deferred"
+          }
+        },
+        {
+          "op": "calls",
+          "expected": []
+        },
+        {
+          "op": "context",
+          "context": "home"
+        },
+        {
+          "op": "canShow",
+          "format": "rewarded",
+          "expected": {
+            "allowed": false,
+            "code": "ADS_DISABLED"
+          }
+        },
+        {
+          "op": "canShow",
+          "format": "house_ad",
+          "expected": {
+            "allowed": false,
+            "code": "ADS_DISABLED"
+          }
+        },
+        {
+          "op": "calls",
+          "expected": []
+        }
+      ]
+    },
+    {
+      "id": "privacy/child-directed-audience-never-initializes",
+      "config": {
+        "schemaVersion": "1.0.0",
+        "preset": "casual-game",
+        "enabled": true,
+        "mode": "minimal",
+        "formats": {
+          "rewarded": true,
+          "interstitial": false,
+          "banner": false,
+          "native": false,
+          "appOpen": false,
+          "rewardedInterstitial": false,
+          "houseAd": true
+        },
+        "frequency": {
+          "minimumCompletedSessions": 3,
+          "minimumUsageSeconds": 600,
+          "interstitialCooldownSeconds": 600,
+          "maxInterstitialPerDay": 3,
+          "maxInterstitialPerSession": 2,
+          "maxRewardedPerDay": 5,
+          "rewardedCooldownSeconds": 0
+        },
+        "placements": {
+          "interstitial": [
+            "game_completed",
+            "level_completed",
+            "multiplayer_completed"
+          ],
+          "rewarded": [
+            "home",
+            "game_completed",
+            "game_failed"
+          ],
+          "houseAd": [
+            "home",
+            "game_completed"
+          ]
+        },
+        "blockedContexts": [
+          "app_start",
+          "gameplay",
+          "game_paused",
+          "multiplayer_active",
+          "screen_mirroring",
+          "payment_active",
+          "authentication",
+          "background",
+          "unknown"
+        ],
+        "privacy": {
+          "audience": "child_directed",
+          "childDirectedAdsEnabled": false,
+          "unknownAgeMode": "restricted",
+          "personalizedAdsDefault": false,
+          "consentRequired": true,
+          "allowHouseAdsForChildren": false
+        },
+        "entitlements": {
+          "keepRewardedForPremium": true,
+          "hideHouseAdsForPremium": false
+        },
+        "failSafe": {
+          "allowAppUsageWithoutAds": true,
+          "disableAdsOnInvalidConfig": true
+        }
+      },
+      "initialConsent": {
+        "status": "obtained",
+        "canRequestAds": true,
+        "personalizedAdsAllowed": false
+      },
+      "age": "adult",
+      "online": true,
+      "testMode": true,
+      "provider": {
+        "formats": null,
+        "failInitialize": false
+      },
+      "steps": [
+        {
+          "op": "initialize",
+          "expected": {
+            "adsActive": true,
+            "providerStatus": "deferred"
+          }
+        },
+        {
+          "op": "calls",
+          "expected": []
+        },
+        {
+          "op": "context",
+          "context": "home"
+        },
+        {
+          "op": "check",
+          "format": "rewarded",
+          "expected": {
+            "allowed": false,
+            "code": "CHILD_PROTECTION"
+          }
+        },
+        {
+          "op": "canShow",
+          "format": "rewarded",
+          "expected": {
+            "allowed": false,
+            "code": "CHILD_PROTECTION"
+          }
+        },
+        {
+          "op": "showRewarded",
+          "expected": {
+            "status": "blocked",
+            "code": "CHILD_PROTECTION",
+            "rewardOutcome": "not_started",
+            "rewardGranted": false
+          }
+        },
+        {
+          "op": "calls",
+          "expected": []
+        }
+      ]
+    },
+    {
+      "id": "entitlements/ads-removed",
+      "config": {
+        "schemaVersion": "1.0.0",
+        "preset": "casual-game",
+        "enabled": true,
+        "mode": "balanced",
+        "formats": {
+          "rewarded": true,
+          "interstitial": true,
+          "banner": false,
+          "native": false,
+          "appOpen": false,
+          "rewardedInterstitial": false,
+          "houseAd": true
+        },
+        "frequency": {
+          "minimumCompletedSessions": 3,
+          "minimumUsageSeconds": 600,
+          "interstitialCooldownSeconds": 600,
+          "maxInterstitialPerDay": 3,
+          "maxInterstitialPerSession": 2,
+          "maxRewardedPerDay": 5,
+          "rewardedCooldownSeconds": 0
+        },
+        "placements": {
+          "interstitial": [
+            "game_completed",
+            "level_completed"
+          ],
+          "rewarded": [
+            "home",
+            "game_completed",
+            "game_failed"
+          ],
+          "houseAd": [
+            "home",
+            "game_completed"
+          ]
+        },
+        "blockedContexts": [
+          "app_start",
+          "gameplay",
+          "game_paused",
+          "multiplayer_active",
+          "screen_mirroring",
+          "payment_active",
+          "authentication",
+          "background",
+          "unknown"
+        ],
+        "privacy": {
+          "audience": "general",
+          "childDirectedAdsEnabled": false,
+          "unknownAgeMode": "restricted",
+          "personalizedAdsDefault": false,
+          "consentRequired": true,
+          "allowHouseAdsForChildren": false
+        },
+        "entitlements": {
+          "keepRewardedForPremium": true,
+          "hideHouseAdsForPremium": false
+        },
+        "failSafe": {
+          "allowAppUsageWithoutAds": true,
+          "disableAdsOnInvalidConfig": true
+        }
+      },
+      "initialConsent": {
+        "status": "obtained",
+        "canRequestAds": true,
+        "personalizedAdsAllowed": false
+      },
+      "age": "adult",
+      "online": true,
+      "testMode": true,
+      "provider": {
+        "formats": null,
+        "failInitialize": false
+      },
+      "steps": [
+        {
+          "op": "initialize",
+          "expected": {
+            "adsActive": true,
+            "providerStatus": "ready"
+          }
+        },
+        {
+          "op": "adsRemoved",
+          "value": true
+        },
+        {
+          "op": "context",
+          "context": "game_completed"
+        },
+        {
+          "op": "check",
+          "format": "interstitial",
+          "expected": {
+            "allowed": false,
+            "code": "PREMIUM_USER"
+          }
+        },
+        {
+          "op": "context",
+          "context": "home"
+        },
+        {
+          "op": "canShow",
+          "format": "rewarded",
+          "expected": {
+            "allowed": true,
+            "code": "ALLOWED"
+          }
+        },
+        {
+          "op": "showRewarded",
+          "expected": {
+            "status": "completed",
+            "code": "ALLOWED",
+            "rewardOutcome": "granted",
+            "rewardGranted": true
+          }
+        },
+        {
+          "op": "calls",
+          "expected": [
+            {
+              "method": "initialize",
+              "options": {
+                "personalized": false,
+                "childDirectedTreatment": false,
+                "underAgeOfConsent": false,
+                "testMode": true
+              },
+              "testMode": true
+            },
+            {
+              "method": "show",
+              "format": "rewarded",
+              "options": {
+                "personalized": false,
+                "childDirectedTreatment": false,
+                "underAgeOfConsent": false,
+                "testMode": true
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "entitlements/ads-removed-at-start-defers-provider",
+      "config": {
+        "schemaVersion": "1.0.0",
+        "preset": "ai-service",
+        "enabled": true,
+        "mode": "rewarded_only",
+        "formats": {
+          "rewarded": true,
+          "interstitial": false,
+          "banner": false,
+          "native": false,
+          "appOpen": false,
+          "rewardedInterstitial": false,
+          "houseAd": true
+        },
+        "frequency": {
+          "minimumCompletedSessions": 3,
+          "minimumUsageSeconds": 600,
+          "interstitialCooldownSeconds": 600,
+          "maxInterstitialPerDay": 3,
+          "maxInterstitialPerSession": 2,
+          "maxRewardedPerDay": 3,
+          "rewardedCooldownSeconds": 60
+        },
+        "placements": {
+          "interstitial": [
+            "content_completed"
+          ],
+          "rewarded": [
+            "home",
+            "content_completed"
+          ],
+          "houseAd": [
+            "home"
+          ]
+        },
+        "blockedContexts": [
+          "app_start",
+          "gameplay",
+          "game_paused",
+          "multiplayer_active",
+          "screen_mirroring",
+          "payment_active",
+          "authentication",
+          "background",
+          "unknown",
+          "ai_processing",
+          "editor_active"
+        ],
+        "privacy": {
+          "audience": "general",
+          "childDirectedAdsEnabled": false,
+          "unknownAgeMode": "restricted",
+          "personalizedAdsDefault": false,
+          "consentRequired": true,
+          "allowHouseAdsForChildren": false
+        },
+        "entitlements": {
+          "keepRewardedForPremium": false,
+          "hideHouseAdsForPremium": false
+        },
+        "failSafe": {
+          "allowAppUsageWithoutAds": true,
+          "disableAdsOnInvalidConfig": true
+        }
+      },
+      "initialConsent": {
+        "status": "obtained",
+        "canRequestAds": true,
+        "personalizedAdsAllowed": false
+      },
+      "age": "adult",
+      "online": true,
+      "testMode": true,
+      "provider": {
+        "formats": null,
+        "failInitialize": false
+      },
+      "steps": [
+        {
+          "op": "adsRemoved",
+          "value": true
+        },
+        {
+          "op": "initialize",
+          "expected": {
+            "adsActive": true,
+            "providerStatus": "deferred"
+          }
+        },
+        {
+          "op": "calls",
+          "expected": []
+        },
+        {
+          "op": "context",
+          "context": "home"
+        },
+        {
+          "op": "canShow",
+          "format": "rewarded",
+          "expected": {
+            "allowed": false,
+            "code": "PREMIUM_USER"
+          }
+        },
+        {
+          "op": "adsRemoved",
+          "value": false
+        },
+        {
+          "op": "canShow",
+          "format": "rewarded",
+          "expected": {
+            "allowed": true,
+            "code": "ALLOWED"
+          }
+        },
+        {
+          "op": "calls",
+          "expected": [
+            {
+              "method": "initialize",
+              "options": {
+                "personalized": false,
+                "childDirectedTreatment": false,
+                "underAgeOfConsent": false,
+                "testMode": true
+              },
+              "testMode": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "connectivity/offline",
+      "config": {
+        "schemaVersion": "1.0.0",
+        "preset": "casual-game",
+        "enabled": true,
+        "mode": "minimal",
+        "formats": {
+          "rewarded": true,
+          "interstitial": false,
+          "banner": false,
+          "native": false,
+          "appOpen": false,
+          "rewardedInterstitial": false,
+          "houseAd": true
+        },
+        "frequency": {
+          "minimumCompletedSessions": 3,
+          "minimumUsageSeconds": 600,
+          "interstitialCooldownSeconds": 600,
+          "maxInterstitialPerDay": 3,
+          "maxInterstitialPerSession": 2,
+          "maxRewardedPerDay": 5,
+          "rewardedCooldownSeconds": 0
+        },
+        "placements": {
+          "interstitial": [
+            "game_completed",
+            "level_completed",
+            "multiplayer_completed"
+          ],
+          "rewarded": [
+            "home",
+            "game_completed",
+            "game_failed"
+          ],
+          "houseAd": [
+            "home",
+            "game_completed"
+          ]
+        },
+        "blockedContexts": [
+          "app_start",
+          "gameplay",
+          "game_paused",
+          "multiplayer_active",
+          "screen_mirroring",
+          "payment_active",
+          "authentication",
+          "background",
+          "unknown"
+        ],
+        "privacy": {
+          "audience": "general",
+          "childDirectedAdsEnabled": false,
+          "unknownAgeMode": "restricted",
+          "personalizedAdsDefault": false,
+          "consentRequired": true,
+          "allowHouseAdsForChildren": false
+        },
+        "entitlements": {
+          "keepRewardedForPremium": true,
+          "hideHouseAdsForPremium": false
+        },
+        "failSafe": {
+          "allowAppUsageWithoutAds": true,
+          "disableAdsOnInvalidConfig": true
+        }
+      },
+      "initialConsent": {
+        "status": "obtained",
+        "canRequestAds": true,
+        "personalizedAdsAllowed": false
+      },
+      "age": "adult",
+      "online": false,
+      "testMode": true,
+      "provider": {
+        "formats": null,
+        "failInitialize": false
+      },
+      "steps": [
+        {
+          "op": "initialize",
+          "expected": {
+            "adsActive": true,
+            "providerStatus": "ready"
+          }
+        },
+        {
+          "op": "context",
+          "context": "home"
+        },
+        {
+          "op": "canShow",
+          "format": "rewarded",
+          "expected": {
+            "allowed": false,
+            "code": "OFFLINE"
+          }
+        },
+        {
+          "op": "showRewarded",
+          "expected": {
+            "status": "blocked",
+            "code": "OFFLINE",
+            "rewardOutcome": "not_started",
+            "rewardGranted": false
+          }
+        },
+        {
+          "op": "online",
+          "online": true
+        },
+        {
+          "op": "canShow",
+          "format": "rewarded",
+          "expected": {
+            "allowed": true,
+            "code": "ALLOWED"
+          }
+        },
+        {
+          "op": "calls",
+          "expected": [
+            {
+              "method": "initialize",
+              "options": {
+                "personalized": false,
+                "childDirectedTreatment": false,
+                "underAgeOfConsent": false,
+                "testMode": true
+              },
+              "testMode": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "runtime/disabled-by-app",
+      "config": {
+        "schemaVersion": "1.0.0",
+        "preset": "casual-game",
+        "enabled": true,
+        "mode": "minimal",
+        "formats": {
+          "rewarded": true,
+          "interstitial": false,
+          "banner": false,
+          "native": false,
+          "appOpen": false,
+          "rewardedInterstitial": false,
+          "houseAd": true
+        },
+        "frequency": {
+          "minimumCompletedSessions": 3,
+          "minimumUsageSeconds": 600,
+          "interstitialCooldownSeconds": 600,
+          "maxInterstitialPerDay": 3,
+          "maxInterstitialPerSession": 2,
+          "maxRewardedPerDay": 5,
+          "rewardedCooldownSeconds": 0
+        },
+        "placements": {
+          "interstitial": [
+            "game_completed",
+            "level_completed",
+            "multiplayer_completed"
+          ],
+          "rewarded": [
+            "home",
+            "game_completed",
+            "game_failed"
+          ],
+          "houseAd": [
+            "home",
+            "game_completed"
+          ]
+        },
+        "blockedContexts": [
+          "app_start",
+          "gameplay",
+          "game_paused",
+          "multiplayer_active",
+          "screen_mirroring",
+          "payment_active",
+          "authentication",
+          "background",
+          "unknown"
+        ],
+        "privacy": {
+          "audience": "general",
+          "childDirectedAdsEnabled": false,
+          "unknownAgeMode": "restricted",
+          "personalizedAdsDefault": false,
+          "consentRequired": true,
+          "allowHouseAdsForChildren": false
+        },
+        "entitlements": {
+          "keepRewardedForPremium": true,
+          "hideHouseAdsForPremium": false
+        },
+        "failSafe": {
+          "allowAppUsageWithoutAds": true,
+          "disableAdsOnInvalidConfig": true
+        }
+      },
+      "initialConsent": {
+        "status": "obtained",
+        "canRequestAds": true,
+        "personalizedAdsAllowed": false
+      },
+      "age": "adult",
+      "online": true,
+      "testMode": true,
+      "provider": {
+        "formats": null,
+        "failInitialize": false
+      },
+      "steps": [
+        {
+          "op": "initialize",
+          "expected": {
+            "adsActive": true,
+            "providerStatus": "ready"
+          }
+        },
+        {
+          "op": "context",
+          "context": "home"
+        },
+        {
+          "op": "runtimeEnabled",
+          "value": false
+        },
+        {
+          "op": "canShow",
+          "format": "rewarded",
+          "expected": {
+            "allowed": false,
+            "code": "ADS_DISABLED"
+          }
+        },
+        {
+          "op": "showRewarded",
+          "expected": {
+            "status": "blocked",
+            "code": "ADS_DISABLED",
+            "rewardOutcome": "not_started",
+            "rewardGranted": false
+          }
+        },
+        {
+          "op": "runtimeEnabled",
+          "value": true
+        },
+        {
+          "op": "canShow",
+          "format": "rewarded",
+          "expected": {
+            "allowed": true,
+            "code": "ALLOWED"
+          }
+        }
+      ]
+    },
+    {
+      "id": "config/mode-disabled-never-initializes",
+      "config": {
+        "schemaVersion": "1.0.0",
+        "preset": "casual-game",
+        "enabled": true,
+        "mode": "disabled",
+        "formats": {
+          "rewarded": true,
+          "interstitial": false,
+          "banner": false,
+          "native": false,
+          "appOpen": false,
+          "rewardedInterstitial": false,
+          "houseAd": true
+        },
+        "frequency": {
+          "minimumCompletedSessions": 3,
+          "minimumUsageSeconds": 600,
+          "interstitialCooldownSeconds": 600,
+          "maxInterstitialPerDay": 3,
+          "maxInterstitialPerSession": 2,
+          "maxRewardedPerDay": 5,
+          "rewardedCooldownSeconds": 0
+        },
+        "placements": {
+          "interstitial": [
+            "game_completed",
+            "level_completed",
+            "multiplayer_completed"
+          ],
+          "rewarded": [
+            "home",
+            "game_completed",
+            "game_failed"
+          ],
+          "houseAd": [
+            "home",
+            "game_completed"
+          ]
+        },
+        "blockedContexts": [
+          "app_start",
+          "gameplay",
+          "game_paused",
+          "multiplayer_active",
+          "screen_mirroring",
+          "payment_active",
+          "authentication",
+          "background",
+          "unknown"
+        ],
+        "privacy": {
+          "audience": "general",
+          "childDirectedAdsEnabled": false,
+          "unknownAgeMode": "restricted",
+          "personalizedAdsDefault": false,
+          "consentRequired": true,
+          "allowHouseAdsForChildren": false
+        },
+        "entitlements": {
+          "keepRewardedForPremium": true,
+          "hideHouseAdsForPremium": false
+        },
+        "failSafe": {
+          "allowAppUsageWithoutAds": true,
+          "disableAdsOnInvalidConfig": true
+        }
+      },
+      "initialConsent": {
+        "status": "obtained",
+        "canRequestAds": true,
+        "personalizedAdsAllowed": false
+      },
+      "age": "adult",
+      "online": true,
+      "testMode": true,
+      "provider": {
+        "formats": null,
+        "failInitialize": false
+      },
+      "steps": [
+        {
+          "op": "initialize",
+          "expected": {
+            "adsActive": false,
+            "providerStatus": "deferred"
+          }
+        },
+        {
+          "op": "calls",
+          "expected": []
+        },
+        {
+          "op": "context",
+          "context": "home"
+        },
+        {
+          "op": "canShow",
+          "format": "rewarded",
+          "expected": {
+            "allowed": false,
+            "code": "ADS_DISABLED"
+          }
+        },
+        {
+          "op": "showRewarded",
+          "expected": {
+            "status": "blocked",
+            "code": "ADS_DISABLED",
+            "rewardOutcome": "not_started",
+            "rewardGranted": false
+          }
+        },
+        {
+          "op": "calls",
+          "expected": []
+        }
+      ]
+    },
+    {
+      "id": "provider/not-ready",
+      "config": {
+        "schemaVersion": "1.0.0",
+        "preset": "casual-game",
+        "enabled": true,
+        "mode": "minimal",
+        "formats": {
+          "rewarded": true,
+          "interstitial": false,
+          "banner": false,
+          "native": false,
+          "appOpen": false,
+          "rewardedInterstitial": false,
+          "houseAd": true
+        },
+        "frequency": {
+          "minimumCompletedSessions": 3,
+          "minimumUsageSeconds": 600,
+          "interstitialCooldownSeconds": 600,
+          "maxInterstitialPerDay": 3,
+          "maxInterstitialPerSession": 2,
+          "maxRewardedPerDay": 5,
+          "rewardedCooldownSeconds": 0
+        },
+        "placements": {
+          "interstitial": [
+            "game_completed",
+            "level_completed",
+            "multiplayer_completed"
+          ],
+          "rewarded": [
+            "home",
+            "game_completed",
+            "game_failed"
+          ],
+          "houseAd": [
+            "home",
+            "game_completed"
+          ]
+        },
+        "blockedContexts": [
+          "app_start",
+          "gameplay",
+          "game_paused",
+          "multiplayer_active",
+          "screen_mirroring",
+          "payment_active",
+          "authentication",
+          "background",
+          "unknown"
+        ],
+        "privacy": {
+          "audience": "general",
+          "childDirectedAdsEnabled": false,
+          "unknownAgeMode": "restricted",
+          "personalizedAdsDefault": false,
+          "consentRequired": true,
+          "allowHouseAdsForChildren": false
+        },
+        "entitlements": {
+          "keepRewardedForPremium": true,
+          "hideHouseAdsForPremium": false
+        },
+        "failSafe": {
+          "allowAppUsageWithoutAds": true,
+          "disableAdsOnInvalidConfig": true
+        }
+      },
+      "initialConsent": {
+        "status": "obtained",
+        "canRequestAds": true,
+        "personalizedAdsAllowed": false
+      },
+      "age": "adult",
+      "online": true,
+      "testMode": true,
+      "provider": {
+        "formats": null,
+        "failInitialize": false
+      },
+      "steps": [
+        {
+          "op": "initialize",
+          "expected": {
+            "adsActive": true,
+            "providerStatus": "ready"
+          }
+        },
+        {
+          "op": "context",
+          "context": "home"
+        },
+        {
+          "op": "ready",
+          "format": "rewarded",
+          "ready": false
+        },
+        {
+          "op": "check",
+          "format": "rewarded",
+          "expected": {
+            "allowed": true,
+            "code": "ALLOWED"
+          }
+        },
+        {
+          "op": "canShow",
+          "format": "rewarded",
+          "expected": {
+            "allowed": false,
+            "code": "PROVIDER_NOT_READY"
+          }
+        },
+        {
+          "op": "showRewarded",
+          "expected": {
+            "status": "blocked",
+            "code": "PROVIDER_NOT_READY",
+            "rewardOutcome": "not_started",
+            "rewardGranted": false
+          }
+        },
+        {
+          "op": "calls",
+          "expected": [
+            {
+              "method": "initialize",
+              "options": {
+                "personalized": false,
+                "childDirectedTreatment": false,
+                "underAgeOfConsent": false,
+                "testMode": true
+              },
+              "testMode": true
+            }
+          ]
+        },
+        {
+          "op": "ready",
+          "format": "rewarded",
+          "ready": true
+        },
+        {
+          "op": "canShow",
+          "format": "rewarded",
+          "expected": {
+            "allowed": true,
+            "code": "ALLOWED"
+          }
+        }
+      ]
+    },
+    {
+      "id": "provider/unsupported-format",
+      "config": {
+        "schemaVersion": "1.0.0",
+        "preset": "casual-game",
+        "enabled": true,
+        "mode": "balanced",
+        "formats": {
+          "rewarded": true,
+          "interstitial": true,
+          "banner": false,
+          "native": false,
+          "appOpen": false,
+          "rewardedInterstitial": false,
+          "houseAd": true
+        },
+        "frequency": {
+          "minimumCompletedSessions": 0,
+          "minimumUsageSeconds": 0,
+          "interstitialCooldownSeconds": 600,
+          "maxInterstitialPerDay": 3,
+          "maxInterstitialPerSession": 2,
+          "maxRewardedPerDay": 5,
+          "rewardedCooldownSeconds": 0
+        },
+        "placements": {
+          "interstitial": [
+            "game_completed",
+            "level_completed"
+          ],
+          "rewarded": [
+            "home",
+            "game_completed",
+            "game_failed"
+          ],
+          "houseAd": [
+            "home",
+            "game_completed"
+          ]
+        },
+        "blockedContexts": [
+          "app_start",
+          "gameplay",
+          "game_paused",
+          "multiplayer_active",
+          "screen_mirroring",
+          "payment_active",
+          "authentication",
+          "background",
+          "unknown"
+        ],
+        "privacy": {
+          "audience": "general",
+          "childDirectedAdsEnabled": false,
+          "unknownAgeMode": "restricted",
+          "personalizedAdsDefault": false,
+          "consentRequired": true,
+          "allowHouseAdsForChildren": false
+        },
+        "entitlements": {
+          "keepRewardedForPremium": true,
+          "hideHouseAdsForPremium": false
+        },
+        "failSafe": {
+          "allowAppUsageWithoutAds": true,
+          "disableAdsOnInvalidConfig": true
+        }
+      },
+      "initialConsent": {
+        "status": "obtained",
+        "canRequestAds": true,
+        "personalizedAdsAllowed": false
+      },
+      "age": "adult",
+      "online": true,
+      "testMode": true,
+      "provider": {
+        "formats": [
+          "rewarded"
+        ],
+        "failInitialize": false
+      },
+      "steps": [
+        {
+          "op": "initialize",
+          "expected": {
+            "adsActive": true,
+            "providerStatus": "ready"
+          }
+        },
+        {
+          "op": "context",
+          "context": "game_completed"
+        },
+        {
+          "op": "check",
+          "format": "interstitial",
+          "expected": {
+            "allowed": false,
+            "code": "UNSUPPORTED_FORMAT"
+          }
+        },
+        {
+          "op": "canShow",
+          "format": "interstitial",
+          "expected": {
+            "allowed": false,
+            "code": "UNSUPPORTED_FORMAT"
+          }
+        },
+        {
+          "op": "calls",
+          "expected": [
+            {
+              "method": "initialize",
+              "options": {
+                "personalized": false,
+                "childDirectedTreatment": false,
+                "underAgeOfConsent": false,
+                "testMode": true
+              },
+              "testMode": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "provider/initialize-fails",
+      "config": {
+        "schemaVersion": "1.0.0",
+        "preset": "casual-game",
+        "enabled": true,
+        "mode": "minimal",
+        "formats": {
+          "rewarded": true,
+          "interstitial": false,
+          "banner": false,
+          "native": false,
+          "appOpen": false,
+          "rewardedInterstitial": false,
+          "houseAd": true
+        },
+        "frequency": {
+          "minimumCompletedSessions": 3,
+          "minimumUsageSeconds": 600,
+          "interstitialCooldownSeconds": 600,
+          "maxInterstitialPerDay": 3,
+          "maxInterstitialPerSession": 2,
+          "maxRewardedPerDay": 5,
+          "rewardedCooldownSeconds": 0
+        },
+        "placements": {
+          "interstitial": [
+            "game_completed",
+            "level_completed",
+            "multiplayer_completed"
+          ],
+          "rewarded": [
+            "home",
+            "game_completed",
+            "game_failed"
+          ],
+          "houseAd": [
+            "home",
+            "game_completed"
+          ]
+        },
+        "blockedContexts": [
+          "app_start",
+          "gameplay",
+          "game_paused",
+          "multiplayer_active",
+          "screen_mirroring",
+          "payment_active",
+          "authentication",
+          "background",
+          "unknown"
+        ],
+        "privacy": {
+          "audience": "general",
+          "childDirectedAdsEnabled": false,
+          "unknownAgeMode": "restricted",
+          "personalizedAdsDefault": false,
+          "consentRequired": true,
+          "allowHouseAdsForChildren": false
+        },
+        "entitlements": {
+          "keepRewardedForPremium": true,
+          "hideHouseAdsForPremium": false
+        },
+        "failSafe": {
+          "allowAppUsageWithoutAds": true,
+          "disableAdsOnInvalidConfig": true
+        }
+      },
+      "initialConsent": {
+        "status": "obtained",
+        "canRequestAds": true,
+        "personalizedAdsAllowed": false
+      },
+      "age": "adult",
+      "online": true,
+      "testMode": true,
+      "provider": {
+        "formats": null,
+        "failInitialize": true
+      },
+      "steps": [
+        {
+          "op": "initialize",
+          "expected": {
+            "adsActive": true,
+            "providerStatus": "failed"
+          }
+        },
+        {
+          "op": "calls",
+          "expected": [
+            {
+              "method": "initialize",
+              "options": {
+                "personalized": false,
+                "childDirectedTreatment": false,
+                "underAgeOfConsent": false,
+                "testMode": true
+              },
+              "testMode": true
+            }
+          ]
+        },
+        {
+          "op": "context",
+          "context": "home"
+        },
+        {
+          "op": "check",
+          "format": "rewarded",
+          "expected": {
+            "allowed": false,
+            "code": "PROVIDER_NOT_READY"
+          }
+        },
+        {
+          "op": "canShow",
+          "format": "rewarded",
+          "expected": {
+            "allowed": false,
+            "code": "PROVIDER_NOT_READY"
+          }
+        },
+        {
+          "op": "showRewarded",
+          "expected": {
+            "status": "blocked",
+            "code": "PROVIDER_NOT_READY",
+            "rewardOutcome": "not_started",
+            "rewardGranted": false
+          }
+        },
+        {
+          "op": "calls",
+          "expected": [
+            {
+              "method": "initialize",
+              "options": {
+                "personalized": false,
+                "childDirectedTreatment": false,
+                "underAgeOfConsent": false,
+                "testMode": true
+              },
+              "testMode": true
+            },
+            {
+              "method": "initialize",
+              "options": {
+                "personalized": false,
+                "childDirectedTreatment": false,
+                "underAgeOfConsent": false,
+                "testMode": true
+              },
+              "testMode": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "provider/circuit-breaker",
+      "config": {
+        "schemaVersion": "1.0.0",
+        "preset": "casual-game",
+        "enabled": true,
+        "mode": "minimal",
+        "formats": {
+          "rewarded": true,
+          "interstitial": false,
+          "banner": false,
+          "native": false,
+          "appOpen": false,
+          "rewardedInterstitial": false,
+          "houseAd": true
+        },
+        "frequency": {
+          "minimumCompletedSessions": 3,
+          "minimumUsageSeconds": 600,
+          "interstitialCooldownSeconds": 600,
+          "maxInterstitialPerDay": 3,
+          "maxInterstitialPerSession": 2,
+          "maxRewardedPerDay": 5,
+          "rewardedCooldownSeconds": 0
+        },
+        "placements": {
+          "interstitial": [
+            "game_completed",
+            "level_completed",
+            "multiplayer_completed"
+          ],
+          "rewarded": [
+            "home",
+            "game_completed",
+            "game_failed"
+          ],
+          "houseAd": [
+            "home",
+            "game_completed"
+          ]
+        },
+        "blockedContexts": [
+          "app_start",
+          "gameplay",
+          "game_paused",
+          "multiplayer_active",
+          "screen_mirroring",
+          "payment_active",
+          "authentication",
+          "background",
+          "unknown"
+        ],
+        "privacy": {
+          "audience": "general",
+          "childDirectedAdsEnabled": false,
+          "unknownAgeMode": "restricted",
+          "personalizedAdsDefault": false,
+          "consentRequired": true,
+          "allowHouseAdsForChildren": false
+        },
+        "entitlements": {
+          "keepRewardedForPremium": true,
+          "hideHouseAdsForPremium": false
+        },
+        "failSafe": {
+          "allowAppUsageWithoutAds": true,
+          "disableAdsOnInvalidConfig": true
+        }
+      },
+      "initialConsent": {
+        "status": "obtained",
+        "canRequestAds": true,
+        "personalizedAdsAllowed": false
+      },
+      "age": "adult",
+      "online": true,
+      "testMode": true,
+      "provider": {
+        "formats": null,
+        "failInitialize": false
+      },
+      "steps": [
+        {
+          "op": "initialize",
+          "expected": {
+            "adsActive": true,
+            "providerStatus": "ready"
+          }
+        },
+        {
+          "op": "context",
+          "context": "home"
+        },
+        {
+          "op": "enqueue",
+          "format": "rewarded",
+          "outcomes": [
+            "failed",
+            "throw",
+            "failed"
+          ]
+        },
+        {
+          "op": "showRewarded",
+          "expected": {
+            "status": "failed",
+            "code": "ALLOWED",
+            "rewardOutcome": "not_earned",
+            "rewardGranted": false
+          }
+        },
+        {
+          "op": "showRewarded",
+          "expected": {
+            "status": "failed",
+            "code": "ALLOWED",
+            "rewardOutcome": "not_earned",
+            "rewardGranted": false
+          }
+        },
+        {
+          "op": "showRewarded",
+          "expected": {
+            "status": "failed",
+            "code": "ALLOWED",
+            "rewardOutcome": "not_earned",
+            "rewardGranted": false
+          }
+        },
+        {
+          "op": "check",
+          "format": "rewarded",
+          "expected": {
+            "allowed": false,
+            "code": "PROVIDER_NOT_READY"
+          }
+        },
+        {
+          "op": "canShow",
+          "format": "rewarded",
+          "expected": {
+            "allowed": false,
+            "code": "PROVIDER_NOT_READY"
+          }
+        },
+        {
+          "op": "showRewarded",
+          "expected": {
+            "status": "blocked",
+            "code": "PROVIDER_NOT_READY",
+            "rewardOutcome": "not_started",
+            "rewardGranted": false
+          }
+        },
+        {
+          "op": "calls",
+          "expected": [
+            {
+              "method": "initialize",
+              "options": {
+                "personalized": false,
+                "childDirectedTreatment": false,
+                "underAgeOfConsent": false,
+                "testMode": true
+              },
+              "testMode": true
+            },
+            {
+              "method": "show",
+              "format": "rewarded",
+              "options": {
+                "personalized": false,
+                "childDirectedTreatment": false,
+                "underAgeOfConsent": false,
+                "testMode": true
+              }
+            },
+            {
+              "method": "show",
+              "format": "rewarded",
+              "options": {
+                "personalized": false,
+                "childDirectedTreatment": false,
+                "underAgeOfConsent": false,
+                "testMode": true
+              }
+            },
+            {
+              "method": "show",
+              "format": "rewarded",
+              "options": {
+                "personalized": false,
+                "childDirectedTreatment": false,
+                "underAgeOfConsent": false,
+                "testMode": true
+              }
+            }
+          ]
+        },
+        {
+          "op": "advance",
+          "ms": 600000
+        },
+        {
+          "op": "canShow",
+          "format": "rewarded",
+          "expected": {
+            "allowed": true,
+            "code": "ALLOWED"
+          }
+        },
+        {
+          "op": "showRewarded",
+          "expected": {
+            "status": "completed",
+            "code": "ALLOWED",
+            "rewardOutcome": "granted",
+            "rewardGranted": true
+          }
+        },
+        {
+          "op": "calls",
+          "expected": [
+            {
+              "method": "show",
+              "format": "rewarded",
+              "options": {
+                "personalized": false,
+                "childDirectedTreatment": false,
+                "underAgeOfConsent": false,
+                "testMode": true
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "interstitial/new-user-then-cooldown-and-session-cap",
+      "config": {
+        "schemaVersion": "1.0.0",
+        "preset": "casual-game",
+        "enabled": true,
+        "mode": "balanced",
+        "formats": {
+          "rewarded": true,
+          "interstitial": true,
+          "banner": false,
+          "native": false,
+          "appOpen": false,
+          "rewardedInterstitial": false,
+          "houseAd": true
+        },
+        "frequency": {
+          "minimumCompletedSessions": 3,
+          "minimumUsageSeconds": 600,
+          "interstitialCooldownSeconds": 600,
+          "maxInterstitialPerDay": 3,
+          "maxInterstitialPerSession": 2,
+          "maxRewardedPerDay": 5,
+          "rewardedCooldownSeconds": 0
+        },
+        "placements": {
+          "interstitial": [
+            "game_completed",
+            "level_completed"
+          ],
+          "rewarded": [
+            "home",
+            "game_completed",
+            "game_failed"
+          ],
+          "houseAd": [
+            "home",
+            "game_completed"
+          ]
+        },
+        "blockedContexts": [
+          "app_start",
+          "gameplay",
+          "game_paused",
+          "multiplayer_active",
+          "screen_mirroring",
+          "payment_active",
+          "authentication",
+          "background",
+          "unknown"
+        ],
+        "privacy": {
+          "audience": "general",
+          "childDirectedAdsEnabled": false,
+          "unknownAgeMode": "restricted",
+          "personalizedAdsDefault": false,
+          "consentRequired": true,
+          "allowHouseAdsForChildren": false
+        },
+        "entitlements": {
+          "keepRewardedForPremium": true,
+          "hideHouseAdsForPremium": false
+        },
+        "failSafe": {
+          "allowAppUsageWithoutAds": true,
+          "disableAdsOnInvalidConfig": true
+        }
+      },
+      "initialConsent": {
+        "status": "obtained",
+        "canRequestAds": true,
+        "personalizedAdsAllowed": false
+      },
+      "age": "adult",
+      "online": true,
+      "testMode": true,
+      "provider": {
+        "formats": null,
+        "failInitialize": false
+      },
+      "steps": [
+        {
+          "op": "initialize",
+          "expected": {
+            "adsActive": true,
+            "providerStatus": "ready"
+          }
+        },
+        {
+          "op": "context",
+          "context": "game_completed"
+        },
+        {
+          "op": "check",
+          "format": "interstitial",
+          "expected": {
+            "allowed": false,
+            "code": "NEW_USER_PROTECTION"
+          }
+        },
+        {
+          "op": "show",
+          "format": "interstitial",
+          "expected": {
+            "status": "blocked",
+            "code": "NEW_USER_PROTECTION"
+          }
+        },
+        {
+          "op": "sessionCompleted"
+        },
+        {
+          "op": "sessionCompleted"
+        },
+        {
+          "op": "sessionCompleted"
+        },
+        {
+          "op": "advance",
+          "ms": 60000
+        },
+        {
+          "op": "check",
+          "format": "interstitial",
+          "expected": {
+            "allowed": false,
+            "code": "NEW_USER_PROTECTION"
+          }
+        },
+        {
+          "op": "advance",
+          "ms": 60000
+        },
+        {
+          "op": "check",
+          "format": "interstitial",
+          "expected": {
+            "allowed": false,
+            "code": "NEW_USER_PROTECTION"
+          }
+        },
+        {
+          "op": "advance",
+          "ms": 60000
+        },
+        {
+          "op": "check",
+          "format": "interstitial",
+          "expected": {
+            "allowed": false,
+            "code": "NEW_USER_PROTECTION"
+          }
+        },
+        {
+          "op": "advance",
+          "ms": 60000
+        },
+        {
+          "op": "check",
+          "format": "interstitial",
+          "expected": {
+            "allowed": false,
+            "code": "NEW_USER_PROTECTION"
+          }
+        },
+        {
+          "op": "advance",
+          "ms": 60000
+        },
+        {
+          "op": "check",
+          "format": "interstitial",
+          "expected": {
+            "allowed": false,
+            "code": "NEW_USER_PROTECTION"
+          }
+        },
+        {
+          "op": "advance",
+          "ms": 60000
+        },
+        {
+          "op": "check",
+          "format": "interstitial",
+          "expected": {
+            "allowed": false,
+            "code": "NEW_USER_PROTECTION"
+          }
+        },
+        {
+          "op": "advance",
+          "ms": 60000
+        },
+        {
+          "op": "check",
+          "format": "interstitial",
+          "expected": {
+            "allowed": false,
+            "code": "NEW_USER_PROTECTION"
+          }
+        },
+        {
+          "op": "advance",
+          "ms": 60000
+        },
+        {
+          "op": "check",
+          "format": "interstitial",
+          "expected": {
+            "allowed": false,
+            "code": "NEW_USER_PROTECTION"
+          }
+        },
+        {
+          "op": "advance",
+          "ms": 60000
+        },
+        {
+          "op": "check",
+          "format": "interstitial",
+          "expected": {
+            "allowed": false,
+            "code": "NEW_USER_PROTECTION"
+          }
+        },
+        {
+          "op": "advance",
+          "ms": 60000
+        },
+        {
+          "op": "check",
+          "format": "interstitial",
+          "expected": {
+            "allowed": true,
+            "code": "ALLOWED"
+          }
+        },
+        {
+          "op": "show",
+          "format": "interstitial",
+          "expected": {
+            "status": "completed",
+            "code": "ALLOWED"
+          }
+        },
+        {
+          "op": "check",
+          "format": "interstitial",
+          "expected": {
+            "allowed": false,
+            "code": "COOLDOWN_ACTIVE",
+            "retryAfterMs": 600000
+          }
+        },
+        {
+          "op": "advance",
+          "ms": 300000
+        },
+        {
+          "op": "check",
+          "format": "interstitial",
+          "expected": {
+            "allowed": false,
+            "code": "COOLDOWN_ACTIVE",
+            "retryAfterMs": 300000
+          }
+        },
+        {
+          "op": "advance",
+          "ms": 300000
+        },
+        {
+          "op": "context",
+          "context": "level_completed"
+        },
+        {
+          "op": "show",
+          "format": "interstitial",
+          "expected": {
+            "status": "completed",
+            "code": "ALLOWED"
+          }
+        },
+        {
+          "op": "advance",
+          "ms": 660000
+        },
+        {
+          "op": "context",
+          "context": "game_completed"
+        },
+        {
+          "op": "check",
+          "format": "interstitial",
+          "expected": {
+            "allowed": false,
+            "code": "SESSION_LIMIT_REACHED"
+          }
+        },
+        {
+          "op": "show",
+          "format": "interstitial",
+          "expected": {
+            "status": "blocked",
+            "code": "SESSION_LIMIT_REACHED"
+          }
+        },
+        {
+          "op": "calls",
+          "expected": [
+            {
+              "method": "initialize",
+              "options": {
+                "personalized": false,
+                "childDirectedTreatment": false,
+                "underAgeOfConsent": false,
+                "testMode": true
+              },
+              "testMode": true
+            },
+            {
+              "method": "show",
+              "format": "interstitial",
+              "options": {
+                "personalized": false,
+                "childDirectedTreatment": false,
+                "underAgeOfConsent": false,
+                "testMode": true
+              }
+            },
+            {
+              "method": "show",
+              "format": "interstitial",
+              "options": {
+                "personalized": false,
+                "childDirectedTreatment": false,
+                "underAgeOfConsent": false,
+                "testMode": true
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "usage/capped-per-observation-and-not-in-background",
+      "config": {
+        "schemaVersion": "1.0.0",
+        "preset": "casual-game",
+        "enabled": true,
+        "mode": "balanced",
+        "formats": {
+          "rewarded": true,
+          "interstitial": true,
+          "banner": false,
+          "native": false,
+          "appOpen": false,
+          "rewardedInterstitial": false,
+          "houseAd": true
+        },
+        "frequency": {
+          "minimumCompletedSessions": 3,
+          "minimumUsageSeconds": 600,
+          "interstitialCooldownSeconds": 600,
+          "maxInterstitialPerDay": 3,
+          "maxInterstitialPerSession": 2,
+          "maxRewardedPerDay": 5,
+          "rewardedCooldownSeconds": 0
+        },
+        "placements": {
+          "interstitial": [
+            "game_completed",
+            "level_completed"
+          ],
+          "rewarded": [
+            "home",
+            "game_completed",
+            "game_failed"
+          ],
+          "houseAd": [
+            "home",
+            "game_completed"
+          ]
+        },
+        "blockedContexts": [
+          "app_start",
+          "gameplay",
+          "game_paused",
+          "multiplayer_active",
+          "screen_mirroring",
+          "payment_active",
+          "authentication",
+          "background",
+          "unknown"
+        ],
+        "privacy": {
+          "audience": "general",
+          "childDirectedAdsEnabled": false,
+          "unknownAgeMode": "restricted",
+          "personalizedAdsDefault": false,
+          "consentRequired": true,
+          "allowHouseAdsForChildren": false
+        },
+        "entitlements": {
+          "keepRewardedForPremium": true,
+          "hideHouseAdsForPremium": false
+        },
+        "failSafe": {
+          "allowAppUsageWithoutAds": true,
+          "disableAdsOnInvalidConfig": true
+        }
+      },
+      "initialConsent": {
+        "status": "obtained",
+        "canRequestAds": true,
+        "personalizedAdsAllowed": false
+      },
+      "age": "adult",
+      "online": true,
+      "testMode": true,
+      "provider": {
+        "formats": null,
+        "failInitialize": false
+      },
+      "steps": [
+        {
+          "op": "initialize",
+          "expected": {
+            "adsActive": true,
+            "providerStatus": "ready"
+          }
+        },
+        {
+          "op": "context",
+          "context": "game_completed"
+        },
+        {
+          "op": "sessionCompleted"
+        },
+        {
+          "op": "sessionCompleted"
+        },
+        {
+          "op": "sessionCompleted"
+        },
+        {
+          "op": "advance",
+          "ms": 600000
+        },
+        {
+          "op": "check",
+          "format": "interstitial",
+          "expected": {
+            "allowed": false,
+            "code": "NEW_USER_PROTECTION"
+          }
+        },
+        {
+          "op": "context",
+          "context": "background"
+        },
+        {
+          "op": "advance",
+          "ms": 60000
+        },
+        {
+          "op": "check",
+          "format": "interstitial",
+          "expected": {
+            "allowed": false,
+            "code": "UNSAFE_CONTEXT"
+          }
+        },
+        {
+          "op": "advance",
+          "ms": 60000
+        },
+        {
+          "op": "check",
+          "format": "interstitial",
+          "expected": {
+            "allowed": false,
+            "code": "UNSAFE_CONTEXT"
+          }
+        },
+        {
+          "op": "advance",
+          "ms": 60000
+        },
+        {
+          "op": "check",
+          "format": "interstitial",
+          "expected": {
+            "allowed": false,
+            "code": "UNSAFE_CONTEXT"
+          }
+        },
+        {
+          "op": "advance",
+          "ms": 60000
+        },
+        {
+          "op": "check",
+          "format": "interstitial",
+          "expected": {
+            "allowed": false,
+            "code": "UNSAFE_CONTEXT"
+          }
+        },
+        {
+          "op": "advance",
+          "ms": 60000
+        },
+        {
+          "op": "check",
+          "format": "interstitial",
+          "expected": {
+            "allowed": false,
+            "code": "UNSAFE_CONTEXT"
+          }
+        },
+        {
+          "op": "advance",
+          "ms": 60000
+        },
+        {
+          "op": "check",
+          "format": "interstitial",
+          "expected": {
+            "allowed": false,
+            "code": "UNSAFE_CONTEXT"
+          }
+        },
+        {
+          "op": "advance",
+          "ms": 60000
+        },
+        {
+          "op": "check",
+          "format": "interstitial",
+          "expected": {
+            "allowed": false,
+            "code": "UNSAFE_CONTEXT"
+          }
+        },
+        {
+          "op": "advance",
+          "ms": 60000
+        },
+        {
+          "op": "check",
+          "format": "interstitial",
+          "expected": {
+            "allowed": false,
+            "code": "UNSAFE_CONTEXT"
+          }
+        },
+        {
+          "op": "advance",
+          "ms": 60000
+        },
+        {
+          "op": "check",
+          "format": "interstitial",
+          "expected": {
+            "allowed": false,
+            "code": "UNSAFE_CONTEXT"
+          }
+        },
+        {
+          "op": "advance",
+          "ms": 60000
+        },
+        {
+          "op": "check",
+          "format": "interstitial",
+          "expected": {
+            "allowed": false,
+            "code": "UNSAFE_CONTEXT"
+          }
+        },
+        {
+          "op": "context",
+          "context": "game_completed"
+        },
+        {
+          "op": "advance",
+          "ms": 60000
+        },
+        {
+          "op": "check",
+          "format": "interstitial",
+          "expected": {
+            "allowed": false,
+            "code": "NEW_USER_PROTECTION"
+          }
+        },
+        {
+          "op": "advance",
+          "ms": 60000
+        },
+        {
+          "op": "check",
+          "format": "interstitial",
+          "expected": {
+            "allowed": false,
+            "code": "NEW_USER_PROTECTION"
+          }
+        },
+        {
+          "op": "advance",
+          "ms": 60000
+        },
+        {
+          "op": "check",
+          "format": "interstitial",
+          "expected": {
+            "allowed": false,
+            "code": "NEW_USER_PROTECTION"
+          }
+        },
+        {
+          "op": "advance",
+          "ms": 60000
+        },
+        {
+          "op": "check",
+          "format": "interstitial",
+          "expected": {
+            "allowed": false,
+            "code": "NEW_USER_PROTECTION"
+          }
+        },
+        {
+          "op": "advance",
+          "ms": 60000
+        },
+        {
+          "op": "check",
+          "format": "interstitial",
+          "expected": {
+            "allowed": false,
+            "code": "NEW_USER_PROTECTION"
+          }
+        },
+        {
+          "op": "advance",
+          "ms": 60000
+        },
+        {
+          "op": "check",
+          "format": "interstitial",
+          "expected": {
+            "allowed": false,
+            "code": "NEW_USER_PROTECTION"
+          }
+        },
+        {
+          "op": "advance",
+          "ms": 60000
+        },
+        {
+          "op": "check",
+          "format": "interstitial",
+          "expected": {
+            "allowed": false,
+            "code": "NEW_USER_PROTECTION"
+          }
+        },
+        {
+          "op": "advance",
+          "ms": 60000
+        },
+        {
+          "op": "check",
+          "format": "interstitial",
+          "expected": {
+            "allowed": false,
+            "code": "NEW_USER_PROTECTION"
+          }
+        },
+        {
+          "op": "advance",
+          "ms": 30000
+        },
+        {
+          "op": "check",
+          "format": "interstitial",
+          "expected": {
+            "allowed": false,
+            "code": "NEW_USER_PROTECTION"
+          }
+        },
+        {
+          "op": "advance",
+          "ms": 30000
+        },
+        {
+          "op": "check",
+          "format": "interstitial",
+          "expected": {
+            "allowed": true,
+            "code": "ALLOWED"
+          }
+        }
+      ]
+    },
+    {
+      "id": "interstitial/placements-and-forced-contexts",
+      "config": {
+        "schemaVersion": "1.0.0",
+        "preset": "casual-game",
+        "enabled": true,
+        "mode": "balanced",
+        "formats": {
+          "rewarded": true,
+          "interstitial": true,
+          "banner": false,
+          "native": false,
+          "appOpen": false,
+          "rewardedInterstitial": false,
+          "houseAd": true
+        },
+        "frequency": {
+          "minimumCompletedSessions": 0,
+          "minimumUsageSeconds": 0,
+          "interstitialCooldownSeconds": 600,
+          "maxInterstitialPerDay": 3,
+          "maxInterstitialPerSession": 2,
+          "maxRewardedPerDay": 5,
+          "rewardedCooldownSeconds": 0
+        },
+        "placements": {
+          "interstitial": [
+            "game_completed",
+            "level_completed"
+          ],
+          "rewarded": [
+            "home",
+            "game_completed",
+            "game_failed"
+          ],
+          "houseAd": [
+            "home",
+            "game_completed"
+          ]
+        },
+        "blockedContexts": [
+          "app_start",
+          "gameplay",
+          "game_paused",
+          "multiplayer_active",
+          "screen_mirroring",
+          "payment_active",
+          "authentication",
+          "background",
+          "unknown"
+        ],
+        "privacy": {
+          "audience": "general",
+          "childDirectedAdsEnabled": false,
+          "unknownAgeMode": "restricted",
+          "personalizedAdsDefault": false,
+          "consentRequired": true,
+          "allowHouseAdsForChildren": false
+        },
+        "entitlements": {
+          "keepRewardedForPremium": true,
+          "hideHouseAdsForPremium": false
+        },
+        "failSafe": {
+          "allowAppUsageWithoutAds": true,
+          "disableAdsOnInvalidConfig": true
+        }
+      },
+      "initialConsent": {
+        "status": "obtained",
+        "canRequestAds": true,
+        "personalizedAdsAllowed": false
+      },
+      "age": "adult",
+      "online": true,
+      "testMode": true,
+      "provider": {
+        "formats": null,
+        "failInitialize": false
+      },
+      "steps": [
+        {
+          "op": "initialize",
+          "expected": {
+            "adsActive": true,
+            "providerStatus": "ready"
+          }
+        },
+        {
+          "op": "context",
+          "context": "home"
+        },
+        {
+          "op": "check",
+          "format": "interstitial",
+          "expected": {
+            "allowed": false,
+            "code": "UNSAFE_CONTEXT"
+          }
+        },
+        {
+          "op": "context",
+          "context": "app_start"
+        },
+        {
+          "op": "check",
+          "format": "interstitial",
+          "expected": {
+            "allowed": false,
+            "code": "UNSAFE_CONTEXT"
+          }
+        },
+        {
+          "op": "check",
+          "format": "app_open",
+          "expected": {
+            "allowed": false,
+            "code": "ADS_DISABLED"
+          }
+        },
+        {
+          "op": "context",
+          "context": "game_paused"
+        },
+        {
+          "op": "check",
+          "format": "interstitial",
+          "expected": {
+            "allowed": false,
+            "code": "ACTIVE_GAMEPLAY"
+          }
+        },
+        {
+          "op": "context",
+          "context": "game_completed"
+        },
+        {
+          "op": "check",
+          "format": "interstitial",
+          "expected": {
+            "allowed": true,
+            "code": "ALLOWED"
+          }
+        },
+        {
+          "op": "enqueue",
+          "format": "interstitial",
+          "outcomes": [
+            "no_fill"
+          ]
+        },
+        {
+          "op": "show",
+          "format": "interstitial",
+          "expected": {
+            "status": "no_fill",
+            "code": "NO_FILL"
+          }
+        },
+        {
+          "op": "check",
+          "format": "interstitial",
+          "expected": {
+            "allowed": true,
+            "code": "ALLOWED"
+          }
+        },
+        {
+          "op": "calls",
+          "expected": [
+            {
+              "method": "initialize",
+              "options": {
+                "personalized": false,
+                "childDirectedTreatment": false,
+                "underAgeOfConsent": false,
+                "testMode": true
+              },
+              "testMode": true
+            },
+            {
+              "method": "show",
+              "format": "interstitial",
+              "options": {
+                "personalized": false,
+                "childDirectedTreatment": false,
+                "underAgeOfConsent": false,
+                "testMode": true
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lifecycle/dispose",
+      "config": {
+        "schemaVersion": "1.0.0",
+        "preset": "casual-game",
+        "enabled": true,
+        "mode": "minimal",
+        "formats": {
+          "rewarded": true,
+          "interstitial": false,
+          "banner": false,
+          "native": false,
+          "appOpen": false,
+          "rewardedInterstitial": false,
+          "houseAd": true
+        },
+        "frequency": {
+          "minimumCompletedSessions": 3,
+          "minimumUsageSeconds": 600,
+          "interstitialCooldownSeconds": 600,
+          "maxInterstitialPerDay": 3,
+          "maxInterstitialPerSession": 2,
+          "maxRewardedPerDay": 5,
+          "rewardedCooldownSeconds": 0
+        },
+        "placements": {
+          "interstitial": [
+            "game_completed",
+            "level_completed",
+            "multiplayer_completed"
+          ],
+          "rewarded": [
+            "home",
+            "game_completed",
+            "game_failed"
+          ],
+          "houseAd": [
+            "home",
+            "game_completed"
+          ]
+        },
+        "blockedContexts": [
+          "app_start",
+          "gameplay",
+          "game_paused",
+          "multiplayer_active",
+          "screen_mirroring",
+          "payment_active",
+          "authentication",
+          "background",
+          "unknown"
+        ],
+        "privacy": {
+          "audience": "general",
+          "childDirectedAdsEnabled": false,
+          "unknownAgeMode": "restricted",
+          "personalizedAdsDefault": false,
+          "consentRequired": true,
+          "allowHouseAdsForChildren": false
+        },
+        "entitlements": {
+          "keepRewardedForPremium": true,
+          "hideHouseAdsForPremium": false
+        },
+        "failSafe": {
+          "allowAppUsageWithoutAds": true,
+          "disableAdsOnInvalidConfig": true
+        }
+      },
+      "initialConsent": {
+        "status": "obtained",
+        "canRequestAds": true,
+        "personalizedAdsAllowed": false
+      },
+      "age": "adult",
+      "online": true,
+      "testMode": true,
+      "provider": {
+        "formats": null,
+        "failInitialize": false
+      },
+      "steps": [
+        {
+          "op": "initialize",
+          "expected": {
+            "adsActive": true,
+            "providerStatus": "ready"
+          }
+        },
+        {
+          "op": "context",
+          "context": "home"
+        },
+        {
+          "op": "showRewarded",
+          "expected": {
+            "status": "completed",
+            "code": "ALLOWED",
+            "rewardOutcome": "granted",
+            "rewardGranted": true
+          }
+        },
+        {
+          "op": "dispose"
+        },
+        {
+          "op": "canShow",
+          "format": "rewarded",
+          "expected": {
+            "allowed": false,
+            "code": "ADS_DISABLED"
+          }
+        },
+        {
+          "op": "showRewarded",
+          "expected": {
+            "status": "blocked",
+            "code": "ADS_DISABLED",
+            "rewardOutcome": "not_started",
+            "rewardGranted": false
+          }
+        },
+        {
+          "op": "calls",
+          "expected": [
+            {
+              "method": "initialize",
+              "options": {
+                "personalized": false,
+                "childDirectedTreatment": false,
+                "underAgeOfConsent": false,
+                "testMode": true
+              },
+              "testMode": true
+            },
+            {
+              "method": "show",
+              "format": "rewarded",
+              "options": {
+                "personalized": false,
+                "childDirectedTreatment": false,
+                "underAgeOfConsent": false,
+                "testMode": true
+              }
+            },
+            {
+              "method": "destroy"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

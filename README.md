@@ -86,6 +86,7 @@ bum disable --apply            # 광고 비활성화
 | `@brilliance/monetization-house-ads` | 자체 홍보 카탈로그 검증·선택·노출 상한 (`useCrossPromotion`이 사용) |
 | `@brilliance/monetization-adapter-adsense` | 웹 광고: AdSense H5 Ad Placement API Provider (테스트 모드 기본, 실제 계정 미검증) |
 | `@brilliance/monetization-adapter-gpt` | 웹 광고: Google Publisher Tag(Ad Manager) rewarded·게임 수동 전면·banner Provider (테스트 모드에서는 테스트 ad unit만, 실제 계정 미검증) |
+| `@brilliance/monetization-adapter-tcf` | 웹 동의: IAB TCF v2.2 CMP(`__tcfapi`) → ConsentAdapter (가짜 CMP로만 검증) |
 | `@brilliance/monetization-adapter-revenuecat` | 인앱결제: RevenueCat(Capacitor) EntitlementSource (실제 스토어 미검증) |
 | `@brilliance/monetization-react` | React 바인딩 |
 | `@brilliance/monetization-cli` | `bum` CLI |
@@ -107,7 +108,7 @@ pnpm test:e2e      # 예제 게임 Playwright (빌드 후)
 
 ## 문서
 
-[아키텍처](docs/architecture.md) · [구현 계획](docs/implementation-plan.md) · [빠른 시작](docs/quick-start.md) · [통합 가이드](docs/integration-guide.md) · [광고 정책](docs/advertising-policy.md) · [개인정보·규제](docs/privacy-compliance.md) · [Provider 가이드](docs/provider-guide.md) · [크로스플랫폼](docs/cross-platform.md) · [수익·운영비 관리](docs/revenue-management.md) · [BADS 연동](docs/bads-integration.md) · [실기기·실계정 검증](docs/verification-checklist.md) · [npm 게시](docs/release.md) · [개발 보고서](reports/development-report.md)
+[아키텍처](docs/architecture.md) · [구현 계획](docs/implementation-plan.md) · [빠른 시작](docs/quick-start.md) · [통합 가이드](docs/integration-guide.md) · [광고 정책](docs/advertising-policy.md) · [개인정보·규제](docs/privacy-compliance.md) · [Provider 가이드](docs/provider-guide.md) · [크로스플랫폼](docs/cross-platform.md) · [광고·결제 문구(i18n)](i18n/README.md) · [수익·운영비 관리](docs/revenue-management.md) · [BADS 연동](docs/bads-integration.md) · [실기기·실계정 검증](docs/verification-checklist.md) · [npm 게시](docs/release.md) · [개발 보고서](reports/development-report.md)
 
 ## 라이선스
 

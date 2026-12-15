@@ -38,7 +38,7 @@
 | 0 계약 | config-schema | 없음 |
 | 1 엔진 | context-engine, frequency-controller, reward-engine, revenue-engine, house-ads | config-schema |
 | 1 엔진 | policy-engine | config-schema, context-engine, frequency-controller |
-| 1 어댑터 | adapter-storage, adapter-mock, adapter-admob, adapter-adsense, adapter-gpt, adapter-revenuecat, adapter-firebase | config-schema (광고·결제 SDK는 선택적 peer 또는 런타임 주입, 구조적 타입) |
+| 1 어댑터 | adapter-storage, adapter-mock, adapter-admob, adapter-adsense, adapter-gpt, adapter-tcf, adapter-revenuecat, adapter-firebase | config-schema (광고·결제 SDK는 선택적 peer 또는 런타임 주입, 구조적 타입) |
 | 2 런타임 | core | 위 전부 |
 | 3 바인딩 | react | core (+ react peer) |
 | 3 도구 | cli | core 계열 엔진(번들 시 인라인) |
