@@ -1,6 +1,6 @@
 {
   "name": "@brilliance/monetization-adapter-adsense",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Web ads for Universal Monetization: Google AdSense H5 Games Ad Placement API (rewarded and interstitial) behind the policy engine; test mode by default",
   "license": "MIT",
   "type": "module",

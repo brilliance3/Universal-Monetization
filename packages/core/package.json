@@ -1,6 +1,6 @@
 {
   "name": "@brilliance/monetization",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Universal Monetization SDK entry point",
   "license": "MIT",
   "type": "module",
