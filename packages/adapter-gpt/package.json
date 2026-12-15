@@ -1,6 +1,6 @@
 {
   "name": "@brilliance/monetization-adapter-gpt",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Web ads for Universal Monetization: Google Publisher Tag (Ad Manager) rewarded, game manual interstitial and banner slots behind the policy engine; test ad units only in test mode",
   "license": "MIT",
   "type": "module",

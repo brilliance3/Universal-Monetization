@@ -1,5 +1,12 @@
 # @brilliance/monetization-adapter-firebase
 
+## 0.3.0
+
+### Patch Changes
+
+- Updated dependencies [f3c3558]
+  - @brilliance/monetization-config-schema@0.3.0
+
 ## 0.2.0
 
 ### Minor Changes

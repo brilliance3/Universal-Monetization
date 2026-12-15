@@ -1,6 +1,6 @@
 {
   "name": "@brilliance/monetization-config-schema",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Shared contracts, JSON-schema-equivalent validation, presets and safety limits",
   "license": "MIT",
   "type": "module",

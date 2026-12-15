@@ -1,6 +1,6 @@
 {
   "name": "@brilliance/monetization-adapter-storage",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Storage adapters (memory, Web Storage, custom key-value)",
   "license": "MIT",
   "type": "module",

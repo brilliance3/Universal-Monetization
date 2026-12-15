@@ -1,5 +1,23 @@
 # @brilliance/monetization
 
+## 0.3.0
+
+### Minor Changes
+
+- f3c3558: Banners driven by the policy engine (core `showBanner`/`hideBanner`, optional provider `hide()`, AdMob banners, React `useBanner`), the Google Publisher Tag web adapter, `bum migrate --apply`, frequency conformance vectors and a read-only registry preflight.
+
+### Patch Changes
+
+- Updated dependencies [f3c3558]
+  - @brilliance/monetization-config-schema@0.3.0
+  - @brilliance/monetization-adapter-mock@0.3.0
+  - @brilliance/monetization-adapter-storage@0.3.0
+  - @brilliance/monetization-context-engine@0.3.0
+  - @brilliance/monetization-frequency-controller@0.3.0
+  - @brilliance/monetization-house-ads@0.3.0
+  - @brilliance/monetization-policy-engine@0.3.0
+  - @brilliance/monetization-reward-engine@0.3.0
+
 ## 0.2.0
 
 ### Minor Changes
