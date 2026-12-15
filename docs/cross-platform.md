@@ -9,8 +9,8 @@ port to another language checkable.
 | Web (React / plain JS) | ✅ | `@brilliance/monetization` + `-react`; web ads via `-adapter-adsense` or `-adapter-gpt` (🟡 neither run against Google's scripts) |
 | Capacitor (iOS/Android) | ✅ code, ⬜ devices | `-adapter-admob`, `-adapter-firebase`, `-adapter-revenuecat`; not verified on real devices or accounts |
 | React Native | 🟡 documented, not tested | Same core + React packages; you supply storage, app-state, connectivity and an ad provider (below) |
-| Flutter (Dart) | 🟡 policy engine only | `ports/dart` (pure Dart): passes all 239 policy vectors in CI. Frequency controller, core, storage and ad providers ⬜ — not a usable Flutter SDK yet |
-| Unity (C#) | 🟡 policy engine only | `ports/dotnet` (`netstandard2.1`, C# 9, Unity 2021.2+): passes all 239 policy vectors in CI. Frequency controller, core and ad providers ⬜; not run inside the Unity editor |
+| Flutter (Dart) | 🟡 policy engine + frequency controller | `ports/dart` (pure Dart): passes all 239 policy vectors and all 17 frequency scenarios in CI. Core lifecycle, consent and ad providers ⬜ — not a usable Flutter SDK yet |
+| Unity (C#) | 🟡 policy engine + frequency controller | `ports/dotnet` (`netstandard2.1`, C# 9, Unity 2021.2+): passes all 239 policy vectors and all 17 frequency scenarios in CI. Core lifecycle, consent and ad providers ⬜; not run inside the Unity editor |
 
 ## Conformance vectors (for ports)
 
@@ -37,17 +37,21 @@ controller's rules (`docs/advertising-policy.md`). Those are pinned by
 `schemas/conformance/frequency-vectors.json`: 17 step-based scenarios (impressions, sessions, usage,
 restarts on the same storage, clock jumps backwards and forwards, pruning) that start a fresh device at
 `startMs` and assert every `check` / `checkNewUser` result (`reason` not compared). Shape:
-`frequency-vectors.schema.json`. No port implements the frequency controller yet.
+`frequency-vectors.schema.json`. Both ports implement the frequency controller and pass every scenario.
 
 ## Ports
 
 | Port | Location | Run | Status |
 | --- | --- | --- | --- |
-| Dart | `ports/dart` (`lib/policy.dart`, no dependencies) | `dart run bin/conformance.dart` | ✅ 239/239 policy vectors · frequency ⬜ |
-| C# | `ports/dotnet` (`Brilliance.Monetization.Policy`, netstandard2.1) | `dotnet run --project Brilliance.Monetization.Policy.Conformance` | ✅ 239/239 policy vectors · frequency ⬜ |
+| Dart | `ports/dart` (`lib/policy.dart`, `lib/frequency.dart`, no dependencies) | `dart run bin/conformance.dart` | ✅ 239/239 policy vectors · ✅ 17/17 frequency scenarios |
+| C# | `ports/dotnet` (`Brilliance.Monetization.Policy`, netstandard2.1: `PolicyEngine`, `FrequencyController`) | `dotnet run --project Brilliance.Monetization.Policy.Conformance` | ✅ 239/239 policy vectors · ✅ 17/17 frequency scenarios |
 
-Both are checked by the `ports` CI job and by a mutation check when they were written (a changed step or
-request flag makes the runner fail). They are not published (pub.dev / NuGet / UPM) and take no part in the
+Both are checked by the `ports` CI job and by a mutation check when they were written (a changed step,
+request flag, limit comparison or clock-rollback rule makes the runner fail). The runners also check stored
+state the vectors cannot show: state from a newer SDK keeps its version and unknown fields, corrupt data
+starts fresh, and a failing storage never throws. The frequency controllers store the same JSON as the
+TypeScript one; storage is the app's (Dart: async `FrequencyStorage`, e.g. SharedPreferences; C#:
+synchronous `IFrequencyStorage`, e.g. PlayerPrefs). They are not published (pub.dev / NuGet / UPM) and take no part in the
 TypeScript release.
 
 ## React Native

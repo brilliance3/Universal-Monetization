@@ -19,7 +19,7 @@
 | 9 | Claude Code Skill | ✅ | `skills/universal-monetization` (문서 산출물, 실행 테스트 대상 아님) |
 | 10 | 단위·통합 테스트 | ✅ | vitest 248개 + Playwright 10개 (`reports/test-report.json`) |
 | 11 | React 예제 | ✅ | `examples/react-game`, Mock Provider 사용 |
-| 12 | GitHub Actions CI | 🟡 | 워크플로 작성 완료. **GitHub에서 아직 실행되지 않음**(첫 push 후 확인 필요) |
+| 12 | GitHub Actions CI | ✅ | `ci.yml`·`security.yml`·`release.yml`이 PR과 main에서 실행되고 통과함(PR #1·#5, main). `android-example.yml`(수동)은 아직 실행하지 않음 |
 | 13 | README·CLAUDE.md·개발/통합 문서 | ✅ | |
 
 ### Phase 1 범위 밖 (명시적 미구현)
@@ -28,7 +28,7 @@
 | --- | --- | --- |
 | AdMob / AdSense / 기타 실제 광고 공급자 Adapter | 🟡 | AdMob(Capacitor) Phase 2, AdSense H5(웹) Phase 6, GPT(웹) Phase 7 — 아래 표 참조. 기타 ⬜ |
 | Google UMP 동의 Adapter, iOS ATT | 🟡 | Phase 2 구현(Capacitor). 실기기 미검증 |
-| Capacitor / React Native / Flutter / Unity / 네이티브 바인딩 | 🟡 | Capacitor는 Adapter + 예제(Phase 2). React Native는 문서화만(Phase 6, 미검증). Flutter(Dart)·Unity(C#)는 정책 엔진 포팅만 🟡(Phase 7, 벡터 239/239 통과), 바인딩·광고 공급자 ⬜ |
+| Capacitor / React Native / Flutter / Unity / 네이티브 바인딩 | 🟡 | Capacitor는 Adapter + 예제(Phase 2). React Native는 문서화만(Phase 6, 미검증). Flutter(Dart)·Unity(C#)는 정책 엔진(Phase 7)·빈도 제어(Phase 8) 포팅만 🟡(벡터 전부 통과), 바인딩·광고 공급자 ⬜ |
 | 인앱결제(Google Play Billing, StoreKit) | 🟡 | Phase 6: RevenueCat(Capacitor) `EntitlementSource`. 스토어 직접 연동·실제 구매 미검증 |
 | Firebase Remote Config / Analytics / Functions Adapter | 🟡 | Phase 3 구현 — 아래 표 참조. 실제 프로젝트 미검증 |
 | 서버 측 보상 검증(SSV) 엔드포인트 | 🟡 | Phase 3 구현(`packages/ssv`, Functions 예제). 배포·실제 콜백 미검증 |
@@ -130,9 +130,17 @@
 | 7.4 Google Publisher Tag(웹) | 🟡 | `packages/adapter-gpt`: rewarded, 게임 수동 전면(opt-in, 제한 접근 형식), banner. 테스트 모드에서는 앱이 준 테스트 ad unit만 요청. 가짜 `googletag` + 공급자 계약 키트 + `@types/google-publisher-tag` 컴파일 계약. **gpt.js·Ad Manager 네트워크 미검증** |
 | 7.5 npm 게시 준비 | ✅(문서·점검) / ⬜ 게시 | `docs/release.md`, `pnpm release:preflight`(익명·읽기 전용 레지스트리 점검, publish 작업에도 추가). 게시는 소유자의 scope·토큰·승인 필요 |
 | 7.6 실기기·실계정 체크리스트 | ✅(문서) | `docs/verification-checklist.md`: AdMob(DEV-001~011), AdSense, GPT, RevenueCat, Firebase + 기록 양식. **항목 자체는 아직 아무도 수행하지 않음** |
-| 7.7 Flutter·Unity 포팅 | 🟡 | `ports/dart`(순수 Dart), `ports/dotnet`(C# 9, netstandard2.1): 정책 엔진만, 239/239 벡터 통과(CI `ports` 작업). 빈도 제어·Core·저장소·광고 공급자 ⬜, Flutter 앱·Unity 에디터에서 실행 안 함, 게시 안 함 |
+| 7.7 Flutter·Unity 포팅 | 🟡 | `ports/dart`(순수 Dart), `ports/dotnet`(C# 9, netstandard2.1): 정책 엔진만, 239/239 벡터 통과(CI `ports` 작업). 빈도 제어는 Phase 8(8.1), Core·광고 공급자 ⬜, Flutter 앱·Unity 에디터에서 실행 안 함, 게시 안 함 |
 
 **사용자 승인이 필요한 것:** npm scope 소유 확인·`access` 결정·`NPM_TOKEN`·첫 게시, 실기기·실계정 검증 수행.
+
+Phase 7은 PR #5로 병합되었고 버전 PR #6으로 모든 패키지가 0.3.0이 되었습니다(npm 미게시).
+
+## Phase 8 — 포팅 확장 (구현, Flutter 앱·Unity 에디터 미실행)
+
+| 작업 | 상태 | 근거 / 남은 것 |
+| --- | --- | --- |
+| 8.1 Dart·C# 빈도 제어 포팅 | 🟡 | `ports/dart/lib/frequency.dart`, `ports/dotnet/.../FrequencyController.cs`: 17개 시나리오·40개 판정 전부 TS와 일치(CI `ports` 작업). TS와 같은 저장 JSON 형식, 더 새 버전·모르는 필드 보존, 손상·과도한 중첩 데이터는 새 상태로 시작, 저장소 오류는 무시(러너의 저장 상태 검사). 돌연변이 검사로 러너가 결함을 잡는 것을 확인. **Flutter 앱·Unity 에디터에서 실행 안 함, 게시 안 함.** Core 생명주기·동의·광고 공급자 ⬜ |
 
 ## Phase 3–6 개요 (원 계획)
 

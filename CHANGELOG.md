@@ -2,7 +2,15 @@
 
 이 프로젝트는 [Semantic Versioning](https://semver.org/)과 [Changesets](https://github.com/changesets/changesets)를 사용합니다.
 
-## Unreleased — Phase 7
+## Unreleased — Phase 8
+
+### Added
+- Ports: the frequency controller in Dart (`ports/dart/lib/frequency.dart`) and C# (`FrequencyController` in `ports/dotnet`), passing all 17 frequency scenarios. Same stored JSON as the TypeScript controller; newer-version state and unknown fields are kept, corrupt data starts fresh, storage errors are ignored. Not run inside Flutter or the Unity editor; not published.
+
+### Not implemented
+- Core lifecycle, consent and ad providers in Dart/C#.
+
+## Phase 7 (versioned 0.3.0, not published)
 
 ### Added
 - Banners: `showBanner()` / `hideBanner()` / `isBannerVisible()` in the core and `show('banner')`. The SDK re-checks the policy on every context, config and state change and takes the banner down by itself (gameplay, payment, sign-in, multiplayer, consent withdrawn, ad removal, kill switch), then places it again when allowed while the app still wants it. Providers serve banners only if they implement the new optional `hide(format)` (`PERSISTENT_FORMATS`).
