@@ -33,7 +33,7 @@ export async function preflight(o) {
   const doFetch = o.fetch ?? fetch;
   const results = [];
   for (const p of o.packages) {
-    const url = `${registry}/${p.name.replace('/', '%2f')}`;
+    const url = `${registry}/${p.name.replace(/\//g, '%2f')}`;
     try {
       const res = await doFetch(url, { headers: { accept: 'application/vnd.npm.install-v1+json' }, signal: AbortSignal.timeout(o.timeoutMs ?? 10_000) });
       if (res.status === 404) { results.push({ ...p, state: 'new' }); continue; }
