@@ -1,0 +1,619 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/brilliance3/universal-monetization/schemas/conformance/session-vectors.schema.json",
+  "title": "Session (core ad flow) conformance vectors",
+  "description": "Shape of session-vectors.json. Each scenario's config is a MonetizationConfig (monetization.schema.json).",
+  "type": "object",
+  "required": [
+    "version",
+    "description",
+    "startMs",
+    "scenarios"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "version": {
+      "const": 1
+    },
+    "description": {
+      "type": "string"
+    },
+    "startMs": {
+      "type": "integer"
+    },
+    "scenarios": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "config",
+          "initialConsent",
+          "age",
+          "online",
+          "testMode",
+          "provider",
+          "steps"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9_+./-]+$"
+          },
+          "config": {
+            "type": "object"
+          },
+          "initialConsent": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "required": [
+                  "status",
+                  "canRequestAds",
+                  "personalizedAdsAllowed"
+                ],
+                "properties": {
+                  "status": {
+                    "enum": [
+                      "unknown",
+                      "required",
+                      "obtained",
+                      "denied",
+                      "not_required"
+                    ]
+                  },
+                  "canRequestAds": {
+                    "type": "boolean"
+                  },
+                  "personalizedAdsAllowed": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            ]
+          },
+          "age": {
+            "enum": [
+              "unknown",
+              "child",
+              "under_age_of_consent",
+              "adult"
+            ]
+          },
+          "online": {
+            "type": "boolean"
+          },
+          "testMode": {
+            "type": "boolean"
+          },
+          "provider": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "formats",
+              "failInitialize"
+            ],
+            "properties": {
+              "formats": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                ]
+              },
+              "failInitialize": {
+                "type": "boolean"
+              }
+            }
+          },
+          "steps": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "op",
+                    "ms"
+                  ],
+                  "properties": {
+                    "op": {
+                      "const": "advance"
+                    },
+                    "ms": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "op",
+                    "context"
+                  ],
+                  "properties": {
+                    "op": {
+                      "const": "context"
+                    },
+                    "context": {
+                      "type": "string"
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "op",
+                    "consent"
+                  ],
+                  "properties": {
+                    "op": {
+                      "const": "consent"
+                    },
+                    "consent": {
+                      "type": "object",
+                      "required": [
+                        "status",
+                        "canRequestAds",
+                        "personalizedAdsAllowed"
+                      ],
+                      "properties": {
+                        "status": {
+                          "enum": [
+                            "unknown",
+                            "required",
+                            "obtained",
+                            "denied",
+                            "not_required"
+                          ]
+                        },
+                        "canRequestAds": {
+                          "type": "boolean"
+                        },
+                        "personalizedAdsAllowed": {
+                          "type": "boolean"
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "op",
+                    "age"
+                  ],
+                  "properties": {
+                    "op": {
+                      "const": "age"
+                    },
+                    "age": {
+                      "enum": [
+                        "unknown",
+                        "child",
+                        "under_age_of_consent",
+                        "adult"
+                      ]
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "op",
+                    "online"
+                  ],
+                  "properties": {
+                    "op": {
+                      "const": "online"
+                    },
+                    "online": {
+                      "type": "boolean"
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "op",
+                    "value"
+                  ],
+                  "properties": {
+                    "op": {
+                      "const": "adsRemoved"
+                    },
+                    "value": {
+                      "type": "boolean"
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "op",
+                    "value"
+                  ],
+                  "properties": {
+                    "op": {
+                      "const": "runtimeEnabled"
+                    },
+                    "value": {
+                      "type": "boolean"
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "op"
+                  ],
+                  "properties": {
+                    "op": {
+                      "const": "sessionCompleted"
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "op",
+                    "format",
+                    "ready"
+                  ],
+                  "properties": {
+                    "op": {
+                      "const": "ready"
+                    },
+                    "format": {
+                      "type": "string"
+                    },
+                    "ready": {
+                      "type": "boolean"
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "op",
+                    "format",
+                    "outcomes"
+                  ],
+                  "properties": {
+                    "op": {
+                      "const": "enqueue"
+                    },
+                    "format": {
+                      "type": "string"
+                    },
+                    "outcomes": {
+                      "type": "array",
+                      "items": {
+                        "enum": [
+                          "completed",
+                          "dismissed",
+                          "failed",
+                          "no_fill",
+                          "throw"
+                        ]
+                      },
+                      "minItems": 1
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "op"
+                  ],
+                  "properties": {
+                    "op": {
+                      "const": "dispose"
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "op",
+                    "expected"
+                  ],
+                  "properties": {
+                    "op": {
+                      "const": "initialize"
+                    },
+                    "expected": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "adsActive",
+                        "providerStatus"
+                      ],
+                      "properties": {
+                        "adsActive": {
+                          "type": "boolean"
+                        },
+                        "providerStatus": {
+                          "enum": [
+                            "not_initialized",
+                            "deferred",
+                            "initializing",
+                            "ready",
+                            "failed"
+                          ]
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "op",
+                    "format",
+                    "expected"
+                  ],
+                  "properties": {
+                    "op": {
+                      "const": "check"
+                    },
+                    "format": {
+                      "type": "string"
+                    },
+                    "expected": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "allowed",
+                        "code"
+                      ],
+                      "properties": {
+                        "allowed": {
+                          "type": "boolean"
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "retryAfterMs": {
+                          "type": "integer",
+                          "minimum": 1
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "op",
+                    "format",
+                    "expected"
+                  ],
+                  "properties": {
+                    "op": {
+                      "const": "canShow"
+                    },
+                    "format": {
+                      "type": "string"
+                    },
+                    "expected": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "allowed",
+                        "code"
+                      ],
+                      "properties": {
+                        "allowed": {
+                          "type": "boolean"
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "retryAfterMs": {
+                          "type": "integer",
+                          "minimum": 1
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "op",
+                    "format",
+                    "expected"
+                  ],
+                  "properties": {
+                    "op": {
+                      "const": "show"
+                    },
+                    "format": {
+                      "type": "string"
+                    },
+                    "expected": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "status",
+                        "code"
+                      ],
+                      "properties": {
+                        "status": {
+                          "enum": [
+                            "completed",
+                            "dismissed",
+                            "failed",
+                            "no_fill",
+                            "unsupported",
+                            "blocked"
+                          ]
+                        },
+                        "code": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "op",
+                    "expected"
+                  ],
+                  "properties": {
+                    "op": {
+                      "const": "showRewarded"
+                    },
+                    "competitive": {
+                      "type": "boolean"
+                    },
+                    "expected": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "status",
+                        "code",
+                        "rewardOutcome",
+                        "rewardGranted"
+                      ],
+                      "properties": {
+                        "status": {
+                          "enum": [
+                            "completed",
+                            "dismissed",
+                            "failed",
+                            "no_fill",
+                            "unsupported",
+                            "blocked"
+                          ]
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "rewardOutcome": {
+                          "enum": [
+                            "granted",
+                            "duplicate",
+                            "not_earned",
+                            "pending_verification",
+                            "unknown_transaction",
+                            "not_started"
+                          ]
+                        },
+                        "rewardGranted": {
+                          "type": "boolean"
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "op",
+                    "expected"
+                  ],
+                  "properties": {
+                    "op": {
+                      "const": "calls"
+                    },
+                    "expected": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "method"
+                        ],
+                        "properties": {
+                          "method": {
+                            "enum": [
+                              "initialize",
+                              "show",
+                              "destroy"
+                            ]
+                          },
+                          "format": {
+                            "type": "string"
+                          },
+                          "options": {
+                            "$ref": "#/$defs/requestOptions"
+                          },
+                          "testMode": {
+                            "type": "boolean"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "requestOptions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "personalized",
+        "childDirectedTreatment",
+        "underAgeOfConsent",
+        "testMode"
+      ],
+      "properties": {
+        "personalized": {
+          "type": "boolean"
+        },
+        "childDirectedTreatment": {
+          "type": "boolean"
+        },
+        "underAgeOfConsent": {
+          "type": "boolean"
+        },
+        "testMode": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

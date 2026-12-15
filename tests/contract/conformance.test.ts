@@ -6,10 +6,12 @@ import { describe, expect, it } from 'vitest';
 import { AD_FORMATS, APP_CONTEXTS, DECISION_CODES, POLICY_STEPS } from '@brilliance/monetization-config-schema';
 import { buildPolicyVectors, serializePolicyVectors } from '../conformance/policy-cases.js';
 import { buildFrequencyVectors, serializeFrequencyVectors } from '../conformance/frequency-cases.js';
+import { buildSessionVectors, serializeSessionVectors } from '../conformance/session-cases.js';
 
 const root = join(import.meta.dirname, '..', '..');
 const FILE = join(root, 'schemas', 'conformance', 'policy-vectors.json');
 const FREQ_FILE = join(root, 'schemas', 'conformance', 'frequency-vectors.json');
+const SESSION_FILE = join(root, 'schemas', 'conformance', 'session-vectors.json');
 const readJson = (p: string) => JSON.parse(readFileSync(join(root, p), 'utf8'));
 const ajv = new Ajv2020({ allErrors: true, strict: false });
 (addFormats as unknown as { default: (a: Ajv2020) => void }).default(ajv);
@@ -24,6 +26,7 @@ const schemaFor = (path: string) => {
 if (process.env.UPDATE_CONFORMANCE === '1') {
   writeFileSync(FILE, serializePolicyVectors());
   writeFileSync(FREQ_FILE, await serializeFrequencyVectors());
+  writeFileSync(SESSION_FILE, await serializeSessionVectors());
 }
 
 describe('contract: policy conformance vectors', () => {
@@ -95,5 +98,42 @@ describe('contract: frequency conformance vectors', () => {
     expect(checks.some((c) => 'expected' in c && c.expected?.retryAfterMs !== undefined)).toBe(true);
     expect(data.scenarios.some((s) => s.steps.some((x) => x.op === 'restart'))).toBe(true);
     expect(data.scenarios.some((s) => s.steps.some((x) => x.op === 'setClock'))).toBe(true);
+  });
+});
+
+describe('contract: session conformance vectors', () => {
+  it('schemas/conformance/session-vectors.json is up to date with the core (run `pnpm conformance:sync`)', async () => {
+    expect(existsSync(SESSION_FILE)).toBe(true);
+    expect(readFileSync(SESSION_FILE, 'utf8')).toBe(await serializeSessionVectors());
+  });
+
+  it('the file matches its schema and every scenario config is a valid monetization config', () => {
+    const file = readJson('schemas/conformance/session-vectors.json');
+    const schema = schemaFor('schemas/conformance/session-vectors.schema.json');
+    expect(schema(file), JSON.stringify(schema.errors)).toBe(true);
+    const configSchema = schemaFor('schemas/monetization.schema.json');
+    for (const s of file.scenarios) expect(configSchema(s.config), `${s.id}: ${JSON.stringify(configSchema.errors)}`).toBe(true);
+  });
+
+  it('covers every show status, reward outcome, deferred and failed providers, and the circuit breaker', async () => {
+    const data = await buildSessionVectors();
+    const steps = data.scenarios.flatMap((s) => s.steps);
+    const statuses = new Set(steps.flatMap((s) => (s.op === 'show' || s.op === 'showRewarded') && s.expected ? [s.expected.status] : []));
+    for (const st of ['completed', 'dismissed', 'failed', 'no_fill', 'blocked']) expect(statuses.has(st), st).toBe(true);
+    const outcomes = new Set(steps.flatMap((s) => s.op === 'showRewarded' && s.expected ? [s.expected.rewardOutcome] : []));
+    for (const o of ['granted', 'not_earned', 'not_started']) expect(outcomes.has(o), o).toBe(true);
+    const inits = new Set(steps.flatMap((s) => s.op === 'initialize' && s.expected ? [s.expected.providerStatus] : []));
+    for (const p of ['ready', 'deferred', 'failed']) expect(inits.has(p), p).toBe(true);
+    const codes = new Set(steps.flatMap((s) => (s.op === 'check' || s.op === 'canShow' || s.op === 'show' || s.op === 'showRewarded') && s.expected ? [s.expected.code] : []));
+    for (const c of DECISION_CODES.filter((x) => x !== 'AD_ALREADY_SHOWING' && x !== 'UNSUPPORTED_FORMAT')) expect(codes.has(c), c).toBe(true);
+  });
+
+  it('pins privacy: no provider call before consent, for children or when ads are off', async () => {
+    const data = await buildSessionVectors();
+    for (const id of ['consent/default-unknown-defers-provider', 'privacy/child-blocks-and-never-initializes', 'privacy/child-directed-preset', 'config/mode-disabled-never-initializes']) {
+      const s = data.scenarios.find((x) => x.id === id)!;
+      const firstCalls = s.steps.find((x) => x.op === 'calls');
+      expect(firstCalls && firstCalls.op === 'calls' ? firstCalls.expected : null, id).toEqual([]);
+    }
   });
 });

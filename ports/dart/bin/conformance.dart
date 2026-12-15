@@ -7,6 +7,7 @@ import 'dart:io';
 
 import 'package:brilliance_monetization_policy/frequency.dart';
 import 'package:brilliance_monetization_policy/policy.dart';
+import 'package:brilliance_monetization_policy/session.dart';
 
 bool deepEquals(Object? a, Object? b) {
   if (a is Map && b is Map) {
@@ -113,6 +114,123 @@ Future<int> checkFrequency(String dir) async {
   return failed;
 }
 
+Map<String, Object?> decisionJson(PolicyDecision d) => {
+      'allowed': d.allowed,
+      'code': d.code,
+      if (d.retryAfterMs != null) 'retryAfterMs': d.retryAfterMs,
+    };
+
+/// Replays every session scenario against the Dart core port; returns the number of differing steps.
+Future<int> checkSession(String dir) async {
+  final doc = jsonDecode(File('$dir/session-vectors.json').readAsStringSync()) as Map<String, Object?>;
+  final startMs = (doc['startMs'] as num).toInt();
+  final scenarios = (doc['scenarios'] as List<Object?>).cast<Map<String, Object?>>();
+  var failed = 0;
+  var checks = 0;
+  for (final s in scenarios) {
+    var t = startMs;
+    final prov = s['provider'] as Map<String, Object?>;
+    final provider = MockProvider(
+      formats: (prov['formats'] as List<Object?>?)?.cast<String>().toSet(),
+      failInitialize: prov['failInitialize'] as bool,
+    );
+    var id = 0;
+    final initial = s['initialConsent'] as Map<String, Object?>?;
+    final m = Monetization(
+      appId: 'session-vectors',
+      config: SessionConfig.fromJson(s['config'] as Map<String, Object?>),
+      provider: provider,
+      clock: () => t,
+      initialConsent: initial == null ? null : ConsentState.fromJson(initial),
+      age: s['age'] as String,
+      online: s['online'] as bool,
+      testMode: s['testMode'] as bool,
+      idGenerator: () => 'id-${++id}',
+    );
+    var seen = 0;
+    final steps = (s['steps'] as List<Object?>).cast<Map<String, Object?>>();
+    for (var i = 0; i < steps.length; i++) {
+      final step = steps[i];
+      Object? actual;
+      var observing = true;
+      switch (step['op']) {
+        case 'advance':
+          t += (step['ms'] as num).toInt();
+          observing = false;
+        case 'context':
+          m.setContext(step['context'] as String);
+          observing = false;
+        case 'consent':
+          m.setConsent(ConsentState.fromJson(step['consent'] as Map<String, Object?>));
+          observing = false;
+        case 'age':
+          m.setAge(step['age'] as String);
+          observing = false;
+        case 'online':
+          m.setOnline(step['online'] as bool);
+          observing = false;
+        case 'adsRemoved':
+          m.setAdsRemoved(step['value'] as bool);
+          observing = false;
+        case 'runtimeEnabled':
+          m.setEnabled(step['value'] as bool);
+          observing = false;
+        case 'sessionCompleted':
+          m.recordSessionCompleted();
+          observing = false;
+        case 'ready':
+          provider.setReady(step['format'] as String, step['ready'] as bool);
+          observing = false;
+        case 'enqueue':
+          provider.enqueue(step['format'] as String, (step['outcomes'] as List<Object?>).cast<String>());
+          observing = false;
+        case 'dispose':
+          await m.dispose();
+          observing = false;
+        case 'initialize':
+          final r = await m.initialize();
+          actual = {'adsActive': r.adsActive, 'providerStatus': r.providerStatus};
+        case 'check':
+          actual = decisionJson(m.check(step['format'] as String));
+        case 'canShow':
+          actual = decisionJson(await m.canShow(step['format'] as String));
+        case 'show':
+          final r = await m.show(step['format'] as String);
+          actual = {'status': r.status, 'code': r.decision.code};
+        case 'showRewarded':
+          final r = await m.showRewarded(RewardSpec(type: 'coins', amount: 10, affectsCompetitiveOutcome: step['competitive'] == true));
+          actual = {'status': r.status, 'code': r.decision.code, 'rewardOutcome': r.rewardOutcome, 'rewardGranted': r.rewardGranted};
+        case 'calls':
+          final fresh = provider.calls.sublist(seen).where((c) => c.$1 == 'initialize' || c.$1 == 'show' || c.$1 == 'destroy');
+          seen = provider.calls.length;
+          actual = [
+            for (final c in fresh)
+              if (c.$1 == 'initialize')
+                {'method': 'initialize', 'options': (c.$3 as ProviderConfig).requestOptions.toJson(), 'testMode': (c.$3 as ProviderConfig).testMode}
+              else if (c.$1 == 'show')
+                {'method': 'show', 'format': c.$2, 'options': (c.$3 as AdRequest).options?.toJson()}
+              else
+                {'method': 'destroy'},
+          ];
+        default:
+          stderr.writeln('✖ ${s['id']} step $i: unknown op ${step['op']}');
+          failed++;
+          observing = false;
+      }
+      if (!observing) continue;
+      checks++;
+      if (!deepEquals(actual, step['expected'])) {
+        failed++;
+        stderr.writeln('✖ ${s['id']} step $i (${step['op']} ${step['format'] ?? ''})\n  expected ${jsonEncode(step['expected'])}\n  actual   ${jsonEncode(actual)}');
+      }
+    }
+  }
+  if (failed == 0) {
+    stdout.writeln('✔ ${scenarios.length} session scenarios ($checks steps) match the TypeScript reference (format version ${doc['version']})');
+  }
+  return failed;
+}
+
 class _FailingStorage implements FrequencyStorage {
   @override
   Future<String?> get(String key) async => throw StateError('read failed');
@@ -167,7 +285,7 @@ Future<int> checkStorage() async {
 
 Future<void> main(List<String> args) async {
   final dir = args.isNotEmpty ? args.first : '${File.fromUri(Platform.script).parent.parent.parent.parent.path}/schemas/conformance';
-  final failed = checkPolicy(dir) + await checkFrequency(dir) + await checkStorage();
+  final failed = checkPolicy(dir) + await checkFrequency(dir) + await checkStorage() + await checkSession(dir);
   if (failed > 0) {
     stderr.writeln('✖ $failed vectors or checks differ from the TypeScript reference');
     exit(1);

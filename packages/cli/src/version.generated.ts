@@ -10,6 +10,7 @@ export const PACKAGE_VERSIONS: Readonly<Record<string, string>> = {
   "@brilliance/monetization-adapter-mock": "0.3.0",
   "@brilliance/monetization-adapter-revenuecat": "0.3.0",
   "@brilliance/monetization-adapter-storage": "0.3.0",
+  "@brilliance/monetization-adapter-tcf": "0.3.0",
   "@brilliance/monetization-cli": "0.3.0",
   "@brilliance/monetization-config-schema": "0.3.0",
   "@brilliance/monetization-context-engine": "0.3.0",

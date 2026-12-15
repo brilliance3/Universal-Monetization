@@ -28,14 +28,14 @@
 | --- | --- | --- |
 | AdMob / AdSense / 기타 실제 광고 공급자 Adapter | 🟡 | AdMob(Capacitor) Phase 2, AdSense H5(웹) Phase 6, GPT(웹) Phase 7 — 아래 표 참조. 기타 ⬜ |
 | Google UMP 동의 Adapter, iOS ATT | 🟡 | Phase 2 구현(Capacitor). 실기기 미검증 |
-| Capacitor / React Native / Flutter / Unity / 네이티브 바인딩 | 🟡 | Capacitor는 Adapter + 예제(Phase 2). React Native는 문서화만(Phase 6, 미검증). Flutter(Dart)·Unity(C#)는 정책 엔진(Phase 7)·빈도 제어(Phase 8) 포팅만 🟡(벡터 전부 통과), 바인딩·광고 공급자 ⬜ |
+| Capacitor / React Native / Flutter / Unity / 네이티브 바인딩 | 🟡 | Capacitor는 Adapter + 예제(Phase 2). React Native는 문서화만(Phase 6, 미검증). Flutter(Dart)·Unity(C#)는 정책 엔진(Phase 7)·빈도 제어(Phase 8)·Core 광고 흐름(Phase 9) 포팅 🟡(벡터 전부 통과), 플러그인 바인딩·실제 광고 공급자 ⬜ |
 | 인앱결제(Google Play Billing, StoreKit) | 🟡 | Phase 6: RevenueCat(Capacitor) `EntitlementSource`. 스토어 직접 연동·실제 구매 미검증 |
 | Firebase Remote Config / Analytics / Functions Adapter | 🟡 | Phase 3 구현 — 아래 표 참조. 실제 프로젝트 미검증 |
 | 서버 측 보상 검증(SSV) 엔드포인트 | 🟡 | Phase 3 구현(`packages/ssv`, Functions 예제). 배포·실제 콜백 미검증 |
 | 자체 홍보(House Ad / Cross Promotion) 콘텐츠·`useCrossPromotion` | ✅ | Phase 6: `packages/house-ads` 카탈로그·순환, `useCrossPromotion`, 예제·E2E |
 | 수익 수집·대시보드(`bum report`) | 🟡 | Phase 4: 내보내기 파일 기반 보고서. API 직접 수집·대시보드 UI는 없음 |
-| 웹 광고(AdSense, GPT) 정책 매핑 | 🟡 | Phase 6: AdSense H5 Ad Placement API Adapter, Phase 7: GPT Adapter(둘 다 가짜 런타임으로만 검증) |
-| 다국어 동의·IAP 문자열 | ⬜ | universal-i18n 카탈로그 연동은 Phase 2 이후 |
+| 웹 광고(AdSense, GPT) 정책 매핑 | 🟡 | Phase 6: AdSense H5 Ad Placement API Adapter, Phase 7: GPT Adapter, Phase 9: TCF v2.2 CMP 동의 Adapter(모두 가짜 런타임으로만 검증) |
+| 다국어 동의·IAP 문자열 | 🟡 | Phase 9: `i18n/catalogs/{en,ko}` (universal-i18n 형식), 계약 테스트. 원어민·법률 검토 안 됨(`draft`) |
 
 ## Phase 2 — 공급자·동의·플랫폼 (구현, 실기기 검증 대기)
 
@@ -114,7 +114,7 @@
 | 작업 | 상태 | 근거 / 남은 것 |
 | --- | --- | --- |
 | 6.1 House Ad 카탈로그·`useCrossPromotion` | ✅ | `packages/house-ads`(엔진: 카탈로그 검증, 기간·로캘·플랫폼·컨텍스트·아동 안전 필터, 가중치 선택, 24시간 노출 상한·직전 항목 회피, 시계 되감기 안전). `schemas/house-ad-catalog.schema.json` 계약 테스트. React `useCrossPromotion`(정책 `house_ad` 판단 + 프리미엄·아동 제한). react-game 예제·E2E |
-| 6.2 웹 광고 | 🟡 | `packages/adapter-adsense`: AdSense H5 Games Ad Placement API(rewarded·interstitial), 동의 후에만 스크립트 로드, 기본 테스트 모드(`data-adbreak-test="on"`), 비개인화 요청, 아동 대상 요청 거부. 가짜 런타임 + 공급자 계약 키트로 검증. `bum audit`가 `adBreak(`·`adsbygoogle.push(`·`googletag.display` 직접 호출을 UM001로 검출. **API 형식은 문서 기억에 기반, Google 스크립트·AdSense 계정으로 실행하지 않음.** GPT는 Phase 7(7.4), 웹 CMP ⬜ |
+| 6.2 웹 광고 | 🟡 | `packages/adapter-adsense`: AdSense H5 Games Ad Placement API(rewarded·interstitial), 동의 후에만 스크립트 로드, 기본 테스트 모드(`data-adbreak-test="on"`), 비개인화 요청, 아동 대상 요청 거부. 가짜 런타임 + 공급자 계약 키트로 검증. `bum audit`가 `adBreak(`·`adsbygoogle.push(`·`googletag.display` 직접 호출을 UM001로 검출. **API 형식은 문서 기억에 기반, Google 스크립트·AdSense 계정으로 실행하지 않음.** GPT는 Phase 7(7.4), 웹 CMP는 Phase 9(9.1) |
 | 6.3 인앱결제 Adapter | 🟡 | `packages/adapter-revenuecat`: RevenueCat Capacitor `getCustomerInfo`/`restorePurchases` → `Entitlements`(활성 entitlement만, remove-ads 매핑). 실제 `@revenuecat/purchases-capacitor@15.2.0` 타입 계약 테스트, SDK 통합 테스트(remove-ads → 전면 광고 차단, 오프라인 시 캐시 유지). **RevenueCat 프로젝트·스토어 샌드박스 구매·실기기 미검증.** StoreKit/Play Billing 직접 연동 ⬜ |
 | 6.4 React Native·Flutter·Unity | 🟡 | `schemas/conformance/policy-vectors.json`(239개, TS 엔진에서 생성, `pnpm conformance:sync`, 계약 테스트가 불일치 검출) — 다른 언어 포팅의 기준. React Native 사용법 문서(`docs/cross-platform.md`, RN 런타임 미검증). Flutter·Unity: Phase 7(7.7) 참조. 빈도 제어 벡터는 Phase 7(7.1) |
 
@@ -140,7 +140,15 @@ Phase 7은 PR #5로 병합되었고 버전 PR #6으로 모든 패키지가 0.3.0
 
 | 작업 | 상태 | 근거 / 남은 것 |
 | --- | --- | --- |
-| 8.1 Dart·C# 빈도 제어 포팅 | 🟡 | `ports/dart/lib/frequency.dart`, `ports/dotnet/.../FrequencyController.cs`: 17개 시나리오·40개 판정 전부 TS와 일치(CI `ports` 작업). TS와 같은 저장 JSON 형식, 더 새 버전·모르는 필드 보존, 손상·과도한 중첩 데이터는 새 상태로 시작, 저장소 오류는 무시(러너의 저장 상태 검사). 돌연변이 검사로 러너가 결함을 잡는 것을 확인. **Flutter 앱·Unity 에디터에서 실행 안 함, 게시 안 함.** Core 생명주기·동의·광고 공급자 ⬜ |
+| 8.1 Dart·C# 빈도 제어 포팅 | 🟡 | `ports/dart/lib/frequency.dart`, `ports/dotnet/.../FrequencyController.cs`: 17개 시나리오·40개 판정 전부 TS와 일치(CI `ports` 작업). TS와 같은 저장 JSON 형식, 더 새 버전·모르는 필드 보존, 손상·과도한 중첩 데이터는 새 상태로 시작, 저장소 오류는 무시(러너의 저장 상태 검사). 돌연변이 검사로 러너가 결함을 잡는 것을 확인. **Flutter 앱·Unity 에디터에서 실행 안 함, 게시 안 함.** Core 생명주기·동의는 Phase 9(9.3), 실제 광고 공급자 ⬜ |
+
+## Phase 9 — 웹 동의·문구·Core 포팅 (구현, 실제 CMP·Flutter 앱·Unity 에디터 미실행)
+
+| 작업 | 상태 | 근거 / 남은 것 |
+| --- | --- | --- |
+| 9.1 웹 CMP 동의 Adapter | 🟡 | `packages/adapter-tcf`: IAB TCF v2.2 `__tcfapi` → `ConsentState`(목적 1 동의 + 목적 2·7·9·10 동의/정당한 이익 + Google vendor 755, 개인화는 목적 3·4 동의 추가). CMP 없음·오류는 `unknown`, 결정 전은 `required`, 이후 결정은 `onChange`로 전달, `showPrivacyOptions` 선택 지원. 제한 광고(limited ads)는 쓰지 않음. 가짜 CMP 단위 테스트 18개 + core 통합 3개(동의 전 요청 0회, 철회 시 중단). **실제 CMP·Google 스크립트 미검증**(체크리스트 WEB-CMP) |
+| 9.2 동의·결제 문구 | 🟡 | `i18n/catalogs/{en,ko}/monetization.json`·`monetizationPayment.json`(universal-i18n 형식), config-schema `unavailableMessageKey`·`retryMinutes`·`MESSAGE_NAMESPACES`. 계약 테스트: 언어 간 키·자리표시자 일치, 모든 차단 코드에 문구, 결제 문구 분리. **원어민·법률 검토 안 됨**: `draft`로 등록해 universal-i18n 검토 게이트를 거치게 함 |
+| 9.3 Dart·C# Core 광고 흐름 포팅 | 🟡 | `schemas/conformance/session-vectors.json`(25개 시나리오·190 단계, TS core + Mock Provider에서 생성) — 초기화·동의 대기·아동·광고 제거 시 공급자 미초기화, 지연 초기화·재시도, 준비 상태, 회로 차단기, 표시 결과, 노출 집계, 보상 1회 정산, 사용 시간 적립. `ports/dart/lib/session.dart`, `ports/dotnet/.../Session.cs`가 전부 일치(CI `ports` 작업). 돌연변이 검사(동의·아동·광고 제거 초기화 조건, 노출 집계, 회로 차단기, 재시도, 사용 시간 상한·백그라운드, 보상 조건, no_fill 코드)를 러너가 모두 잡는 것을 확인. 원격 설정·설정 검증·배너·하우스 광고·SSV·권한 저장은 포팅 안 함. **Flutter 플러그인·Unity 광고 SDK 바인딩 없음, Flutter 앱·Unity 에디터에서 실행 안 함, 게시 안 함** |
 
 ## Phase 3–6 개요 (원 계획)
 

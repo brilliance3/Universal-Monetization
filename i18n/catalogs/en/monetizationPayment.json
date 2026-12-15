@@ -1,0 +1,15 @@
+{
+  "removeAds": {
+    "title": "Remove ads",
+    "description": "Turns off ads that appear without your request.",
+    "descriptionKeepsRewarded": "Turns off ads that appear without your request. You can still choose to watch ads for rewards.",
+    "buy": "Remove ads for {price}",
+    "owned": "Ads removed. Thank you for your support."
+  },
+  "restore": {
+    "button": "Restore purchases",
+    "done": "Your purchases have been restored.",
+    "none": "No purchases to restore.",
+    "failed": "Couldn't restore purchases. Check your connection and try again."
+  }
+}

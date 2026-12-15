@@ -61,7 +61,7 @@ jobs:
       - uses: dart-lang/setup-dart@v1
         with:
           sdk: stable
-      - name: Dart — analyze and run policy and frequency vectors
+      - name: Dart — analyze and run policy, frequency and session vectors
         working-directory: ports/dart
         run: |
           dart pub get
@@ -70,7 +70,7 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
-      - name: C# — build (netstandard2.1, warnings as errors) and run policy and frequency vectors
+      - name: C# — build (netstandard2.1, warnings as errors) and run policy, frequency and session vectors
         working-directory: ports/dotnet
         run: dotnet run --project Brilliance.Monetization.Policy.Conformance -c Release
         env:

@@ -1,0 +1,36 @@
+{
+  "rewarded": {
+    "watch": "광고 보고 {reward} 받기",
+    "granted": "보상을 받았어요: {reward}",
+    "notGranted": "광고를 끝까지 보지 않아 보상이 지급되지 않았어요.",
+    "pendingVerification": "보상을 확인하고 있어요. 잠시 후 지급돼요.",
+    "failed": "광고를 재생하지 못했어요. 잠시 후 다시 시도해 주세요."
+  },
+  "unavailable": {
+    "ADS_DISABLED": "지금은 광고를 볼 수 없어요.",
+    "ACTIVE_GAMEPLAY": "게임을 하는 동안에는 광고가 나오지 않아요.",
+    "MULTIPLAYER_ACTIVE": "멀티플레이 중에는 광고가 나오지 않아요.",
+    "UNSAFE_CONTEXT": "이 화면에서는 광고를 볼 수 없어요.",
+    "COOLDOWN_ACTIVE": "잠시 후 다음 광고를 볼 수 있어요.",
+    "DAILY_LIMIT_REACHED": "오늘 볼 수 있는 광고를 모두 봤어요. 내일 다시 와 주세요.",
+    "SESSION_LIMIT_REACHED": "이번 이용 중에는 더 볼 수 있는 광고가 없어요.",
+    "NEW_USER_PROTECTION": "아직은 광고를 볼 수 없어요.",
+    "CONSENT_REQUIRED": "광고를 보려면 먼저 개인정보 선택이 필요해요. 개인정보 설정에서 정할 수 있어요.",
+    "CHILD_PROTECTION": "지금은 광고를 볼 수 없어요.",
+    "PREMIUM_USER": "이 계정에서는 광고가 꺼져 있어요.",
+    "PROVIDER_NOT_READY": "광고를 불러오는 중이에요. 잠시 후 다시 시도해 주세요.",
+    "UNSUPPORTED_FORMAT": "이 기기에서는 이 광고를 볼 수 없어요.",
+    "OFFLINE": "인터넷에 연결되어 있지 않아요. 연결한 뒤 광고를 볼 수 있어요.",
+    "AD_ALREADY_SHOWING": "이미 광고가 재생 중이에요.",
+    "NO_FILL": "지금은 볼 수 있는 광고가 없어요. 잠시 후 다시 시도해 주세요.",
+    "retryIn": "{minutes}분 후에 다시 시도해 주세요."
+  },
+  "label": {
+    "advertisement": "광고",
+    "houseAd": "홍보"
+  },
+  "privacy": {
+    "settings": "개인정보 설정",
+    "description": "광고가 내 정보를 어떻게 쓸지 정합니다. 언제든 바꿀 수 있어요."
+  }
+}

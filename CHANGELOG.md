@@ -2,6 +2,17 @@
 
 이 프로젝트는 [Semantic Versioning](https://semver.org/)과 [Changesets](https://github.com/changesets/changesets)를 사용합니다.
 
+## Unreleased — Phase 9
+
+### Added
+- New package `@brilliance/monetization-adapter-tcf`: a `ConsentAdapter` for web pages with an IAB TCF v2.2 CMP (`__tcfapi`). Ads need purpose 1 consent, purposes 2, 7, 9 and 10 and Google (vendor 755) by consent or legitimate interest; personalised ads also need consent for purposes 3 and 4. Later decisions and withdrawals reach the SDK through `onChange`; optional `showPrivacyOptions`. Limited ads are not used. Tested against a fake CMP only.
+- Message catalogs `i18n/catalogs/{en,ko}` (`monetization`, `monetizationPayment`) in the universal-i18n layout, and `unavailableMessageKey()`, `retryMinutes()`, `MESSAGE_NAMESPACES` in config-schema (re-exported by the core). Not reviewed by native speakers or lawyers.
+- Session conformance vectors (`schemas/conformance/session-vectors.json`, 25 scenarios, 190 steps) generated from the core with the Mock Provider.
+- Ports: the core ad flow (`Monetization`: initialisation, consent gating, lazy provider start and retry, readiness, circuit breaker, show results, impression counting, reward settlement) in Dart (`ports/dart/lib/session.dart`) and C# (`Session.cs`), passing every session scenario. Not run inside Flutter or the Unity editor; no real ad SDK provider; not published.
+
+### Not implemented
+- Flutter plugin / Unity package wrapping a real ad SDK; remote config, banners, house ads and SSV in the ports; a real CMP run.
+
 ## Unreleased — Phase 8
 
 ### Added

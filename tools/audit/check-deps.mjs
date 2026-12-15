@@ -30,6 +30,7 @@ const ALLOWED = {
   'adapter-firebase': ['config-schema'],
   'adapter-adsense': ['config-schema'],
   'adapter-gpt': ['config-schema'],
+  'adapter-tcf': ['config-schema'],
   'adapter-revenuecat': ['config-schema'],
   ssv: [],
   core: ['config-schema', 'context-engine', 'frequency-controller', 'policy-engine', 'reward-engine', 'house-ads', 'adapter-storage', 'adapter-mock'],
