@@ -1,25 +1,59 @@
 import { AdMob } from '@capacitor-community/admob';
 import { Capacitor } from '@capacitor/core';
-import { createMockProvider, createMonetization, type MonetizationConfigInput } from '@brilliance/monetization';
+import {
+  createMockProvider,
+  createMonetization,
+  type ConsentAdapter,
+  type MonetizationConfigInput,
+  type MonetizationProvider,
+} from '@brilliance/monetization';
 import { createAdMobConsentAdapter, createAdMobProvider } from '@brilliance/monetization-adapter-admob';
+import { createAdSenseH5Provider } from '@brilliance/monetization-adapter-adsense';
+import { createTcfConsentAdapter } from '@brilliance/monetization-adapter-tcf';
 import config from '../monetization.config.json';
+import { selectAdStack } from './ad-stack';
 
 /**
- * Adapter wiring — the only file that touches the ad SDK (`bum audit` UM001).
- * - Android / iOS: AdMob through the policy engine, Google UMP consent, ATT on iOS.
- * - Web (vite dev/preview): the AdMob plugin has no web ads, so a mock provider is used
- *   and consent is asked by the app's own demo dialog.
- * Test mode is always on: Google demo ad units only, whatever is configured.
+ * Adapter wiring — the only file that touches an ad SDK (`bum audit` UM001).
+ * One build, three platforms: `selectAdStack` picks AdMob on Android/iOS and AdSense on the web
+ * (mock ads when no AdSense client id is configured). Every request still goes through the same
+ * policy engine and frequency limits. Test mode is always on: Google demo ad units on AdMob,
+ * `data-adbreak-test="on"` on AdSense, whatever is configured.
  */
-const platform = Capacitor.getPlatform();
-export const isNative = platform === 'android' || platform === 'ios';
+export const adStack = selectAdStack({
+  platform: Capacitor.getPlatform(),
+  adsenseClient: import.meta.env.VITE_ADSENSE_CLIENT,
+});
+
+/** Assigned below; the TCF adapter forwards later CMP decisions (accept, reject, withdraw) to it. */
+const ref: { current?: ReturnType<typeof createMonetization> } = {};
+
+function adapters(): { provider: MonetizationProvider; consent?: ConsentAdapter } {
+  switch (adStack.ads) {
+    case 'admob': {
+      const platform = adStack.platform!;
+      return { provider: createAdMobProvider({ plugin: AdMob, platform }), consent: createAdMobConsentAdapter({ plugin: AdMob, platform }) };
+    }
+    case 'adsense':
+      return {
+        provider: createAdSenseH5Provider({ client: adStack.adsenseClient! }),
+        consent: createTcfConsentAdapter({
+          onChange: (state) => ref.current?.setConsent(state),
+          // Google's CMP (Privacy & messaging) exposes its settings through googlefc when it is on the page.
+          openPrivacyOptions: () => (globalThis as { googlefc?: { showRevocationMessage?: () => void } }).googlefc?.showRevocationMessage?.(),
+        }),
+      };
+    default:
+      return { provider: createMockProvider() };
+  }
+}
 
 export const monetization = createMonetization({
   appId: 'example-capacitor-game',
   config: config as MonetizationConfigInput,
-  provider: isNative ? createAdMobProvider({ plugin: AdMob, platform }) : createMockProvider(),
-  ...(isNative ? { consent: createAdMobConsentAdapter({ plugin: AdMob, platform }) } : {}),
+  ...adapters(),
   testMode: true,
   onAdStart: () => document.body.classList.add('ad-playing'), // mute audio, pause timers
   onAdEnd: () => document.body.classList.remove('ad-playing'),
 });
+ref.current = monetization;

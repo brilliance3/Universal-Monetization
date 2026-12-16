@@ -95,6 +95,12 @@ importers:
       '@brilliance/monetization-adapter-admob':
         specifier: workspace:*
         version: link:../../packages/adapter-admob
+      '@brilliance/monetization-adapter-adsense':
+        specifier: workspace:*
+        version: link:../../packages/adapter-adsense
+      '@brilliance/monetization-adapter-tcf':
+        specifier: workspace:*
+        version: link:../../packages/adapter-tcf
       '@brilliance/monetization-react':
         specifier: workspace:*
         version: link:../../packages/react
