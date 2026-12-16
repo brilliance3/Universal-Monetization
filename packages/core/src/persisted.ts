@@ -30,7 +30,18 @@ export class PersistedState {
       const raw = await this.storage.get(`${this.keyPrefix}entitlements:v1`);
       if (!raw) return undefined;
       const e = JSON.parse(raw) as Entitlements;
-      return typeof e?.adsRemoved === 'boolean' && Array.isArray(e.products) ? e : undefined;
+      if (typeof e?.adsRemoved !== 'boolean' || !Array.isArray(e.products)) return undefined;
+      // Keep only well-formed expiry fields; anything else is dropped (the source will refresh it).
+      const exp = e.expirations;
+      const expirations = exp && typeof exp === 'object' && !Array.isArray(exp)
+        ? Object.fromEntries(Object.entries(exp).filter(([, v]) => typeof v === 'string'))
+        : undefined;
+      const { expirations: _e, adsRemovedExpiresAt, ...rest } = e;
+      return {
+        ...rest,
+        ...(expirations ? { expirations } : {}),
+        ...(typeof adsRemovedExpiresAt === 'string' ? { adsRemovedExpiresAt } : {}),
+      };
     } catch {
       return undefined;
     }

@@ -47,10 +47,10 @@ describe('bum — general', () => {
   it('lists every top-level command as implemented (Phase 5: report, optimize, update)', async () => {
     const help = (await bum(tmpdir())).stdout;
     expect(help).not.toMatch(/Planned/);
-    for (const cmd of ['report', 'optimize', 'update']) expect(help).toMatch(new RegExp(`^  ${cmd} `, 'm'));
+    for (const cmd of ['report', 'economics', 'optimize', 'update']) expect(help).toMatch(new RegExp(`^  ${cmd} `, 'm'));
   });
 
-  it.each(['detect', 'init', 'validate', 'audit', 'doctor', 'simulate', 'integrate', 'migrate', 'test', 'remote-config', 'report', 'optimize', 'update', 'disable'])('%s --help', async (cmd) => {
+  it.each(['detect', 'init', 'validate', 'audit', 'doctor', 'simulate', 'integrate', 'migrate', 'test', 'remote-config', 'report', 'economics', 'optimize', 'update', 'disable'])('%s --help', async (cmd) => {
     const r = await bum(tmpdir(), cmd, '--help');
     expect(r.code).toBe(EXIT.OK);
     expect(r.stdout).toMatch(new RegExp(`bum ${cmd}`));
@@ -140,6 +140,27 @@ describe('bum init / validate / disable', () => {
 });
 
 describe('bum audit', () => {
+  it('UM013: purchases without a restore entry point (App Store 3.1.1); UM014: AI data sharing without permission (5.1.2(i))', async () => {
+    const ai = { ...getPreset('ai-service') };
+    ai.ai = { ...ai.ai!, dataSharingConsentRequired: false };
+    const files = {
+      'package.json': pkg({}),
+      'monetization.config.json': JSON.stringify(ai),
+      'src/app.ts': "import { createRevenueCatEntitlementSource } from '@brilliance/monetization-adapter-revenuecat';\nexport const s = createRevenueCatEntitlementSource;\n",
+      'tests/app.test.ts': 'monetization.restorePurchases();\n',
+    };
+    const r = await bum(project(files), 'audit', '--format', 'json', '--no-save');
+    const ids = r.json().findings.map((f: { id: string; file?: string; line?: number }) => `${f.id}:${f.file ?? ''}:${f.line ?? ''}`);
+    expect(ids).toEqual(expect.arrayContaining(['UM013:src/app.ts:1', 'UM014:monetization.config.json:']));
+    const fixed = await bum(project({
+      ...files,
+      'monetization.config.json': JSON.stringify(getPreset('ai-service')),
+      'src/settings.ts': 'export const onRestore = () => monetization.restorePurchases();\n',
+    }), 'audit', '--format', 'json', '--no-save');
+    expect(fixed.json().findings.map((f: { id: string }) => f.id)).not.toEqual(expect.arrayContaining(['UM013']));
+    expect(fixed.json().findings.map((f: { id: string }) => f.id)).not.toContain('UM014');
+  });
+
   it('passes a clean project and writes both report formats', async () => {
     const dir = project({ 'package.json': pkg({}), 'monetization.config.json': validConfig, 'src/app.ts': "import { createMonetization } from '@brilliance/monetization';\n" });
     const r = await bum(dir, 'audit');
@@ -674,5 +695,89 @@ describe('bum update (Phase 5)', async () => {
 
   it('exits 3 with nothing to check', async () => {
     expect((await bum(project({}), 'update')).code).toBe(EXIT.MISSING_EVIDENCE);
+  });
+});
+
+describe('bum economics (Phase 11)', () => {
+  const keys = ['totalUsers', 'dau', 'wau', 'mau', 'newUsers', 'reportsReceived', 'reportsOpen', 'errors', 'aiCalls', 'estimatedCostUsd', 'revenueUsd'];
+  const apppilot = (v: Record<string, number | null>) => JSON.stringify({ appId: 'demo', snapshot: { appId: 'demo', asOf: '2026-12-01T00:00:00Z', values: { ...Object.fromEntries(keys.map((k) => [k, null])), ...v } } });
+  const aiConfig = JSON.stringify(getPreset('ai-service'));
+  const bco = JSON.stringify({
+    schemaVersion: '1.0.0', tool: { name: 'brilliance-cost-optimizer', version: '1.0.0' }, cost: { currency: 'USD', basis: 'assumed', monthlyCurrent: 9 },
+    simulation: { basis: 'assumed', isFixturePricing: false, currency: 'USD', scenarios: [{ dau: 100, levels: { base: { current: { lines: [] } } } }, { dau: 300, levels: { base: { current: { lines: [
+      { label: 'chat (input tokens)', priceRef: 'p/api/m/input-token', cost: 40, status: 'priced' },
+      { label: 'chat (output tokens)', priceRef: 'p/api/m/output-token', cost: 80, status: 'priced' },
+      { label: 'hosting', priceRef: 'p/run//vcpu', cost: 20, status: 'priced' },
+    ] } } } }] },
+  });
+
+  it('combines AppPilot metrics, a cost-optimizer simulation, tiers and the ai config', async () => {
+    const dir = project({
+      'monetization.config.json': aiConfig,
+      'apppilot.json': apppilot({ mau: 1000, dau: 300, aiCalls: 40_000, revenueUsd: 500, estimatedCostUsd: 999 }),
+      '.cost/reports/latest.json': bco,
+      'tiers.json': JSON.stringify([{ id: 'free', users: 900, monthlyNetRevenue: 60, monthlyUnits: 20_000 }, { id: 'plus', users: 100, monthlyNetRevenue: 40, monthlyUnits: 20_000 }]),
+    });
+    const r = await bum(dir, 'economics', '--apppilot', 'apppilot.json', '--ad-revenue', '60', '--subscription-revenue', '240', '--cost-report', '.cost/reports/latest.json', '--tiers', 'tiers.json');
+    expect(r.code).toBe(EXIT.OK);
+    expect(r.stdout).toMatch(/Unit economics \(1000 MAU\): ARPU 0\.3 USD · AI cost\/user 0\.12 USD/);
+    expect(r.stdout).toMatch(/Free tier "free": max 570 units\/user\/month, worst case 1\.71 USD/);
+    expect(r.stdout).toMatch(/reduce_free_quota \[free\]/);
+    expect(r.stdout).toMatch(/review_tier_price \[plus\]/);
+    const rep = JSON.parse(readFileSync(join(dir, 'reports/unit-economics.json'), 'utf8'));
+    expect(reportSchema(rep)).toBe(true);
+    expect(rep).toMatchObject({ reportType: 'monetization-unit-economics', status: 'warning', summary: { users: 1000, costSource: 'brilliance-cost-optimizer', costBasis: 'assumed', freeTierCovered: false } });
+    expect(rep.data.costOptimizer.lines).toHaveLength(2);
+    expect(existsSync(join(dir, 'reports/unit-economics.md'))).toBe(true);
+  });
+
+  it('uses AppPilot revenue, cost and calls alone, and passes when covered', async () => {
+    const dir = project({ 'apppilot.json': apppilot({ mau: 100, aiCalls: 1000, revenueUsd: 50, estimatedCostUsd: 10 }) });
+    const r = await bum(dir, 'economics', '--apppilot', 'apppilot.json', '--format', 'json', '--no-save');
+    expect(r.code).toBe(EXIT.OK);
+    expect(r.json()).toMatchObject({ status: 'pass', summary: { currency: 'USD', arpu: 0.5, aiCostPerUser: 0.1, revenueSource: 'apppilot', costSource: 'apppilot', costBasis: 'estimated', freeTierCovered: null } });
+    expect(r.json().data.result.costPerUnit).toBe(0.01);
+    expect(r.json().limitations.join(' ')).toMatch(/no enabled ai section|not found/);
+  });
+
+  it('reads ad revenue from an export file and prints markdown', async () => {
+    const rows = Array.from({ length: 30 }, (_, i) => ({ date: `2026-11-${String(i + 1).padStart(2, '0')}`, format: 'rewarded', impressions: 100, earnings: 2, currency: 'USD' }));
+    const dir = project({ 'rows.json': JSON.stringify({ rows }), 'tiers.json': JSON.stringify([{ id: 'free', users: 10, monthlyNetRevenue: 60 }]) });
+    const r = await bum(dir, 'economics', '--users', '10', '--revenue-file', 'rows.json', '--ai-cost', '5', '--tiers', 'tiers.json', '--format', 'md', '--no-save');
+    expect(r.code).toBe(EXIT.OK);
+    expect(r.stdout).toMatch(/\| free \| 10 \| 6 \| — \| — \|/);
+  });
+
+  it('exits 3 on missing or untrustworthy evidence', async () => {
+    const dir = project({
+      'apppilot.json': apppilot({}), 'bad.json': '{}', '.cost/reports/latest.json': bco, 'tiers.json': '[{"id":1}]',
+      'eur.json': JSON.stringify({ rows: [{ date: '2026-11-01', format: 'banner', impressions: 1, earnings: 1, currency: 'EUR' }] }),
+    });
+    const cases: [string[], RegExp][] = [
+      [[], /need --users/],
+      [['--apppilot', 'apppilot.json'], /did not collect MAU/],
+      [['--apppilot', 'nope.json'], /--apppilot: not found/],
+      [['--apppilot', 'bad.json'], /snapshot missing/],
+      [['--users', '10'], /need revenue/],
+      [['--users', '10', '--revenue-file', 'nope.json'], /--revenue-file: not found/],
+      [['--users', '10', '--revenue-file', 'bad.json'], /--revenue-file/],
+      [['--users', '10', '--revenue-file', 'eur.json', '--currency', 'USD'], /in EUR but other figures are in USD/],
+      [['--users', '10', '--ad-revenue', '5'], /need AI cost/],
+      [['--users', '10', '--ad-revenue', '5', '--cost-report', '.cost/reports/latest.json'], /needs --dau/],
+      [['--users', '10', '--ad-revenue', '5', '--cost-report', 'nope.json', '--dau', '1'], /--cost-report: not found/],
+      [['--users', '10', '--ad-revenue', '5', '--cost-report', '.cost/reports/latest.json', '--dau', '7'], /no scenario for DAU 7/],
+      [['--users', '10', '--ad-revenue', '5', '--cost-report', '.cost/reports/latest.json', '--dau', '300', '--currency', 'KRW'], /AI cost is in USD/],
+      [['--users', '10', '--ad-revenue', '5', '--ai-cost', '1', '--tiers', 'nope.json'], /--tiers: not found/],
+      [['--users', '10', '--ad-revenue', '5', '--ai-cost', '1', '--tiers', 'tiers.json'], /--tiers must be an array/],
+    ];
+    for (const [args, msg] of cases) {
+      const r = await bum(dir, 'economics', ...args, '--no-save');
+      expect(r.code, args.join(' ')).toBe(EXIT.MISSING_EVIDENCE);
+      expect(r.stderr, args.join(' ')).toMatch(msg);
+    }
+    const krw = project({ 'apppilot.json': apppilot({ mau: 5, revenueUsd: 1, estimatedCostUsd: 1 }) });
+    expect((await bum(krw, 'economics', '--apppilot', 'apppilot.json', '--currency', 'KRW', '--no-save')).stderr).toMatch(/AppPilot revenue is in USD/);
+    expect((await bum(krw, 'economics', '--apppilot', 'apppilot.json', '--ad-revenue', '1', '--currency', 'KRW', '--no-save')).stderr).toMatch(/AppPilot cost is in USD/);
+    expect((await bum(krw, 'economics', '--users', '-1', '--ad-revenue', '1', '--ai-cost', '1', '--no-save')).code).toBe(EXIT.ERROR);
   });
 });

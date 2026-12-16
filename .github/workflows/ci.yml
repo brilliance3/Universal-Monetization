@@ -77,6 +77,24 @@ jobs:
           DOTNET_CLI_TELEMETRY_OPTOUT: '1'
           DOTNET_NOLOGO: '1'
 
+  flutter:
+    name: Flutter AdMob provider (fake backend, no ad requests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Analyze and test ports/flutter_admob
+        working-directory: ports/flutter_admob
+        run: |
+          flutter --disable-analytics
+          flutter pub get
+          flutter analyze --fatal-infos
+          flutter test
+
   e2e:
     name: E2E (React example, mock ads only)
     runs-on: ubuntu-latest

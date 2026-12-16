@@ -16,7 +16,7 @@
       "type": "string"
     },
     "version": {
-      "const": 1
+      "const": 2
     },
     "description": {
       "type": "string"
@@ -458,6 +458,27 @@
                   ],
                   "properties": {
                     "op": {
+                      "const": "preload"
+                    },
+                    "format": {
+                      "type": "string"
+                    },
+                    "expected": {
+                      "type": "boolean",
+                      "description": "Whether the SDK asked the provider to load an ad."
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "op",
+                    "format",
+                    "expected"
+                  ],
+                  "properties": {
+                    "op": {
                       "const": "show"
                     },
                     "format": {
@@ -565,6 +586,7 @@
                           "method": {
                             "enum": [
                               "initialize",
+                              "preload",
                               "show",
                               "destroy"
                             ]

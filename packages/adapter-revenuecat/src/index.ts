@@ -9,6 +9,8 @@ export interface RevenueCatEntitlementInfoLike {
   readonly identifier: string;
   readonly isActive: boolean;
   readonly productIdentifier: string;
+  /** ISO date the entitlement ends; `null` for lifetime purchases. */
+  readonly expirationDate?: string | null;
 }
 
 /** The parts of RevenueCat's `CustomerInfo` this adapter reads. */
@@ -18,10 +20,12 @@ export interface RevenueCatCustomerInfoLike {
   };
 }
 
-/** The two methods of the `Purchases` Capacitor plugin this adapter calls. */
+/** The methods of the `Purchases` Capacitor plugin this adapter calls. The listener pair is optional. */
 export interface RevenueCatPluginLike {
   getCustomerInfo(): Promise<{ customerInfo: RevenueCatCustomerInfoLike }>;
   restorePurchases(): Promise<{ customerInfo: RevenueCatCustomerInfoLike }>;
+  addCustomerInfoUpdateListener?(listener: (customerInfo: RevenueCatCustomerInfoLike) => void): Promise<string>;
+  removeCustomerInfoUpdateListener?(options: { listenerToRemove: string }): Promise<{ wasRemoved: boolean }>;
 }
 
 export interface RevenueCatMappingOptions {
@@ -69,18 +73,38 @@ export function entitlementsFromCustomerInfo(info: RevenueCatCustomerInfoLike, o
     throw new Error('revenuecat: customerInfo.entitlements.active is missing');
   }
   const products = new Set<string>();
+  /** Expiry per active entitlement; `null` = lifetime. */
+  const expiry = new Map<string, string | null>();
   for (const [key, value] of Object.entries(active as Record<string, unknown>)) {
     const e = value as Partial<RevenueCatEntitlementInfoLike> | null;
     if (!e || e.isActive !== true) continue;
     const id = typeof e.identifier === 'string' && e.identifier ? e.identifier : key;
     products.add(id);
+    const date = typeof e.expirationDate === 'string' && Number.isFinite(Date.parse(e.expirationDate)) ? e.expirationDate : null;
+    // Two entries for one id: the longer-lasting one wins (lifetime beats any date).
+    const prev = expiry.get(id);
+    if (prev === undefined) expiry.set(id, date);
+    else if (prev !== null && (date === null || Date.parse(date) > Date.parse(prev))) expiry.set(id, date);
   }
   const sorted = [...products].sort();
+  const expirations: Record<string, string> = {};
+  for (const id of sorted) {
+    const d = expiry.get(id);
+    if (d) expirations[id] = d;
+  }
+  // "Remove ads" lasts as long as the longest-lasting active remove-ads entitlement.
+  const removeActive = removeAds.filter((id) => products.has(id));
+  const removeDates = removeActive.map((id) => expiry.get(id) ?? null);
+  const adsRemovedExpiresAt = removeDates.length === 0 || removeDates.includes(null)
+    ? undefined
+    : removeDates.reduce((a, b) => (Date.parse(b!) > Date.parse(a!) ? b : a))!;
   return {
-    adsRemoved: removeAds.some((id) => products.has(id)),
+    adsRemoved: removeActive.length > 0,
     products: sorted,
     source: 'store',
     verifiedAt: (options.now ?? (() => new Date()))().toISOString(),
+    ...(Object.keys(expirations).length ? { expirations } : {}),
+    ...(adsRemovedExpiresAt ? { adsRemovedExpiresAt } : {}),
   };
 }
 
@@ -107,5 +131,24 @@ export function createRevenueCatEntitlementSource(options: RevenueCatEntitlement
       const { customerInfo } = await plugin.restorePurchases();
       return entitlementsFromCustomerInfo(customerInfo, mapping);
     },
+    // Renewals, expiries, refunds and purchases made on another device arrive without a restart.
+    ...(typeof plugin.addCustomerInfoUpdateListener === 'function' ? {
+      subscribe(onChange: (e: Entitlements) => void) {
+        let stopped = false;
+        let listenerId: string | null = null;
+        const remove = (id: string) => { void plugin.removeCustomerInfoUpdateListener?.({ listenerToRemove: id }).catch(() => undefined); };
+        void plugin.addCustomerInfoUpdateListener!((info) => {
+          if (stopped) return;
+          try { onChange(entitlementsFromCustomerInfo(info, mapping)); } catch { /* malformed update: keep the current state */ }
+        }).then((id) => {
+          if (stopped) remove(id);
+          else listenerId = id;
+        }, () => undefined);
+        return () => {
+          stopped = true;
+          if (listenerId !== null) remove(listenerId);
+        };
+      },
+    } : {}),
   };
 }

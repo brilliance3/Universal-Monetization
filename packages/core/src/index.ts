@@ -34,3 +34,21 @@ export {
 export { RewardLedger, RewardPolicyError, type RewardSpec, type RewardTransaction, type CompletionOutcome } from '@brilliance/monetization-reward-engine';
 export { createMemoryStorage, createWebStorage, createKeyValueStorage, type AsyncKeyValue, type WebStorageLike } from '@brilliance/monetization-adapter-storage';
 export { createMockProvider, createManualClock, type MockProvider, type MockOutcome, type MockProviderOptions, type ManualClock } from '@brilliance/monetization-adapter-mock';
+export {
+  AiUsageMeter,
+  consumeAiUsage,
+  emptyAiUsageState,
+  evaluateAiUsage,
+  grantAiUnits,
+  resolveAiTier,
+  rollAiUsageState,
+  type AiGrant,
+  type AiGrantKind,
+  type AiGrantOutcome,
+  type AiUsageCode,
+  type AiUsageDecision,
+  type AiUsageOffer,
+  type AiUsageState,
+} from '@brilliance/monetization-usage-engine';
+export { AiUsage, AI_TOP_UP_REWARD, type AiHost } from './ai.js';
+export { adTestMode, ageSignalFromRange, type AdEnvironmentInput, type AgeRange, type AgeThresholds } from './environment.js';

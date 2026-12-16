@@ -21,5 +21,6 @@ export const PACKAGE_VERSIONS: Readonly<Record<string, string>> = {
   "@brilliance/monetization-react": "0.4.0",
   "@brilliance/monetization-revenue-engine": "0.2.0",
   "@brilliance/monetization-reward-engine": "0.4.0",
-  "@brilliance/monetization-ssv": "0.2.0"
+  "@brilliance/monetization-ssv": "0.2.0",
+  "@brilliance/monetization-usage-engine": "0.4.0"
 };

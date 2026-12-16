@@ -60,3 +60,14 @@ export const COST_RECOVERY_TARGET_LIMITS: NumericLimit = { min: 50, max: 500 };
 
 /** Default cost-recovery target (spec §24: 130 %). */
 export const DEFAULT_COST_RECOVERY_TARGET = 130;
+
+/**
+ * Bounds for AI usage settings. A rewarded top-up can never allow more ads per day than the
+ * rewarded daily cap (`frequency.maxRewardedPerDay`); the validator clamps it to that too.
+ */
+export const AI_LIMITS = {
+  quota: { min: 0, max: 1_000_000_000 },
+  unitsPerAd: { min: 1, max: 1000 },
+  topUpsPerDay: { min: 0, max: 30 },
+  tiers: { min: 1, max: 20 },
+} as const satisfies Record<string, NumericLimit>;

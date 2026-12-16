@@ -33,6 +33,20 @@ Firebase)으로만 실행됩니다. 아래 항목은 **사람이 실제 기기·
 
 추가로 확인(기록 양식의 "AdMob 추가" 행): 영수증·SSV를 켠 경우 서버 콜백 수신(§5 FB-004), 노출 수익(`paid` 이벤트) 값이 Analytics에 들어가는지.
 
+## 1b. AdMob (Flutter, `ports/flutter_admob`)
+
+`bum test`에는 아직 들어 있지 않습니다. 아래 기록 양식에 직접 남깁니다. Capacitor와 같은 기대 결과(DEV-001~010 중 배너 제외)에 더해:
+
+| ID | 확인 | 기대 결과 |
+| --- | --- | --- |
+| FLT-001 | 테스트 광고만 | `testMode: true`에서 데모 ad unit만 요청, 광고에 "Test Ad" 표시 |
+| FLT-002 | 동의 전·아동·광고 제거 시 SDK 미초기화 | UMP 디버그 지역 EEA 새 설치: 동의 전 `MobileAds.initialize`·광고 로드 로그 없음. `age: 'child'`면 끝까지 없음 |
+| FLT-003 | preload는 세션으로만 | 게임 진행 중 `monetization.preload('interstitial')`가 false, 로드 없음. 종료 지점에서만 로드 |
+| FLT-004 | 보상 정산 | 끝까지 시청 → 보상 1회, 중간 종료 → 없음, 회전·백그라운드 → 중복 없음 |
+| FLT-005 | iOS ATT 순서 | UMP 응답 뒤에만 ATT, 동의 연령 미만이면 ATT 없음, 거부해도 비개인화 광고 |
+| FLT-006 | 개인정보 옵션 | `privacyOptionsRequired`일 때 앱 버튼으로 `showPrivacyOptions()` 양식이 열림, 철회 후 광고 요청 중단 |
+| FLT-007 | no fill·오프라인 | 광고 UI·오류 대화상자 없음, `no_fill`은 노출로 세지 않음 |
+
 ## 2. AdSense H5 Games Ads (웹 브라우저)
 
 | ID | 확인 | 기대 결과 |

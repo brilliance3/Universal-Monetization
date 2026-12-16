@@ -1,4 +1,4 @@
-import { HouseAdRotation, createMockProvider, createMonetization, createWebStorage, validateCatalog, type AdRequest, type HouseAdCatalog, type MockOutcome, type MonetizationConfigInput } from '@brilliance/monetization';
+import { HouseAdRotation, adTestMode, createMockProvider, createMonetization, createWebStorage, validateCatalog, type AdRequest, type HouseAdCatalog, type MockOutcome, type MonetizationConfigInput } from '@brilliance/monetization';
 // Created with `bum init --preset casual-game`; validated at runtime (invalid → ads off, app unaffected).
 import config from '../monetization.config.json';
 import houseAds from '../house-ads.json';
@@ -22,8 +22,8 @@ export const monetization = createMonetization({
   provider: createMockProvider({
     presenter: (request) => new Promise<MockOutcome>((resolve) => { pending = { request, resolve }; listeners.forEach((l) => l()); }),
   }),
-  // Test ads only. A production build would derive this from the build environment.
-  testMode: true,
+  // Test ads unless this is a production build AND VITE_LIVE_ADS=true was set on purpose.
+  testMode: adTestMode({ isProductionBuild: import.meta.env.PROD, liveAdsEnabled: import.meta.env.VITE_LIVE_ADS === 'true' }),
   onAdStart: () => document.body.classList.add('ad-playing'),   // e.g. mute audio, pause timers
   onAdEnd: () => document.body.classList.remove('ad-playing'),  // always called, even on failure
 });

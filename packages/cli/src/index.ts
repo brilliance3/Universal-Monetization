@@ -1,13 +1,21 @@
 import { isAbsolute, join, resolve } from 'node:path';
 import { PRESET_IDS, getPreset, resolveConfig, validateConfig, type PresetId } from '@brilliance/monetization-config-schema';
 import {
+  aiCostFromCostOptimizerSimulation,
   bigQueryAdRevenueSql,
   computeCostRecovery,
+  computeUnitEconomics,
+  parseAppPilotMetrics,
   parseCostOptimizerReport,
   parseRevenueFile,
   recommendPolicy,
   summarizeRevenue,
+  type AppPilotMetrics,
+  type ExternalAiCost,
   type ExternalCost,
+  type FreeTierLimits,
+  type TierUsageInput,
+  type UnitEconomicsResult,
   type RecommendationInput,
   type RevenueSummary,
 } from '@brilliance/monetization-revenue-engine';
@@ -43,6 +51,7 @@ Implemented:
   test                   Device verification checklist; record human-verified results
   remote-config          Firebase Remote Config template from monetization.config.json
   report                 Revenue (AdMob/BigQuery export files) vs operating cost → reports/revenue-report.{json,md}
+  economics              Per-user AI cost vs revenue (AppPilot metrics, cost-optimizer simulation) → reports/unit-economics.{json,md}
   optimize               Rule-based policy proposal from a revenue report (reductions only; never applied)
   update                 Compare SDK packages, config schema and Remote Config template with this CLI; --apply migrates the config
   disable                Turn ads off in monetization.config.json (dry run unless --apply)
@@ -71,7 +80,7 @@ export async function run(argv: string[], io: Io = defaultIo): Promise<number> {
     io.err(`bum ${cmd}: not implemented yet — planned for ${PLANNED[cmd]}. See docs/implementation-plan.md.`);
     return EXIT.ERROR;
   }
-  const commands: Record<string, Command> = { detect: cmdDetect, init: cmdInit, validate: cmdValidate, audit: cmdAudit, doctor: cmdDoctor, simulate: cmdSimulate, integrate: cmdIntegrate, migrate: cmdMigrate, test: cmdTest, 'remote-config': cmdRemoteConfig, report: cmdReport, optimize: cmdOptimize, update: cmdUpdate, disable: cmdDisable };
+  const commands: Record<string, Command> = { detect: cmdDetect, init: cmdInit, validate: cmdValidate, audit: cmdAudit, doctor: cmdDoctor, simulate: cmdSimulate, integrate: cmdIntegrate, migrate: cmdMigrate, test: cmdTest, 'remote-config': cmdRemoteConfig, report: cmdReport, economics: cmdEconomics, optimize: cmdOptimize, update: cmdUpdate, disable: cmdDisable };
   const command = commands[cmd];
   if (!command) { io.err(`bum: unknown command "${cmd}"\n\n${HELP}`); return EXIT.ERROR; }
   try {
@@ -599,6 +608,179 @@ async function cmdReport(argv: string[], io: Io): Promise<number> {
     ? `## Revenue by format\n\n| Format | Earnings | Impressions | eCPM |\n| --- | --- | --- | --- |\n${summary.byFormat.map((f) => `| ${f.format} | ${f.earnings} | ${f.impressions} | ${f.ecpm ?? '—'} |`).join('\n')}\n`
     : '');
   const saved = flags.save ? saveReport(root, flags.out, 'revenue-report', report, md) : [];
+  emit(io, flags, report, lines.join('\n'), md);
+  savedNote(io, flags, saved, root);
+  return EXIT.OK;
+}
+
+async function cmdEconomics(argv: string[], io: Io): Promise<number> {
+  const { flags } = parse(argv, {
+    users: { type: 'string' }, apppilot: { type: 'string' }, 'ad-revenue': { type: 'string' }, 'revenue-file': { type: 'string' },
+    'subscription-revenue': { type: 'string' }, 'other-revenue': { type: 'string' }, 'ai-cost': { type: 'string' }, 'cost-report': { type: 'string' },
+    dau: { type: 'string' }, 'other-cost': { type: 'string' }, units: { type: 'string' }, 'cost-per-unit': { type: 'string' },
+    tiers: { type: 'string' }, config: { type: 'string' }, currency: { type: 'string' }, target: { type: 'string' },
+  }, io.cwd);
+  if (flags.help) {
+    io.out([
+      'bum economics (--users MAU | --apppilot metrics.json) (--ad-revenue N | --revenue-file admob.json) [--subscription-revenue N] [--other-revenue N]',
+      '              (--ai-cost N | --cost-report .cost/reports/latest.json --dau N) [--other-cost N] [--units N | --cost-per-unit N]',
+      '              [--tiers tiers.json] [--config monetization.config.json] [--currency USD] [--target 130]',
+      'Per-user AI cost versus revenue. Monthly net figures; no currency conversion. Recommends cost reductions only, never more ads.',
+      'tiers.json: [{"id":"free","users":900,"monthlyNetRevenue":45,"monthlyUnits":12000}, …]',
+    ].join('\n'));
+    return EXIT.OK;
+  }
+  const root = rootOf(flags, io);
+  const limitations: string[] = ['Reads local files only; no AppPilot, cost-optimizer, store or ad-network API was called.'];
+  const fileAt = (p: string) => readJsonFile(isAbsolute(p) ? p : join(root, p));
+  const missing = (msg: string) => { io.err(`bum economics: ${msg}`); return EXIT.MISSING_EVIDENCE; };
+
+  let metrics: AppPilotMetrics | null = null;
+  if (flags['apppilot']) {
+    const f = fileAt(flags['apppilot'] as string);
+    if (!f.ok) return missing(`--apppilot: ${f.reason}`);
+    const p = parseAppPilotMetrics(f.value);
+    if (!p.ok) return missing(`--apppilot: ${p.reason}`);
+    metrics = p.value;
+    limitations.push(`AppPilot metrics as of ${metrics.asOf}; their revenue and cost are taken as the last 30 days.`);
+  }
+  let currency = flags['currency'] as string | undefined;
+  const sameCurrency = (c: string, what: string): string | null => {
+    if (currency === undefined) { currency = c; return null; }
+    return currency === c ? null : `${what} is in ${c} but other figures are in ${currency}; no currency conversion is done.`;
+  };
+
+  const users = num(flags, 'users') ?? metrics?.values.mau ?? undefined;
+  if (users === undefined) return missing(metrics ? 'AppPilot did not collect MAU (null); pass --users.' : 'need --users (MAU) or --apppilot metrics.json.');
+
+  let adRevenue = num(flags, 'ad-revenue');
+  let revenueSource = 'manual';
+  if (adRevenue === undefined && flags['revenue-file']) {
+    const f = fileAt(flags['revenue-file'] as string);
+    if (!f.ok) return missing(`--revenue-file: ${f.reason}`);
+    const parsed = parseRevenueFile(f.value);
+    if (!parsed.ok) return missing(`--revenue-file: ${parsed.reason}`);
+    const s = summarizeRevenue(parsed.value.rows);
+    if (!s.ok) return missing(`--revenue-file: ${s.reason}`);
+    const err = sameCurrency(s.value.currency, 'Ad revenue');
+    if (err) return missing(err);
+    adRevenue = s.value.monthlyEstimate;
+    revenueSource = parsed.value.source;
+    if (s.value.spanDays < 28) limitations.push(`Ad revenue covers ${s.value.spanDays} day(s); the monthly figure is extrapolated to 30 days.`);
+  }
+  const subscription = num(flags, 'subscription-revenue') ?? 0;
+  const otherRevenue = num(flags, 'other-revenue') ?? 0;
+  if (adRevenue === undefined && metrics?.values.revenueUsd != null && subscription === 0 && otherRevenue === 0) {
+    const err = sameCurrency('USD', 'AppPilot revenue');
+    if (err) return missing(err);
+    adRevenue = metrics.values.revenueUsd;
+    revenueSource = 'apppilot';
+    limitations.push('AppPilot revenueUsd is used as total revenue and treated as ad revenue; split it with --ad-revenue and --subscription-revenue for tier figures.');
+  }
+  if (adRevenue === undefined && subscription === 0 && otherRevenue === 0) {
+    return missing('need revenue: --ad-revenue N, --revenue-file, --subscription-revenue N, or AppPilot revenueUsd.');
+  }
+
+  let aiCost = num(flags, 'ai-cost');
+  let costSource = 'manual';
+  let costBasis = 'assumed';
+  let external: ExternalAiCost | null = null;
+  if (aiCost === undefined && flags['cost-report']) {
+    const dau = num(flags, 'dau') ?? metrics?.values.dau ?? undefined;
+    if (dau === undefined) return missing('--cost-report needs --dau (the cost-optimizer scenario to read); its headline cost is for its first scenario only.');
+    const f = fileAt(flags['cost-report'] as string);
+    if (!f.ok) return missing(`--cost-report: ${f.reason}`);
+    const p = aiCostFromCostOptimizerSimulation(f.value, dau);
+    if (!p.ok) return missing(`--cost-report: ${p.reason}`);
+    const err = sameCurrency(p.value.currency, 'AI cost');
+    if (err) return missing(err);
+    external = p.value;
+    aiCost = p.value.monthlyAiCost;
+    costSource = 'brilliance-cost-optimizer';
+    costBasis = p.value.basis;
+    limitations.push(`AI cost from the cost-optimizer ${p.value.sourceVersion} simulation at DAU ${dau} (base level, ${p.value.lines.length} token line(s), basis: ${p.value.basis}).`);
+  }
+  if (aiCost === undefined && metrics?.values.estimatedCostUsd != null) {
+    const err = sameCurrency('USD', 'AppPilot cost');
+    if (err) return missing(err);
+    aiCost = metrics.values.estimatedCostUsd;
+    costSource = 'apppilot';
+    costBasis = 'estimated';
+    limitations.push('AI cost is AppPilot estimatedCostUsd (an estimate, and it may include non-AI cost).');
+  }
+  if (aiCost === undefined) return missing('need AI cost: --ai-cost N, --cost-report with --dau, or AppPilot estimatedCostUsd.');
+  currency ??= 'USD';
+
+  let units = num(flags, 'units');
+  if (units === undefined && metrics?.values.aiCalls != null) {
+    units = metrics.values.aiCalls;
+    limitations.push('AI units are AppPilot aiCalls (one call = one unit).');
+  }
+
+  let tiers: TierUsageInput[] | undefined;
+  if (flags['tiers']) {
+    const f = fileAt(flags['tiers'] as string);
+    if (!f.ok) return missing(`--tiers: ${f.reason}`);
+    if (!Array.isArray(f.value) || !f.value.every((t) => typeof t === 'object' && t !== null && typeof (t as TierUsageInput).id === 'string' && typeof (t as TierUsageInput).users === 'number' && typeof (t as TierUsageInput).monthlyNetRevenue === 'number')) {
+      return missing('--tiers must be an array of {id, users, monthlyNetRevenue, monthlyUnits?, monthlyAiCost?}');
+    }
+    tiers = f.value as TierUsageInput[];
+  }
+
+  let freeTier: FreeTierLimits | undefined;
+  const { path: cfgPath, result: cfg } = loadConfig(root, flags);
+  if (cfg.ok) {
+    const ai = (cfg.value as { ai?: { enabled?: boolean; freeTier?: string; tiers?: { id: string; dailyQuota: number | null; monthlyQuota: number | null }[]; rewardedTopUp?: { enabled?: boolean; unitsPerAd?: number; maxPerDay?: number } } }).ai;
+    const free = ai?.enabled ? ai.tiers?.find((t) => t.id === ai.freeTier) : undefined;
+    if (free) {
+      const top = ai!.rewardedTopUp;
+      freeTier = { id: free.id, dailyQuota: free.dailyQuota ?? null, monthlyQuota: free.monthlyQuota ?? null, topUpUnitsPerDay: top?.enabled ? (top.unitsPerAd ?? 0) * (top.maxPerDay ?? 0) : 0 };
+    } else {
+      limitations.push(`${cfgPath} has no enabled ai section: free-tier exposure is not computed.`);
+    }
+  } else {
+    limitations.push(`${cfgPath}: ${cfg.reason}; free-tier exposure is not computed.`);
+  }
+  if (!tiers) limitations.push('No --tiers given: no per-tier margin.');
+
+  let result: UnitEconomicsResult;
+  try {
+    result = computeUnitEconomics({
+      currency, monthlyActiveUsers: users, monthlyAdRevenue: adRevenue ?? 0, monthlySubscriptionRevenue: subscription, monthlyOtherRevenue: otherRevenue,
+      monthlyAiCost: aiCost, monthlyOtherCost: num(flags, 'other-cost') ?? 0, monthlyAiUnits: units, costPerUnit: num(flags, 'cost-per-unit'),
+      tiers, freeTier, targetRatio: num(flags, 'target'),
+    });
+  } catch (e) {
+    throw new UsageError((e as Error).message);
+  }
+  if (result.costPerUnit === null) limitations.push('No --units or --cost-per-unit: cost per unit and the free-tier worst case are not computed.');
+
+  const losing = result.tiers.some((t) => t.id !== freeTier?.id && t.monthlyMargin !== null && t.monthlyMargin < 0);
+  const warn = result.recovery.status === 'below_break_even' || losing || result.freeTier?.covered === false || (result.freeTier !== null && result.freeTier.maxUnitsPerUser === null);
+  const report = makeReport(io, root, 'monetization-unit-economics', {
+    status: warn ? 'warning' : 'pass',
+    summary: {
+      currency, users, monthlyRevenue: result.monthlyRevenue, monthlyCost: result.monthlyCost, arpu: result.arpu, aiCostPerUser: result.aiCostPerUser,
+      marginPerUser: result.marginPerUser, aiCostShare: result.aiCostShare, recoveryRatio: result.recovery.ratio, recoveryStatus: result.recovery.status,
+      freeTierCovered: result.freeTier?.covered ?? null, revenueSource, costSource, costBasis,
+    },
+    data: { result, apppilot: metrics, costOptimizer: external },
+    limitations,
+  });
+  const v = (n: number | null) => (n === null ? 'n/a' : `${n} ${currency}`);
+  const lines = [
+    `Unit economics (${users} MAU): ARPU ${v(result.arpu)} · AI cost/user ${v(result.aiCostPerUser)} · margin/user ${v(result.marginPerUser)}`,
+    `  Revenue ${result.monthlyRevenue} ${currency} (${revenueSource}) · cost ${result.monthlyCost} ${currency} (AI ${aiCost}, ${costSource}, ${costBasis})`,
+    `  Cost recovery ${result.recovery.ratio === null ? 'n/a' : `${result.recovery.ratio}%`} (target ${result.recovery.targetRatio}%) — ${result.recovery.status}${result.aiCostShare === null ? '' : ` · AI share of revenue ${Math.round(result.aiCostShare * 100)}%`}`,
+    ...(result.costPerUnit === null ? [] : [`  Cost per AI unit ${result.costPerUnit} ${currency}`]),
+    ...result.tiers.map((t) => `    ${t.id.padEnd(12)} ${t.users} users · revenue/user ${v(t.revenuePerUser)} · AI/user ${v(t.aiCostPerUser)} · margin ${v(t.monthlyMargin)}`),
+    ...(result.freeTier ? [`  Free tier "${result.freeTier.id}": max ${result.freeTier.maxUnitsPerUser ?? 'unbounded'} units/user/month, worst case ${v(result.freeTier.worstCaseCostPerUser)} vs revenue/user ${v(result.freeTier.revenuePerUser)}`] : []),
+    ...(result.recommendations.length ? ['Recommendations (cost side only):', ...result.recommendations.map((r) => `  - ${r.action}${r.target ? ` [${r.target}]` : ''}: ${r.reason}${r.requiresApproval ? ' (requires approval)' : ''}`)] : []),
+  ];
+  const md = reportMarkdown(report, 'AI unit economics', result.tiers.length
+    ? `## Tiers\n\n| Tier | Users | Revenue/user | AI cost/user | Monthly margin |\n| --- | --- | --- | --- | --- |\n${result.tiers.map((t) => `| ${t.id} | ${t.users} | ${t.revenuePerUser ?? '—'} | ${t.aiCostPerUser ?? '—'} | ${t.monthlyMargin ?? '—'} |`).join('\n')}\n`
+    : '');
+  const saved = flags.save ? saveReport(root, flags.out, 'unit-economics', report, md) : [];
   emit(io, flags, report, lines.join('\n'), md);
   savedNote(io, flags, saved, root);
   return EXIT.OK;

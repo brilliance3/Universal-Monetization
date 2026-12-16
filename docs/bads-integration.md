@@ -41,6 +41,20 @@ Universal Monetization은 BADS(Brilliance App Development System)의 **수익화
 - 역방향(bco가 수익 데이터를 읽는 것)은 없습니다.
 - Phase 4: `bum report`도 같은 보고서를 읽고, `cost.monthlyOptimized`(숫자일 때)로 "절감 적용 시 충당률"을 함께 계산합니다. 광고를 늘리기 전에 비용 절감을 먼저 보라는 원칙(spec §24) 때문입니다. `monthlyOptimized`/`monthlySavings`는 `cost-optimizer/schemas/report.schema.json`의 `cost` 필수 필드(null 허용)로 확인했습니다.
 
+### cost-optimizer (`bco`) → `bum economics` ✅ 구현·테스트 (Phase 11)
+
+- 같은 보고서의 `simulation`에서 **AI 토큰 항목만** 읽어 사용자당 AI 원가를 계산합니다. 헤드라인 `cost.monthlyCurrent`는 첫 시나리오(기본 DAU 100) 값이라 실제 사용자 수로 나누면 틀리므로, `--dau`로 시나리오를 지정해야 합니다.
+- 읽는 필드: `simulation.{basis, isFixturePricing, currency, scenarios[].dau, scenarios[].levels.base.current.lines[]}`, 각 항목의 `label`·`priceRef`·`cost`·`status`. AI 항목은 `priceRef`가 `/input-token`·`/output-token`으로 끝나거나 label이 `(input tokens)`·`(output tokens)`로 끝나는 것(`cost-optimizer/src/simulator/simulate.ts`, f620cfe).
+- 종료 코드 3: `simulation`이 없음, fixture 가격, basis 미상, 해당 DAU 시나리오 없음, AI 항목 가격 미상.
+- **주의**: `simulation`은 cost-optimizer 보고서 스키마 1.0.0에 정의되지 않은 필드입니다. 형식이 바뀌면 깨질 수 있어 계약 테스트가 아닌 fixture 테스트로만 검증합니다. 스키마에 AI 소계를 넣는 것(예: 1.1.0)은 cost-optimizer 쪽 제안이며 수행하지 않았습니다.
+
+### AppPilot → `bum economics` 🟡 입력 형식 구현·테스트, 교차 실행 안 함 (Phase 11)
+
+- 읽는 파일: AppPilot 관리 API `GET /admin/v1/metrics` 응답(`MetricsResult`)을 저장한 JSON. `snapshot.{appId, asOf, values}`, `values`의 11개 키(`totalUsers, dau, wau, mau, newUsers, reportsReceived, reportsOpen, errors, aiCalls, estimatedCostUsd, revenueUsd`)는 모두 number 또는 null이어야 합니다(`apppilot/docs/admin-api/metrics.response.schema.json`, 미병합 브랜치 `claude/apppilot-ai-platform-572imm` fe54052 기준).
+- null은 "수집 안 함"으로 보고 0으로 바꾸지 않습니다. MAU가 null이면 `--users` 없이는 종료 코드 3.
+- `revenueUsd`는 총수익, `estimatedCostUsd`는 AI 원가 추정(비AI 비용 포함 가능), `aiCalls`는 호출 1회 = 1단위로 간주하며 보고서 limitations에 적습니다. API를 직접 호출하지 않습니다(인증정보 불필요).
+- 역방향: AppPilot의 `packages/bads-reports`는 `KNOWN_TOOL_NAMES`에 `brilliance-universal-monetization`이 없어 `bum` 보고서를 인식하지 못합니다. 추가는 AppPilot 저장소 변경이므로 제안만 합니다. AppPilot은 bco 보고서를 `^1.0.0`으로만 받으므로, bco 스키마를 올리면 AppPilot도 함께 맞춰야 합니다.
+
 ### app-auditor (`baa`) ← `bum audit` 🟡 형식만 확인, 자동 연동 없음
 
 - baa에는 외부 플러그인 실행 기능이 없습니다. 외부 결과는 `.audit/manual-evidence.json` 항목(`target: "check:<id>"`, `status: pass|fail`, `type: "external-report"`, `verifiedBy`, `verifiedAt`, 선택 `commit`/`expiresAt`)으로만 넣을 수 있습니다(`app-auditor/src/core/evidence/manual.ts`, aa2510f).

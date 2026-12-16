@@ -3,7 +3,7 @@
 // The TypeScript package @brilliance/monetization (core) is the reference. This port must give the
 // same answer for every observing step in schemas/conformance/session-vectors.json (the Conformance
 // project checks that). It covers initialisation, the policy check, provider lifecycle (lazy start,
-// readiness, circuit breaker), showing, impression counting and reward settlement. Not ported:
+// readiness, circuit breaker), preloading, showing, impression counting and reward settlement. Not ported:
 // remote config, config validation and merging (pass a full config such as presets/*.json), banners,
 // house ads, server-side reward verification, persisted entitlements and reward ledgers.
 using System;
@@ -514,6 +514,50 @@ namespace Brilliance.Monetization.Session
             {
                 RecordFailure(s);
                 return new AdResult { RequestId = request.RequestId, Status = "failed", ImpressionRecorded = false, Reason = e.Message };
+            }
+        }
+
+        // ---- Loading ads ahead ----
+
+        /// <summary>
+        /// Loads an ad ahead of showing it, so a forced format (interstitial) can be shown at once later.
+        /// Loading is an ad request: the privacy, entitlement and context checks apply (frequency limits do
+        /// not, they apply when showing). Returns whether the provider was asked to load. Never throws.
+        /// </summary>
+        public async Task<bool> Preload(string format, string? placement = null)
+        {
+            try
+            {
+                if (!initialized) await Initialize();
+                var input = Input(format);
+                input.AdShowing = false;
+                input.NewUser = new LimitCheck { Ok = true };
+                input.Frequency = new LimitCheck { Ok = true };
+                // Never load ads that could not be shown (cost and privacy).
+                if (PolicyEngine.EvaluatePrechecks(input) != null || !online) return false;
+                var s = SlotFor(format);
+                if (s == null || IsSuspended(s) || !await Init(s)) return false;
+                var request = new AdRequest
+                {
+                    PlacementId = placement ?? format + ":" + tracker.Context,
+                    Format = format,
+                    RequestId = newId(),
+                    Options = PolicyEngine.BuildRequestOptions(input),
+                };
+                try
+                {
+                    await WithTimeout(() => s.Provider.Preload(request), Timeouts.ProviderCall);
+                    return true;
+                }
+                catch (Exception)
+                {
+                    RecordFailure(s);
+                    return false;
+                }
+            }
+            catch (Exception)
+            {
+                return false;
             }
         }
 

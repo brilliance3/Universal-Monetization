@@ -462,3 +462,80 @@ node packages/cli/dist/bin.js audit --root examples/react-game --out "$PWD/repor
 ### 16.5 사용자 승인이 필요해 진행하지 않은 것
 
 14.5와 같음(npm scope·`NPM_TOKEN`·첫 게시, 실기기·실계정 검증).
+
+## 17. Phase 10 결과
+
+- 작성일: 2026-12-16
+- 기반 커밋: `8c8bd97` (버전 0.4.0 PR #9 머지)
+
+### 17.1 검증 결과
+
+| 항목 | 결과 |
+| --- | --- |
+| `pnpm verify` | ✅ 테스트 32개 파일·601개 통과(계약 테스트에 preload 검사 1개 추가), 커버리지 문장 98.55% · 분기 94.55% · 함수 97.8% · 줄 99.45%. TS 패키지 코드는 바뀌지 않음 |
+| Dart 포팅 | ✅ `dart analyze --fatal-infos` 0건, 정책 239 / 239, 빈도 17 / 17, 저장 상태 검사, 세션 27 / 27(208 단계, 형식 2) |
+| C# 포팅 (.NET SDK 8) | ✅ 경고 0, 정책 239 / 239, 빈도 17 / 17, 저장 상태 검사, 세션 27 / 27(208 단계, 형식 2) |
+| `ports/flutter_admob` (Flutter 3.50.3 stable, `google_mobile_ads` 9.3.0) | ✅ `flutter analyze --fatal-infos` 0건, `flutter test` 35개 통과(가짜 백엔드, 네트워크·광고 요청 없음) |
+| preload 변이 검사 | ✅ 두 러너 모두: 사전 검사(동의·컨텍스트·광고 제거·아동) 제거 → 7건, 오프라인 검사 제거 → 2건, 빈도·신규 사용자 제한 적용 → 3건, 요청 옵션 누락 → 3건 실패. 모두 원복 |
+
+`pnpm test:e2e`·`pnpm pack:check`는 TS 패키지·예제가 바뀌지 않아 이번에 다시 실행하지 않음.
+
+### 17.2 구현 내역
+
+`docs/implementation-plan.md`의 Phase 10 표 참조(10.1·10.2 모두 🟡).
+
+### 17.3 이번 단계에서 발견해 고친 결함
+
+| 발견 경로 | 결함 | 영향 | 수정 |
+| --- | --- | --- | --- |
+| Flutter Provider 작성 | Dart·C# 세션에 TS core의 `preload`가 없음 | 앱이 Provider의 `preload`를 직접 부르면 정책 엔진(동의·아동·컨텍스트)을 거치지 않고 광고를 로드할 수 있음 | 세션 `preload` 포팅, 세션 벡터 형식 2에 `preload` 단계·시나리오 추가 |
+| Flutter 테스트 시간 초과 | 로드 완료 콜백이 자기 자신 Future를 반환해 로드가 끝나지 않음 | 모든 로드가 시간 초과 | 콜백을 블록 본문으로 |
+| 분석기 | `google_mobile_ads` 9.x에서 아동 대상 태그가 deprecated | 향후 SDK에서 아동 대상 처리가 빠질 위험 | `ageRestrictedTreatment: child` 사용(동의 연령 미만 태그는 대체 API가 없어 유지) |
+
+### 17.4 검증되지 않은 것
+
+- Flutter Provider·UMP 동의: Flutter 앱·Android/iOS 실기기·AdMob 계정에서 실행하지 않음(체크리스트 §1b FLT-001~007). no fill 오류 코드(Android 3, iOS 1)와 UMP 동작은 플러그인 소스·문서 기반
+- CI `flutter` 작업은 이 PR에서 처음 실행됨
+- 그 밖에는 16.4와 같음
+
+### 17.5 사용자 승인이 필요해 진행하지 않은 것
+
+14.5와 같음(npm scope·`NPM_TOKEN`·첫 게시, 실기기·실계정 검증). pub.dev 게시도 하지 않음.
+
+## 18. Phase 11 결과 — AI 앱·캐주얼 게임 수익화
+
+- 작성일: 2026-12-16
+- 기반 커밋: `3a6cf13` (Phase 10, PR #11)
+
+### 18.1 검증 결과
+
+| 항목 | 결과 |
+| --- | --- |
+| `pnpm verify` | ✅ 테스트 37개 파일·674개 통과, 커버리지 문장 98.66% · 분기 94.96% · 함수 97.96% · 줄 99.48%. usage-engine 임계값 95/95/95/95 충족 |
+| `pnpm test:e2e` | ✅ 10개 통과(예제의 `testMode`를 `adTestMode`로 바꾼 뒤) |
+| `pnpm pack:check` | ✅ 20개 패키지 |
+| `bum audit --strict` (capacitor-game) | ✅ 0 오류·0 경고 |
+| Dart·C#·Flutter 포팅 | ✅ ai-service Preset 변경 후 정책 239 / 빈도 17 / 세션 27 벡터, Flutter 35개 통과. 이후 벡터·포팅 코드 변경 없음 |
+| 정책 벡터 | `conformance:sync`로 재생성, 차이는 ai-service Preset에 포함된 `ai` 설정뿐이고 판단 결과 변화 없음 |
+
+### 18.2 구현 내역
+
+`docs/implementation-plan.md`의 Phase 11 표 참조. 정책·스토어 대조는 `docs/store-policies.md`.
+
+### 18.3 설계 판단
+
+- 수익 상황에 따라 광고를 늘리는 기능은 만들지 않았습니다. `bum economics` 권고는 무료 쿼터 축소·비용 최적화·요금 검토뿐입니다.
+- 보상형 AI 충전은 무료 등급에서만, 정책이 보상형 광고를 허용할 때만(아동·게임 진행 중이면 제안 자체가 사라짐), 서버 검증 후에만 지급합니다.
+- 정책 엔진 동작은 바꾸지 않았습니다. AdMob의 로드·종료 시 전면 금지와 행동 2회당 1회 이하 규칙은 기존 하한선(앱 시작 강제 광고 차단, 쿨다운 하한 120초)이 이미 충족합니다.
+- 클라이언트 쿼터는 사용자 경험용입니다. 비용이 큰 AI 호출은 서버에서도 한도를 집행해야 합니다(클라이언트 계량은 우회 가능).
+
+### 18.4 검증되지 않은 것
+
+- 실제 App Store·Play 구매·복원, RevenueCat 업데이트 리스너, OS 연령 API(Declared Age Range, Play Age Signals)를 실기기에서 실행하지 않음
+- AppPilot 인스턴스와 cost-optimizer 실행 결과로 `bum economics`를 교차 실행하지 않음(문서화된 형식의 fixture만). cost-optimizer `simulation`은 그쪽 스키마에 정의되지 않은 필드
+- Google Play·AdMob 정책은 네트워크 제한으로 검색 요약만 확인
+- usage-engine·권한 만료는 Dart·C#에 포팅하지 않음
+
+### 18.5 사용자 승인이 필요해 진행하지 않은 것
+
+14.5와 같음. 다른 BADS 저장소(AppPilot `KNOWN_TOOL_NAMES`, cost-optimizer 스키마, app-architect 등록) 변경은 제안만 기록.

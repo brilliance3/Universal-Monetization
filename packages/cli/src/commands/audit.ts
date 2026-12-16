@@ -15,6 +15,10 @@ const AD_UNIT_RE = /ca-app-pub-(\d{16})[/~](\d{8,12})/g;
 export const DIRECT_SHOW_RE = /\b(AdMob\.(showInterstitial|showRewardVideoAd|showRewardInterstitialAd|showBanner|prepareInterstitial)|InterstitialAd\.(createForAdRequest|load)|RewardedAd\.(createForAdRequest|load)|AppOpenAd\.(createForAdRequest|load)|RewardedAd\.load|InterstitialAd\.load|GADInterstitialAd|GADRewardedAd|adBreak\s*\(\s*\{|adsbygoogle\s*(?:\|\|\s*\[\]\s*\))?\s*\.push\s*\(|googletag\.(?:display|defineOutOfPageSlot)\b)/;
 
 /** Consent API usage (Google UMP / Apple ATT / this SDK's ConsentAdapter). Ad plugins bundle UMP, so usage matters, not presence. */
+/** In-app purchase usage: a store / RevenueCat SDK or an entitlement source handed to the SDK. */
+const PURCHASE_RE = /createRevenueCatEntitlementSource|['"]@revenuecat\/purchases[\w-]*['"]|['"]react-native-purchases['"]|package:purchases_flutter|\bentitlementSource\s*:|\bSKPaymentQueue\b|\bBillingClient\b/;
+/** A restore entry point: the SDK's restorePurchases() or a store restore call. */
+const RESTORE_RE = /\brestorePurchases\s*\(|\brestoreCompletedTransactions\s*\(|\bAppStore\.sync\s*\(/;
 const CONSENT_API_RE = /\b(requestConsentInfo(Update)?|showConsentForm|loadAndShowConsentFormIfRequired|AdsConsent\.|ConsentInformation|UMPConsentInformation|requestTrackingAuthorization|trackingAuthorizationStatus|ConsentAdapter|create\w*ConsentAdapter|initialConsent)\b/;
 
 const SECRET_PATTERNS: [RegExp, string][] = [
@@ -81,6 +85,9 @@ export function audit(opts: AuditOptions): AuditResult {
     if (config.privacy.personalizedAdsDefault && !config.privacy.consentRequired) {
       findings.push({ id: 'UM009', severity: 'warning', title: 'Personalised ads without consent gate', message: 'personalizedAdsDefault is true while consentRequired is false.', file: configRel, remediation: 'Require consent (GDPR/ePrivacy) before personalised ads.' });
     }
+    if (config.ai?.enabled && !config.ai.dataSharingConsentRequired) {
+      findings.push({ id: 'UM014', severity: 'warning', title: 'AI data sharing without permission', message: 'ai.dataSharingConsentRequired is false: user content may reach a third-party AI provider without explicit permission (App Store Review Guideline 5.1.2(i)).', file: configRel, remediation: 'Set ai.dataSharingConsentRequired to true and ask before the first AI request (monetization.ai.setDataSharingConsent).' });
+    }
     for (const k of FORMAT_KEYS) {
       for (const ctx of config.placements[k] ?? []) {
         const userInitiated = k === 'rewarded';
@@ -94,6 +101,8 @@ export function audit(opts: AuditOptions): AuditResult {
   // --- Source rules -------------------------------------------------------
   const files = walk(root, ALL_EXTS);
   let consentApiSeen = false;
+  let purchaseSeen: { file: string; line: number } | null = null;
+  let restoreSeen = false;
   for (const file of files) {
     const text = readText(file);
     if (text === null) continue;
@@ -117,6 +126,11 @@ export function audit(opts: AuditOptions): AuditResult {
 
     if (isSource && CONSENT_API_RE.test(text)) consentApiSeen = true;
     if (!isSource || isAdapterFile(r)) continue;
+    if (!isTest) {
+      const p = PURCHASE_RE.exec(text);
+      if (p && !purchaseSeen) purchaseSeen = { file: r, line: lineOf(text, p.index) };
+      if (RESTORE_RE.test(text)) restoreSeen = true;
+    }
     for (const sdk of Object.keys(AD_SDKS)) {
       const idx = text.indexOf(`'${sdk}'`) >= 0 ? text.indexOf(`'${sdk}'`) : text.indexOf(`"${sdk}"`) >= 0 ? text.indexOf(`"${sdk}"`) : text.indexOf(`package:${sdk}`);
       if (idx >= 0 && /import|require|package:/.test(text.slice(Math.max(0, idx - 40), idx + 10))) {
@@ -131,6 +145,10 @@ export function audit(opts: AuditOptions): AuditResult {
 
   if (det.adSdks.length > 0 && det.consentSdks.length === 0 && !consentApiSeen) {
     findings.push({ id: 'UM012', severity: 'warning', title: 'No consent flow detected', message: `Ad SDKs found (${det.adSdks.join(', ')}) but no consent API usage (Google UMP / ATT) in source.`, remediation: 'Integrate Google UMP (GDPR) and ATT (iOS) via a ConsentAdapter before requesting ads.' });
+  }
+
+  if (purchaseSeen && !restoreSeen) {
+    findings.push({ id: 'UM013', severity: 'warning', title: 'No way to restore purchases', message: 'In-app purchases are used but nothing calls restorePurchases(). The App Store requires a restore mechanism for restorable purchases (Review Guideline 3.1.1).', file: purchaseSeen.file, line: purchaseSeen.line, remediation: 'Add a "Restore purchases" button (e.g. in settings or the paywall) that calls monetization.restorePurchases().' });
   }
 
   findings.sort((a, b) => sevRank(a.severity) - sevRank(b.severity) || a.id.localeCompare(b.id) || (a.file ?? '').localeCompare(b.file ?? ''));

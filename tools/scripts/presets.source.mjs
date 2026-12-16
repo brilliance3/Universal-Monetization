@@ -95,6 +95,20 @@ export const presets = {
       houseAd: ['home'],
     },
     blockedContexts: [...commonBlocked, 'ai_processing', 'editor_active'],
+    // AI usage: a bounded free tier (cost ceiling per free user), a paid tier unlocked by the
+    // `ai_plus` entitlement, and a few server-verified rewarded top-ups for free users only.
+    // Content goes to a third-party AI provider only after explicit permission (App Store 5.1.2(i)).
+    ai: {
+      enabled: true,
+      unitLabel: 'request',
+      freeTier: 'free',
+      tiers: [
+        { id: 'free', dailyQuota: 20, monthlyQuota: 300 },
+        { id: 'plus', entitlement: 'ai_plus', dailyQuota: 300, monthlyQuota: 5000 },
+      ],
+      rewardedTopUp: { enabled: true, unitsPerAd: 3, maxPerDay: 3 },
+      dataSharingConsentRequired: true,
+    },
   },
   'child-safe': {
     ...base, preset: 'child-safe', mode: 'disabled',

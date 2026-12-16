@@ -40,6 +40,7 @@ import {
   type Timeouts,
 } from './types.js';
 import { settleReward } from './rewards.js';
+import { AiUsage } from './ai.js';
 import { defaultOnline, errMsg, safeAsync, safeCall, watchConnectivity, withTimeout } from './util.js';
 
 export * from './types.js';
@@ -66,6 +67,8 @@ export class Monetization {
   private readonly cfg: ConfigState;
   private readonly ents: EntitlementStore;
   private readonly consent: ConsentManager;
+  /** AI usage tiers, quotas, data-sharing permission and rewarded top-ups. Metering is off without an `ai` config section. */
+  readonly ai: AiUsage;
   private age: AgeSignal;
   private online: boolean;
   private runtimeEnabled = true;
@@ -113,7 +116,17 @@ export class Monetization {
       source: options.entitlementSource,
       persisted: this.persisted,
       timeoutMs: this.timeouts.entitlementsMs,
-      onChange: () => this.emit('state_changed', { detail: 'entitlements' }),
+      clock: this.clock,
+      ...(options.entitlementGraceMs !== undefined ? { graceMs: options.entitlementGraceMs } : {}),
+      onChange: () => {
+        this.ai.setProducts(this.ents.value.products);
+        this.emit('state_changed', { detail: 'entitlements' });
+      },
+    });
+    this.ai = new AiUsage(this.storage, `${this.keyPrefix}ai:v1`, this.clock, options.aiDayOffsetMinutes ?? 0, {
+      checkRewarded: () => this.check('rewarded'),
+      products: () => this.ents.value.products,
+      showRewarded: (o) => this.showRewarded(o),
     });
     this.consent = new ConsentManager(options.consent, this.timeouts.consentMs, options.initialConsent);
   }
@@ -127,11 +140,14 @@ export class Monetization {
   }
 
   private async doInitialize(): Promise<InitializeResult> {
-    await Promise.all([this.frequency.load(), this.ledger.load(), this.cfg.loadCached(), this.ents.loadCached()]);
+    await Promise.all([this.frequency.load(), this.ledger.load(), this.cfg.loadCached(), this.ents.loadCached(), this.ai.load()]);
+    this.ai.setProducts(this.ents.value.products);
     this.applyConfig();
 
     await Promise.all([this.refreshRemoteConfig(), this.consent.gather(this.age === 'under_age_of_consent' || this.age === 'child'), this.ents.refresh(this.online)]);
     if (this.opts.online === undefined) this.cleanups.push(watchConnectivity((online) => this.setOnline(online)));
+    this.ents.subscribe();
+    this.cleanups.push(() => this.ents.close());
 
     if (this.shouldInitializeProvidersNow()) await this.providers.initAll();
     else this.providers.defer();
@@ -201,6 +217,7 @@ export class Monetization {
   private applyConfig(): void {
     this.cfg.resolve();
     this.consent.applyPolicyDefault(this.cfg.config.privacy.consentRequired);
+    this.ai.setConfig(this.cfg.config.ai);
     this.emit('config_applied', { detail: `remote:${this.cfg.resolved.remoteStatus}` });
   }
 
@@ -539,7 +556,11 @@ export class Monetization {
   /** Apply a server-side reward verification verdict (Phase 2 SSV). Grants at most once. */
   async confirmRewardVerification(transactionId: string, verified: boolean, onReward?: (tx: RewardTransaction) => void | Promise<void>): Promise<CompletionOutcome> {
     const outcome = await this.ledger.confirmVerified(transactionId, verified);
-    if (outcome === 'granted') await safeAsync(onReward, this.ledger.get(transactionId)!);
+    if (outcome === 'granted') {
+      const tx = this.ledger.get(transactionId)!;
+      await this.ai.onRewardGranted(tx);
+      await safeAsync(onReward, tx);
+    }
     return outcome;
   }
 

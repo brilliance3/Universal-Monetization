@@ -148,6 +148,43 @@ export interface FailSafeConfig {
   disableAdsOnInvalidConfig: boolean;
 }
 
+/**
+ * One AI usage tier. The free tier has no `entitlement`; a paid tier is unlocked by an
+ * entitlement / product id reported by the {@link EntitlementSource} (e.g. a RevenueCat entitlement).
+ */
+export interface AiTierConfig {
+  id: string;
+  /** Entitlement or product id that grants this tier. Omitted for the free tier. */
+  entitlement?: string;
+  /** Units the user may spend per day (resets at the day boundary). `null` = no daily limit. */
+  dailyQuota: number | null;
+  /** Units per calendar month. `null` = no monthly limit. */
+  monthlyQuota: number | null;
+}
+
+/**
+ * AI usage metering (optional). The client meter is for display and to avoid needless calls;
+ * the app's server must enforce the same quotas (the state can be reset on a device).
+ */
+export interface AiUsageConfig {
+  enabled: boolean;
+  /** What one unit is called in the UI, e.g. "request" or "credit". Display only. */
+  unitLabel: string;
+  /** Id of the tier used without any entitlement. Must exist and have no `entitlement`. */
+  freeTier: string;
+  tiers: AiTierConfig[];
+  /**
+   * Extra units for watching a rewarded ad (user opt-in). Granted only after server-side
+   * verification, and only where the policy engine allows a rewarded ad.
+   */
+  rewardedTopUp: { enabled: boolean; unitsPerAd: number; maxPerDay: number };
+  /**
+   * Ask for explicit permission before user content is sent to a third-party AI provider
+   * (App Store Review Guideline 5.1.2(i)). Default true.
+   */
+  dataSharingConsentRequired: boolean;
+}
+
 export interface MonetizationConfig {
   schemaVersion: string;
   preset: PresetId | 'custom';
@@ -162,6 +199,8 @@ export interface MonetizationConfig {
   privacy: PrivacyConfig;
   entitlements: EntitlementPolicyConfig;
   failSafe: FailSafeConfig;
+  /** AI usage tiers and quotas. Optional; absent means the app does not meter AI usage here. */
+  ai?: AiUsageConfig;
 }
 
 /** Deep-partial helper for overrides. */
@@ -263,6 +302,14 @@ export interface Entitlements {
   source: 'default' | 'local' | 'store' | 'server';
   /** ISO timestamp of the last successful verification. */
   verifiedAt?: string;
+  /**
+   * When each entry of `products` ends (ISO), for subscriptions. A product without an entry does not
+   * expire (lifetime unlock). Used only while the source cannot be reached: a cached entitlement is
+   * dropped once its expiry plus the offline grace period has passed.
+   */
+  expirations?: Record<string, string>;
+  /** When "remove ads" ends (ISO). Missing = does not expire. */
+  adsRemovedExpiresAt?: string;
 }
 
 // ---------------------------------------------------------------------------
@@ -366,4 +413,9 @@ export interface EntitlementSource {
   readonly id: string;
   getEntitlements(): Promise<Entitlements>;
   restore?(): Promise<Entitlements>;
+  /**
+   * Push updates (purchase, renewal, expiry, refund, a purchase made on another device).
+   * Returns a function that stops the updates. Optional.
+   */
+  subscribe?(onChange: (entitlements: Entitlements) => void): () => void;
 }

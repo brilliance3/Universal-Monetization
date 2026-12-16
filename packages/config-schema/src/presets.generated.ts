@@ -401,7 +401,31 @@ export const PRESETS: Readonly<Record<PresetId, MonetizationConfig>> = {
       "unknown",
       "ai_processing",
       "editor_active"
-    ]
+    ],
+    "ai": {
+      "enabled": true,
+      "unitLabel": "request",
+      "freeTier": "free",
+      "tiers": [
+        {
+          "id": "free",
+          "dailyQuota": 20,
+          "monthlyQuota": 300
+        },
+        {
+          "id": "plus",
+          "entitlement": "ai_plus",
+          "dailyQuota": 300,
+          "monthlyQuota": 5000
+        }
+      ],
+      "rewardedTopUp": {
+        "enabled": true,
+        "unitsPerAd": 3,
+        "maxPerDay": 3
+      },
+      "dataSharingConsentRequired": true
+    }
   },
   "child-safe": {
     "schemaVersion": "1.0.0",

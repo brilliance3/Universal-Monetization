@@ -28,7 +28,7 @@
 | --- | --- | --- |
 | AdMob / AdSense / 기타 실제 광고 공급자 Adapter | 🟡 | AdMob(Capacitor) Phase 2, AdSense H5(웹) Phase 6, GPT(웹) Phase 7 — 아래 표 참조. 기타 ⬜ |
 | Google UMP 동의 Adapter, iOS ATT | 🟡 | Phase 2 구현(Capacitor). 실기기 미검증 |
-| Capacitor / React Native / Flutter / Unity / 네이티브 바인딩 | 🟡 | Capacitor는 Adapter + 예제(Phase 2). React Native는 문서화만(Phase 6, 미검증). Flutter(Dart)·Unity(C#)는 정책 엔진(Phase 7)·빈도 제어(Phase 8)·Core 광고 흐름(Phase 9) 포팅 🟡(벡터 전부 통과), 플러그인 바인딩·실제 광고 공급자 ⬜ |
+| Capacitor / React Native / Flutter / Unity / 네이티브 바인딩 | 🟡 | Capacitor는 Adapter + 예제(Phase 2). React Native는 문서화만(Phase 6, 미검증). Flutter(Dart)·Unity(C#)는 정책 엔진(Phase 7)·빈도 제어(Phase 8)·Core 광고 흐름(Phase 9) 포팅 🟡(벡터 전부 통과). Flutter AdMob Provider·UMP 동의(Phase 10) 🟡(가짜 백엔드 테스트만, 기기 미실행). Unity 광고 SDK 바인딩 ⬜ |
 | 인앱결제(Google Play Billing, StoreKit) | 🟡 | Phase 6: RevenueCat(Capacitor) `EntitlementSource`. 스토어 직접 연동·실제 구매 미검증 |
 | Firebase Remote Config / Analytics / Functions Adapter | 🟡 | Phase 3 구현 — 아래 표 참조. 실제 프로젝트 미검증 |
 | 서버 측 보상 검증(SSV) 엔드포인트 | 🟡 | Phase 3 구현(`packages/ssv`, Functions 예제). 배포·실제 콜백 미검증 |
@@ -148,7 +148,25 @@ Phase 7은 PR #5로 병합되었고 버전 PR #6으로 모든 패키지가 0.3.0
 | --- | --- | --- |
 | 9.1 웹 CMP 동의 Adapter | 🟡 | `packages/adapter-tcf`: IAB TCF v2.2 `__tcfapi` → `ConsentState`(목적 1 동의 + 목적 2·7·9·10 동의/정당한 이익 + Google vendor 755, 개인화는 목적 3·4 동의 추가). CMP 없음·오류는 `unknown`, 결정 전은 `required`, 이후 결정은 `onChange`로 전달, `showPrivacyOptions` 선택 지원. 제한 광고(limited ads)는 쓰지 않음. 가짜 CMP 단위 테스트 18개 + core 통합 3개(동의 전 요청 0회, 철회 시 중단). **실제 CMP·Google 스크립트 미검증**(체크리스트 WEB-CMP) |
 | 9.2 동의·결제 문구 | 🟡 | `i18n/catalogs/{en,ko}/monetization.json`·`monetizationPayment.json`(universal-i18n 형식), config-schema `unavailableMessageKey`·`retryMinutes`·`MESSAGE_NAMESPACES`. 계약 테스트: 언어 간 키·자리표시자 일치, 모든 차단 코드에 문구, 결제 문구 분리. **원어민·법률 검토 안 됨**: `draft`로 등록해 universal-i18n 검토 게이트를 거치게 함 |
-| 9.3 Dart·C# Core 광고 흐름 포팅 | 🟡 | `schemas/conformance/session-vectors.json`(25개 시나리오·190 단계, TS core + Mock Provider에서 생성) — 초기화·동의 대기·아동·광고 제거 시 공급자 미초기화, 지연 초기화·재시도, 준비 상태, 회로 차단기, 표시 결과, 노출 집계, 보상 1회 정산, 사용 시간 적립. `ports/dart/lib/session.dart`, `ports/dotnet/.../Session.cs`가 전부 일치(CI `ports` 작업). 돌연변이 검사(동의·아동·광고 제거 초기화 조건, 노출 집계, 회로 차단기, 재시도, 사용 시간 상한·백그라운드, 보상 조건, no_fill 코드)를 러너가 모두 잡는 것을 확인. 원격 설정·설정 검증·배너·하우스 광고·SSV·권한 저장은 포팅 안 함. **Flutter 플러그인·Unity 광고 SDK 바인딩 없음, Flutter 앱·Unity 에디터에서 실행 안 함, 게시 안 함** |
+| 9.3 Dart·C# Core 광고 흐름 포팅 | 🟡 | `schemas/conformance/session-vectors.json`(작성 당시 25개 시나리오·190 단계, Phase 10에서 27개·208 단계, TS core + Mock Provider에서 생성) — 초기화·동의 대기·아동·광고 제거 시 공급자 미초기화, 지연 초기화·재시도, 준비 상태, 회로 차단기, 표시 결과, 노출 집계, 보상 1회 정산, 사용 시간 적립. `ports/dart/lib/session.dart`, `ports/dotnet/.../Session.cs`가 전부 일치(CI `ports` 작업). 돌연변이 검사(동의·아동·광고 제거 초기화 조건, 노출 집계, 회로 차단기, 재시도, 사용 시간 상한·백그라운드, 보상 조건, no_fill 코드)를 러너가 모두 잡는 것을 확인. 원격 설정·설정 검증·배너·하우스 광고·SSV·권한 저장은 포팅 안 함. **Flutter 플러그인·Unity 광고 SDK 바인딩 없음, Flutter 앱·Unity 에디터에서 실행 안 함, 게시 안 함** |
+
+## Phase 10 — Flutter AdMob Provider (구현, Flutter 앱·실기기·AdMob 계정 미검증)
+
+| 작업 | 상태 | 근거 / 남은 것 |
+| --- | --- | --- |
+| 10.1 세션 `preload` 포팅 | 🟡 | TS core의 정책 게이트 `preload`를 Dart `Monetization.preload`·C# `Preload`로 포팅. 세션 벡터 형식 2: `preload` 단계와 호출 기록 추가, `preload/gated-by-policy`·`preload/provider-cannot-load` 시나리오(27개·208 단계). 계약 테스트: 동의·게임 진행·오프라인·광고 제거·아동이면 로드 0회. 변이 검사(사전 검사 제거·오프라인 검사 제거·빈도 제한 적용·요청 옵션 누락)를 두 러너가 모두 잡음 |
+| 10.2 Flutter AdMob Provider·UMP 동의 | 🟡 | `ports/flutter_admob`(`google_mobile_ads` 9.x): 보상형·전면 `AdMobProvider`(테스트 모드는 Google 데모 ad unit 고정, 정책이 허용할 때만 개인화, 로드 시간 초과 시 늦게 온 광고 해제, no fill → `no_fill`, 보상 유예), `UmpConsentAdapter`(UMP 양식, iOS는 UMP 뒤 앱이 넘긴 ATT 요청, 동의 연령 미만이면 ATT 안 함, 개인정보 옵션), `GoogleMobileAdsBackend`만 플러그인을 import. 가짜 백엔드 테스트 35개(세션을 거친 동의·아동·안전하지 않은 컨텍스트·전면 preload·NO_FILL·회로 차단기 포함), CI `flutter` 작업. **Flutter 앱·실기기·AdMob 계정에서 실행 안 함, 게시 안 함**(체크리스트 §1b). 배너·앱 오프닝·SSV·수익 이벤트 없음 |
+
+## Phase 11 — AI 앱·캐주얼 게임 수익화 (구현, 실제 스토어·계정·AppPilot 미검증)
+
+| 작업 | 상태 | 근거 / 남은 것 |
+| --- | --- | --- |
+| 11.0 현황 분석·스토어 정책 확인 | 🟡 | `docs/store-policies.md`. App Store 지침(2026-10-16판)은 원문, Google Play·AdMob은 네트워크 제한으로 검색 요약만 확인 — 출시 전 원문 재확인 필요 |
+| 11.1 AI 사용량 등급 | 🟡 | `packages/usage-engine`(순수 함수 + `AiUsageMeter`, 커버리지 95% 임계값), config `ai`, core `monetization.ai`, ai-service Preset. 무료 등급만 보상형 충전, 서버 검증 후 지급, 구매 크레딧 만료 없음, 데이터 공유 동의. 단위 32개 + core 통합 7개. **실제 AI 백엔드·서버 측 쿼터 집행 없음**(클라이언트 계량은 우회 가능하므로 비용이 큰 호출은 서버에서도 막아야 함). Dart·C# 포팅 안 함 |
+| 11.2 구독 만료·권한 동기화·복원 | 🟡 | 만료일 + 오프라인 유예 3일, `EntitlementSource.subscribe`, RevenueCat `expirationDate`·업데이트 리스너 매핑, `bum audit` UM013. 통합 12개. **실제 App Store·Play 구매·복원·RevenueCat 리스너 미검증** |
+| 11.3 사용자당 AI 원가 대비 수익 | 🟡 | `computeUnitEconomics`, `bum economics`(`monetization-unit-economics` 보고서), AppPilot `MetricsResult`·cost-optimizer simulation AI 항목 입력. 단위 11개 + CLI 4개. **실제 AppPilot·bco 출력과 교차 실행 안 함**(문서화된 형식의 fixture만) |
+| 11.4 기본값·테스트/운영 분리·연령 신호 | 🟡 | 정책 엔진 동작은 바꾸지 않음(AdMob 로드·종료 금지, 행동 2회당 1회 이하는 기존 하한선이 충족). `adTestMode`(예제 두 개 사용), `ageSignalFromRange`, UM014. **OS 연령 API 실기기 호출 안 함** |
+| 11.5 cost-optimizer·AppPilot 연동 제안 | ⬜ | AppPilot `KNOWN_TOOL_NAMES`에 `bum` 보고서 추가, bco 스키마에 AI 소계 추가, app-architect 등록 — 모두 다른 저장소 변경이라 `docs/bads-integration.md`에 제안만 기록 |
 
 ## Phase 3–6 개요 (원 계획)
 
