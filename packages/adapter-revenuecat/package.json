@@ -1,6 +1,6 @@
 {
   "name": "@brilliance/monetization-adapter-revenuecat",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "In-app purchase entitlements for Universal Monetization from RevenueCat (@revenuecat/purchases-capacitor): remove-ads and owned products, with restore",
   "license": "MIT",
   "type": "module",
