@@ -30,6 +30,8 @@ description: Add, review or tune ads/monetization in a game, app or web service 
    - 웹 게임 광고 → `createAdSenseH5Provider`. 자체 홍보 → `useCrossPromotion({ catalog })`
    - 보상형 버튼은 `check('rewarded').allowed`일 때만 표시, 보상은 `onReward`에서만
    - `onAdStart`/`onAdEnd`로 오디오·타이머 정지/재개
+   - AI 앱 → `ai` 설정 + `monetization.ai`(동의·쿼터·보상형 충전). 서버에서도 usage-engine으로 한도 집행. → `docs/integration-guide.md` §5b
+   - `testMode`는 `adTestMode({ isProductionBuild, liveAdsEnabled })`로, 연령은 OS 신호를 `ageSignalFromRange()`로 변환
 6. **검증** — 앱 테스트를 Mock Provider로 실행, gameplay 중 광고 없음 확인, `bum audit` 재실행. → `references/advertising-safety.md`
 7. **운영비** — 사용자가 수익·비용 수치를 주면 `bum simulate`. 권고는 보고만 하고 자동 적용하지 않는다. → `references/revenue-optimization.md`
 8. **보고** — 변경 파일, 검증 결과(자동/수동 구분), 남은 수동 확인(`bum test` 체크리스트, 스토어 선언, UMP 메시지)을 정리. `bum test`의 기기 결과는 사람이 확인한 것만 기록한다.
@@ -45,11 +47,12 @@ description: Add, review or tune ads/monetization in a game, app or web service 
 | `bum doctor` | 설정 진단 | 구현 |
 | `bum simulate` | 운영비 충당률 | 구현 |
 | `bum integrate [--apply]` | 통합 계획 + diff, 적용(깨끗한 git 트리만) | 구현 |
-| `bum migrate` | 직접 광고 호출(UM001) 교체 계획 | 구현(읽기 전용, `--apply` 미구현) |
+| `bum migrate [--apply]` | 직접 광고 호출(UM001) 교체 계획, `--apply`는 각 위치에 표시(깨끗한 git 트리만) | 구현 |
 | `bum test [--record …]` | 실기기 체크리스트·증거 기록 | 구현(증거 없으면 종료 코드 3) |
 | `bum remote-config` | Firebase Remote Config 템플릿(현재 설정과 같은 값) | 구현(파일만 생성, 게시하지 않음) |
 | `bum disable --apply` | 광고 끄기 | 구현 |
 | `bum report` | 수익 내보내기 파일(AdMob API 응답·BigQuery 결과) + 운영비(cost-optimizer) → 충당률 보고서 | 구현(로컬 파일만 읽음, API 호출 없음) |
+| `bum economics` | 사용자당 AI 원가 대비 수익(AppPilot 지표·cost-optimizer simulation 입력) | 구현(로컬 파일만, 권고는 비용 절감 방향만) |
 | `bum optimize --metrics …` | 권고 → Remote Config 감소 변경안 | 구현(적용·게시하지 않음, 확대는 승인 항목으로만) |
 | `bum update [--apply]` | 이 CLI 버전 대비 SDK 패키지·설정 스키마·Remote Config 템플릿 점검 | 구현(레지스트리 조회·패키지 설치 없음, `--apply`는 설정 마이그레이션만) |
 

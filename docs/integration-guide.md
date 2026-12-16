@@ -91,6 +91,44 @@ await monetization.setEntitlements({ adsRemoved: true, source: 'store' }); // �
 - 인앱결제: RevenueCat을 쓰면 `entitlementSource: createRevenueCatEntitlementSource({ plugin: Purchases, removeAdsEntitlements: 'no_ads' })`. 구매 직후에는 `setEntitlements(entitlementsFromCustomerInfo(customerInfo, …))`.
 - React Native·다른 언어: `docs/cross-platform.md`.
 
+## 5b. AI 사용량 등급 (AI 앱, 선택)
+
+`monetization.config.json`에 `ai` 섹션을 두면(ai-service Preset에 기본값 있음) `monetization.ai`로 등급·쿼터를 관리합니다.
+
+```ts
+await monetization.ai.setDataSharingConsent(true);   // AI 제공자에게 데이터를 보내기 전에 사용자 동의(App Store 5.1.2(i))
+const d = monetization.ai.check();                   // { allowed, code, tier, totalRemaining, offers, dailyResetAt }
+if (d.allowed) { /* AI 호출 */ await monetization.ai.record(1); }
+else if (d.offers.includes('rewarded_top_up')) await monetization.ai.showRewardedTopUp({ placement: 'ai_top_up' });
+else if (d.offers.includes('upgrade')) { /* 구독 화면 */ }
+```
+
+- 등급은 보유 권한(`entitlements.products`)으로 정해집니다. 구독 만료는 유예(기본 3일) 뒤에 반영됩니다.
+- 보상형 충전은 무료 등급에서만, 정책이 보상형 광고를 허용할 때만 제안되며(아동·게임 진행 중이면 제안 없음) 서버 검증(`confirmRewardVerification`) 뒤에 지급됩니다.
+- 구매 크레딧: `grantPurchase(storeTransactionId, units)`. 같은 거래 ID는 한 번만 지급됩니다.
+- 하루 경계는 `aiDayOffsetMinutes`(예: 한국 540)로 고정하고 서버와 같은 값을 씁니다.
+
+**서버에서도 한도를 집행하세요.** 클라이언트 계량은 사용자 경험용이라 우회할 수 있습니다. usage-engine은 외부 의존성이 없는 순수 함수라 서버(Cloud Functions 등)에서 그대로 쓸 수 있습니다.
+
+```ts
+import { consumeAiUsage, emptyAiUsageState, evaluateAiUsage, grantAiUnits, resolveAiTier } from '@brilliance/monetization-usage-engine';
+
+async function handleAiRequest(userId: string, products: string[], units: number) {
+  const t = { now: Date.now(), dayOffsetMinutes: 540 };
+  const state = (await db.load(userId)) ?? emptyAiUsageState(t);
+  const decision = evaluateAiUsage({ ai, state, products, units, ...t });   // products: 서버가 확인한 권한(RevenueCat 웹훅 등)
+  if (!decision.allowed) return { status: 429, code: decision.code };
+  // …AI 제공자 호출, 성공한 뒤에만 기록
+  await db.save(userId, consumeAiUsage(state, resolveAiTier(ai, products), units, t));
+}
+// SSV 콜백이 검증한 보상: grantAiUnits(state, ai, { kind: 'rewarded_top_up', ref: transactionId }, t)
+```
+
+- 서버 상태를 클라이언트에 반영하려면 `monetization.ai.replaceState(serverState)`를 씁니다.
+- 구매 크레딧을 재설치·다른 기기에서도 유지하려면 서버 원장이 필요합니다. SDK는 기기 저장소만 씁니다.
+- 위 패턴은 `tests/integration/ai-server.test.ts`가 그대로 실행합니다(DB 대신 Map).
+- 비용 분석: `bum economics`(사용자당 AI 원가 대비 수익, `docs/revenue-management.md`).
+
 ## 6. Remote Config (선택)
 
 `RemoteConfigSource`(`{ id, fetch(): Promise<Record<string, string|number|boolean>> }`)를 넘기면 spec §11.1 키를 해석합니다. 키 하나라도 잘못되면 그 페이로드 전체를 무시하고 캐시/로컬 설정을 씁니다(`monetization_kill_switch`는 예외적으로 항상 존중). 앱이 원격으로 바뀌면 안 되는 값은 `lockedPolicy`에 두세요.
