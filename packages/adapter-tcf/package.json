@@ -1,6 +1,6 @@
 {
   "name": "@brilliance/monetization-adapter-tcf",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Web consent for Universal Monetization: reads IAB TCF v2.2 consent from the page CMP (__tcfapi) and allows third-party ads only with the purposes and Google vendor consent they need",
   "license": "MIT",
   "type": "module",

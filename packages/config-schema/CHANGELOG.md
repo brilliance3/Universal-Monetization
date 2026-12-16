@@ -1,5 +1,11 @@
 # @brilliance/monetization-config-schema
 
+## 0.4.0
+
+### Minor Changes
+
+- f8393bd: Web consent through an IAB TCF v2.2 CMP (new `@brilliance/monetization-adapter-tcf`), and message helpers `unavailableMessageKey()`, `retryMinutes()` and `MESSAGE_NAMESPACES` for the new `i18n/` catalogs (config-schema, re-exported by the core).
+
 ## 0.3.0
 
 ### Minor Changes
