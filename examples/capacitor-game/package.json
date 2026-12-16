@@ -12,6 +12,8 @@
   "dependencies": {
     "@brilliance/monetization": "workspace:*",
     "@brilliance/monetization-adapter-admob": "workspace:*",
+    "@brilliance/monetization-adapter-adsense": "workspace:*",
+    "@brilliance/monetization-adapter-tcf": "workspace:*",
     "@brilliance/monetization-react": "workspace:*",
     "@capacitor-community/admob": "9.0.1",
     "@capacitor/android": "^9.2.0",

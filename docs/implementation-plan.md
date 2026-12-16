@@ -63,7 +63,7 @@
 | 2.5 `bum integrate --apply` | ✅ | 깨끗한 git 트리에서만 적용, 적용 전 diff 표시, 되돌리기 안내. 새 파일·package.json·`<App />` 1곳 감싸기만 수정. 의존성 설치는 하지 않음 |
 | 2.6 `bum migrate` | ✅ | UM001 파일의 모든 직접 호출 지점별 교체 계획. `--apply`(Phase 7)는 깨끗한 git 트리에서 각 지점 위에 `TODO(bum-migrate UM001)` 주석만 넣음(멱등). 호출 자체의 자동 재작성은 하지 않음 — 보상 처리·앱 흐름은 사람이 판단 |
 | 2.7 `bum test` | ✅ | 기기 체크리스트 10항목, 사람이 기록한 결과만 증거(`monetization.device-evidence.json`), 증거 없으면 종료 코드 3 |
-| 2.8 Capacitor 예제 앱 | 🟡 | `examples/capacitor-game`: 웹 빌드·audit --strict·브라우저 스모크 ✅, Android 프로젝트 생성 ✅. **Gradle 빌드 미실행**(개발 환경에 Android SDK 없음, 수동 워크플로 `android-example.yml` 미실행), iOS 프로젝트 미생성, 실기기 ⬜ |
+| 2.8 Capacitor 예제 앱 | 🟡 | `examples/capacitor-game`: 플랫폼별 자동 선택(앱 AdMob+UMP, 웹 AdSense+TCF CMP 또는 Mock, `selectAdStack` 단위 테스트, 웹 두 모드 브라우저 확인), 웹 빌드·audit --strict·브라우저 스모크 ✅, Android 프로젝트 생성 ✅. **Gradle 빌드 미실행**(개발 환경에 Android SDK 없음, 수동 워크플로 `android-example.yml` 미실행), iOS 프로젝트 미생성, 실기기 ⬜ |
 
 **사용자 승인·자격 증명이 필요한 것 (자동 진행 안 함)**
 - AdMob 계정, 앱 등록, 운영 Ad Unit 생성

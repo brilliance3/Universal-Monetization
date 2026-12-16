@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { AppContext } from '@brilliance/monetization';
 import { useAdConsent, useAdDecision, useAppContext, useMonetization, useRewardedAd } from '@brilliance/monetization-react';
-import { isNative } from './monetization.provider';
+import { adStack } from './monetization.provider';
 
 type Screen = 'home' | 'gameplay' | 'game_completed';
 const ROUND_MS = 5000;
@@ -65,7 +65,8 @@ function RewardButton({ label, onReward }: { label: string; onReward: () => void
 /** Native: UMP gathers consent at start-up; offer the privacy options form when UMP requires it. Web: demo dialog. */
 function Privacy() {
   const { consent, setConsent, privacyOptionsRequired, showPrivacyOptions } = useAdConsent();
-  if (isNative) {
+  if (adStack.consent !== 'app-dialog') {
+    // UMP (apps) or the page's TCF CMP (web) shows the consent form; offer its settings when required.
     return privacyOptionsRequired ? <button data-testid="privacy-options" onClick={() => void showPrivacyOptions()}>Privacy options</button> : null;
   }
   if (consent.status !== 'unknown') return null;
@@ -86,7 +87,7 @@ function Status() {
     <details className="diag">
       <summary>Policy diagnostics</summary>
       <dl>
-        <dt>platform</dt><dd>{isNative ? 'native (AdMob test ads)' : 'web (mock ads)'}</dd>
+        <dt>platform</dt><dd data-testid="diag-stack">{adStack.note}</dd>
         <dt>context</dt><dd>{m.getContext()}</dd>
         <dt>rewarded</dt><dd data-testid="diag-rewarded">{rewarded.code}</dd>
         <dt>consent</dt><dd>{d.consent.status}{d.consent.attStatus ? ` · ATT ${d.consent.attStatus}` : ''}</dd>

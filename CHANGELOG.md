@@ -2,6 +2,11 @@
 
 이 프로젝트는 [Semantic Versioning](https://semver.org/)과 [Changesets](https://github.com/changesets/changesets)를 사용합니다.
 
+## Unreleased
+
+### Changed
+- `examples/capacitor-game` picks its ad stack per platform from one build (`selectAdStack`): AdMob + UMP on Android/iOS, AdSense H5 + TCF CMP on the web when `VITE_ADSENSE_CLIENT` is set, mock ads otherwise. Verified in a browser with Google requests blocked; not run against a real AdSense account or CMP.
+
 ## Unreleased — Phase 9
 
 ### Added
