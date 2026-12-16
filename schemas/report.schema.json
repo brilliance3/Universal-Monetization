@@ -29,7 +29,8 @@
         "monetization-device-test",
         "monetization-revenue-report",
         "monetization-optimization",
-        "monetization-update"
+        "monetization-update",
+        "monetization-unit-economics"
       ]
     },
     "tool": {

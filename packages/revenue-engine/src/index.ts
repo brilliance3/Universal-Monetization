@@ -252,3 +252,23 @@ export {
   type RevenueSource,
   type RevenueSummary,
 } from './revenue.js';
+
+export {
+  APPPILOT_METRIC_KEYS,
+  aiCostFromCostOptimizerSimulation,
+  computeUnitEconomics,
+  freeTierMaxUnits,
+  parseAppPilotMetrics,
+  type AiCostLine,
+  type AppPilotMetricKey,
+  type AppPilotMetrics,
+  type ExternalAiCost,
+  type FreeTierExposure,
+  type FreeTierLimits,
+  type TierEconomics,
+  type TierUsageInput,
+  type UnitEconomicsAction,
+  type UnitEconomicsInput,
+  type UnitEconomicsRecommendation,
+  type UnitEconomicsResult,
+} from './unit-economics.js';
