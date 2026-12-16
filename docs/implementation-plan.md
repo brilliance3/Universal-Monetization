@@ -168,6 +168,13 @@ Phase 7은 PR #5로 병합되었고 버전 PR #6으로 모든 패키지가 0.3.0
 | 11.4 기본값·테스트/운영 분리·연령 신호 | 🟡 | 정책 엔진 동작은 바꾸지 않음(AdMob 로드·종료 금지, 행동 2회당 1회 이하는 기존 하한선이 충족). `adTestMode`(예제 두 개 사용), `ageSignalFromRange`, UM014. **OS 연령 API 실기기 호출 안 함** |
 | 11.5 cost-optimizer·AppPilot 연동 제안 | ⬜ | AppPilot `KNOWN_TOOL_NAMES`에 `bum` 보고서 추가, bco 스키마에 AI 소계 추가, app-architect 등록 — 모두 다른 저장소 변경이라 `docs/bads-integration.md`에 제안만 기록 |
 
+## Phase 12 — AI 사용량 엔진 포팅 (구현, Flutter 앱·Unity 에디터 미실행)
+
+| 작업 | 상태 | 근거 / 남은 것 |
+| --- | --- | --- |
+| 12.1 AI 사용량 적합성 벡터 | ✅ | `schemas/conformance/usage-vectors.json`(22개 시나리오, TS usage-engine에서 생성, `pnpm conformance:sync`), 스키마·계약 테스트(모든 코드·제안·지급 결과, 시계 되감기, 참조 상한, 보상형 충전은 무료 등급에서만) |
+| 12.2 Dart·C# 포팅 | 🟡 | `ports/dart/lib/usage.dart`, `ports/dotnet/.../UsageEngine.cs`(순수 함수만). 두 러너 모두 22/22. 변이 검사(유료 등급 충전 제안, 동의 무시, 시계 되감기, 사용 순서, 중복 지급, 하루 경계 오프셋, 초과 사용 누락, 참조 상한)를 모두 잡음. 저장소 기반 계량기·세션 연결 없음, Flutter 앱·Unity 에디터에서 실행 안 함, 게시 안 함 |
+
 ## Phase 3–6 개요 (원 계획)
 
 | Phase | 내용 |

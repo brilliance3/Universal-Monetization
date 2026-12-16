@@ -1,6 +1,6 @@
 // Checks the C# ports against the TypeScript reference vectors: the policy engine against
 // policy-vectors.json, the frequency controller against frequency-vectors.json and the core ad
-// flow (session) against session-vectors.json.
+// flow (session) against session-vectors.json and the AI usage engine against usage-vectors.json.
 // Usage: dotnet run --project Brilliance.Monetization.Policy.Conformance [-- path/to/schemas/conformance]
 // Exit code 0 when every vector matches, 1 otherwise.
 using System.Text.Json;
@@ -8,6 +8,7 @@ using System.Text.Json.Nodes;
 using Brilliance.Monetization.Frequency;
 using Brilliance.Monetization.Policy;
 using Brilliance.Monetization.Session;
+using Brilliance.Monetization.Usage;
 
 static string FindVectorsDir()
 {
@@ -383,8 +384,118 @@ static async Task<int> CheckSession(string dir)
     return failed;
 }
 
+static AiUsageConfig ParseAi(JsonNode j)
+{
+    var top = j["rewardedTopUp"]!;
+    return new AiUsageConfig
+    {
+        Enabled = B(j, "enabled"),
+        UnitLabel = S(j, "unitLabel"),
+        FreeTier = S(j, "freeTier"),
+        Tiers = j["tiers"]!.AsArray().Select(t => new AiTierConfig
+        {
+            Id = S(t, "id"),
+            Entitlement = OS(t, "entitlement"),
+            DailyQuota = t!["dailyQuota"]?.GetValue<long>(),
+            MonthlyQuota = t!["monthlyQuota"]?.GetValue<long>(),
+        }).ToList(),
+        RewardedTopUp = new AiRewardedTopUp { Enabled = B(top, "enabled"), UnitsPerAd = top["unitsPerAd"]!.GetValue<long>(), MaxPerDay = top["maxPerDay"]!.GetValue<long>() },
+        DataSharingConsentRequired = B(j, "dataSharingConsentRequired"),
+    };
+}
+
+static JsonObject UsageStateJson(AiUsageState s) => new JsonObject
+{
+    ["v"] = s.V, ["day"] = s.Day, ["dayUsed"] = s.DayUsed, ["month"] = s.Month, ["monthUsed"] = s.MonthUsed,
+    ["topUpsToday"] = s.TopUpsToday, ["bonus"] = s.Bonus, ["credits"] = s.Credits,
+    ["refs"] = new JsonArray(s.Refs.Select(r => (JsonNode?)JsonValue.Create(r)).ToArray()),
+    ["dataSharingConsent"] = s.DataSharingConsent.HasValue ? JsonValue.Create(s.DataSharingConsent.Value) : null,
+    ["maxSeenAt"] = s.MaxSeenAt,
+};
+
+static JsonObject UsageDecisionJson(AiUsageDecision d) => new JsonObject
+{
+    ["allowed"] = d.Allowed, ["code"] = d.Code, ["tier"] = d.Tier,
+    ["quotaRemaining"] = d.QuotaRemaining.HasValue ? JsonValue.Create(d.QuotaRemaining.Value) : null,
+    ["bonusRemaining"] = d.BonusRemaining, ["credits"] = d.Credits,
+    ["totalRemaining"] = d.TotalRemaining.HasValue ? JsonValue.Create(d.TotalRemaining.Value) : null,
+    ["offers"] = new JsonArray(d.Offers.Select(o => (JsonNode?)JsonValue.Create(o)).ToArray()),
+    ["dailyResetAt"] = d.DailyResetAt,
+};
+
+static int CheckUsage(string dir)
+{
+    var doc = JsonNode.Parse(File.ReadAllText(Path.Combine(dir, "usage-vectors.json")))!;
+    var startMs = doc["startMs"]!.GetValue<long>();
+    var scenarios = doc["scenarios"]!.AsArray();
+    var failed = 0;
+    var compared = 0;
+    foreach (var s in scenarios)
+    {
+        var ai = ParseAi(s!["ai"]!);
+        var offset = s["dayOffsetMinutes"]!.GetValue<int>();
+        var now = startMs;
+        var state = UsageEngine.Empty(now, offset);
+        var steps = s["steps"]!.AsArray();
+        for (var i = 0; i < steps.Count; i++)
+        {
+            var step = steps[i]!;
+            var op = S(step, "op");
+            var products = step["products"]?.AsArray().Select(x => x!.GetValue<string>()).ToList() ?? new List<string>();
+            JsonNode? actual = null;
+            JsonNode? expected = null;
+            switch (op)
+            {
+                case "advance": now += step["ms"]!.GetValue<long>(); break;
+                case "setClock": now = startMs + step["ms"]!.GetValue<long>(); break;
+                case "consent":
+                    state = state.Copy();
+                    state.DataSharingConsent = step["granted"]?.GetValue<bool>();
+                    break;
+                case "tier":
+                    actual = JsonValue.Create(UsageEngine.ResolveTier(ai, products).Id);
+                    expected = step["expected"];
+                    break;
+                case "evaluate":
+                    actual = UsageDecisionJson(UsageEngine.Evaluate(ai, state, products, now, offset, step["units"]?.GetValue<double>() ?? 1));
+                    expected = step["expected"];
+                    break;
+                case "consume":
+                    state = UsageEngine.Consume(state, UsageEngine.ResolveTier(ai, products), step["units"]!.GetValue<double>(), now, offset);
+                    actual = UsageStateJson(state);
+                    expected = step["expectedState"];
+                    break;
+                case "grant":
+                {
+                    var g = step["grant"]!;
+                    var r = UsageEngine.Grant(state, ai, new AiGrant { Kind = S(g, "kind"), Ref = S(g, "ref"), Units = g["units"]?.GetValue<double>() }, now, offset);
+                    state = r.State;
+                    actual = new JsonObject { ["outcome"] = r.Outcome, ["state"] = UsageStateJson(state) };
+                    expected = new JsonObject { ["outcome"] = step["expected"]!.DeepClone(), ["state"] = step["expectedState"]!.DeepClone() };
+                    break;
+                }
+                default:
+                    failed++;
+                    Console.Error.WriteLine($"✖ {S(s, "id")} step {i}: unknown op {op}");
+                    continue;
+            }
+            if (expected == null) continue;
+            compared++;
+            if (!JsonNode.DeepEquals(actual, expected))
+            {
+                failed++;
+                Console.Error.WriteLine($"✖ {S(s, "id")} step {i} ({op})\n  expected {expected.ToJsonString()}\n  actual   {actual?.ToJsonString()}");
+            }
+        }
+    }
+    if (failed == 0) Console.WriteLine($"✔ {scenarios.Count} AI usage scenarios ({compared} compared steps) match the TypeScript reference (format version {doc["version"]})");
+    var bad = new AiUsageState { DayUsed = -1 };
+    if (bad.IsValid() || !UsageEngine.Empty(startMs).IsValid()) { failed++; Console.Error.WriteLine("✖ usage state validation"); }
+    return failed;
+}
+
 var vectorsDir = args.Length > 0 ? args[0] : FindVectorsDir();
-var totalFailed = CheckPolicy(vectorsDir) + CheckFrequency(vectorsDir) + CheckStorage() + await CheckSession(vectorsDir);
+var totalFailed = CheckPolicy(vectorsDir) + CheckFrequency(vectorsDir) + CheckStorage() + await CheckSession(vectorsDir) + CheckUsage(vectorsDir);
 if (totalFailed > 0)
 {
     Console.Error.WriteLine($"✖ {totalFailed} vectors or checks differ from the TypeScript reference");

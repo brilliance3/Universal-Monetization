@@ -1,5 +1,6 @@
 // Checks the Dart ports against the TypeScript reference vectors: the policy engine against
-// policy-vectors.json and the frequency controller against frequency-vectors.json.
+// policy-vectors.json, the frequency controller against frequency-vectors.json, the session against
+// session-vectors.json and the AI usage engine against usage-vectors.json.
 // Usage: dart run bin/conformance.dart [path/to/schemas/conformance]
 // Exit code 0 when every vector matches, 1 otherwise.
 import 'dart:convert';
@@ -8,6 +9,7 @@ import 'dart:io';
 import 'package:brilliance_monetization_policy/frequency.dart';
 import 'package:brilliance_monetization_policy/policy.dart';
 import 'package:brilliance_monetization_policy/session.dart';
+import 'package:brilliance_monetization_policy/usage.dart';
 
 bool deepEquals(Object? a, Object? b) {
   if (a is Map && b is Map) {
@@ -285,9 +287,83 @@ Future<int> checkStorage() async {
   return failed;
 }
 
+/// Replays every AI usage scenario; returns the number of differing steps.
+int checkUsage(String dir) {
+  final doc = jsonDecode(File('$dir/usage-vectors.json').readAsStringSync()) as Map<String, Object?>;
+  final startMs = (doc['startMs'] as num).toInt();
+  final scenarios = (doc['scenarios'] as List<Object?>).cast<Map<String, Object?>>();
+  var failed = 0;
+  var compared = 0;
+  for (final s in scenarios) {
+    final ai = AiUsageConfig.fromJson(s['ai'] as Map<String, Object?>);
+    final offset = (s['dayOffsetMinutes'] as num).toInt();
+    var now = startMs;
+    AiUsageTiming t() => AiUsageTiming(now, offset);
+    var state = emptyAiUsageState(t());
+    final steps = (s['steps'] as List<Object?>).cast<Map<String, Object?>>();
+    for (var i = 0; i < steps.length; i++) {
+      final step = steps[i];
+      final products = ((step['products'] as List<Object?>?) ?? const []).cast<String>();
+      Object? actual;
+      Object? expected;
+      switch (step['op']) {
+        case 'advance':
+          now += (step['ms'] as num).toInt();
+        case 'setClock':
+          now = startMs + (step['ms'] as num).toInt();
+        case 'consent':
+          state = state.copy()..dataSharingConsent = step['granted'] as bool?;
+        case 'tier':
+          actual = resolveAiTier(ai, products).id;
+          expected = step['expected'];
+        case 'evaluate':
+          actual = evaluateAiUsage(ai, state, products, t(), units: (step['units'] as num?) ?? 1).toJson();
+          expected = step['expected'];
+        case 'consume':
+          state = consumeAiUsage(state, resolveAiTier(ai, products), step['units'] as num, t());
+          actual = state.toJson();
+          expected = step['expectedState'];
+        case 'grant':
+          final g = step['grant'] as Map<String, Object?>;
+          final r = grantAiUnits(state, ai, AiGrant(kind: g['kind'] as String, ref: g['ref'] as String, units: g['units'] as num?), t());
+          state = r.state;
+          actual = {'outcome': r.outcome, 'state': state.toJson()};
+          expected = {'outcome': step['expected'], 'state': step['expectedState']};
+        default:
+          stderr.writeln('✖ ${s['id']} step $i: unknown op ${step['op']}');
+          failed++;
+          continue;
+      }
+      if (expected == null && actual == null) continue;
+      compared++;
+      if (!deepEquals(actual, expected)) {
+        failed++;
+        stderr.writeln('✖ ${s['id']} step $i (${step['op']})\n  expected ${jsonEncode(expected)}\n  actual   ${jsonEncode(actual)}');
+      }
+    }
+  }
+  if (failed == 0) stdout.writeln('✔ ${scenarios.length} AI usage scenarios ($compared compared steps) match the TypeScript reference (format version ${doc['version']})');
+  // Stored state: a newer version and unknown fields survive a round trip; invalid state is rejected.
+  final newer = AiUsageState.fromJson({
+    'v': 2, 'day': 1, 'dayUsed': 0, 'month': '2026-01', 'monthUsed': 0, 'topUpsToday': 0, 'bonus': 0, 'credits': 3,
+    'refs': ['a'], 'dataSharingConsent': true, 'maxSeenAt': 0, 'future': [1, 'x'],
+  });
+  if (newer == null || newer.toJson()['v'] != 2 || !deepEquals(newer.toJson()['future'], [1, 'x'])) {
+    failed++;
+    stderr.writeln('✖ usage state: newer version and unknown fields must be kept');
+  }
+  for (final bad in <Object?>[null, [], {'v': 0}, {'v': 1, 'day': 0, 'dayUsed': -1, 'month': '2026-01', 'monthUsed': 0, 'topUpsToday': 0, 'bonus': 0, 'credits': 0, 'refs': [], 'dataSharingConsent': null, 'maxSeenAt': 0}]) {
+    if (AiUsageState.fromJson(bad) != null) {
+      failed++;
+      stderr.writeln('✖ usage state: ${jsonEncode(bad)} must be rejected');
+    }
+  }
+  return failed;
+}
+
 Future<void> main(List<String> args) async {
   final dir = args.isNotEmpty ? args.first : '${File.fromUri(Platform.script).parent.parent.parent.parent.path}/schemas/conformance';
-  final failed = checkPolicy(dir) + await checkFrequency(dir) + await checkStorage() + await checkSession(dir);
+  final failed = checkPolicy(dir) + await checkFrequency(dir) + await checkStorage() + await checkSession(dir) + checkUsage(dir);
   if (failed > 0) {
     stderr.writeln('✖ $failed vectors or checks differ from the TypeScript reference');
     exit(1);

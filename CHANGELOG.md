@@ -2,6 +2,11 @@
 
 이 프로젝트는 [Semantic Versioning](https://semver.org/)과 [Changesets](https://github.com/changesets/changesets)를 사용합니다.
 
+## Unreleased — Phase 12
+
+### Added
+- AI usage conformance vectors (`schemas/conformance/usage-vectors.json`, 22 scenarios generated from the usage-engine) and Dart (`ports/dart/lib/usage.dart`) and C# (`UsageEngine`) ports of its pure functions, passing every scenario. Not run inside Flutter or the Unity editor; not published.
+
 ## Unreleased — Phase 11 (AI apps and casual games)
 
 ### Added
