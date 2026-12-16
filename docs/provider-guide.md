@@ -94,7 +94,8 @@ createMonetization({
 | AdSense H5 Ad Placement API (웹) — `@brilliance/monetization-adapter-adsense` | 6 | 🟡 구현·가짜 런타임 테스트 완료, Google 스크립트·AdSense 계정 미검증 |
 | Google Publisher Tag (웹, Ad Manager) — `@brilliance/monetization-adapter-gpt` | 7 | 🟡 rewarded·게임 수동 전면(opt-in)·banner. 가짜 `googletag` + 공식 타입 계약 테스트만, gpt.js·Ad Manager 네트워크 미검증 |
 | 웹 동의 `ConsentAdapter` — IAB TCF v2.2 CMP `@brilliance/monetization-adapter-tcf` | 9 | 🟡 가짜 CMP 단위·core 통합 테스트만, 실제 CMP·Google 스크립트 미검증 |
-| AdMob (React Native / Flutter / Unity) | 6 | ⬜ (`docs/cross-platform.md`: RN은 앱이 Provider 작성. Dart·C# Core 포팅(Phase 9)은 Provider 인터페이스만 제공, 실제 SDK 바인딩 없음) |
+| AdMob + UMP (Flutter) — `ports/flutter_admob` | 10 | 🟡 보상형·전면, 가짜 백엔드 테스트만, Flutter 앱·실기기 미검증, 게시 안 함 |
+| AdMob (React Native / Unity) | 6 | ⬜ (`docs/cross-platform.md`: RN은 앱이 Provider 작성. C# Core 포팅은 Provider 인터페이스만 제공, Unity SDK 바인딩 없음) |
 | 인앱결제 `EntitlementSource` — RevenueCat(Capacitor) `@brilliance/monetization-adapter-revenuecat` | 6 | 🟡 구현·실제 타입 계약 테스트 완료, 스토어 구매 미검증 |
 | 인앱결제 Play Billing / StoreKit 직접 | 6 | ⬜ |
 

@@ -194,6 +194,8 @@ Future<int> checkSession(String dir) async {
           actual = decisionJson(m.check(step['format'] as String));
         case 'canShow':
           actual = decisionJson(await m.canShow(step['format'] as String));
+        case 'preload':
+          actual = await m.preload(step['format'] as String);
         case 'show':
           final r = await m.show(step['format'] as String);
           actual = {'status': r.status, 'code': r.decision.code};
@@ -201,14 +203,14 @@ Future<int> checkSession(String dir) async {
           final r = await m.showRewarded(RewardSpec(type: 'coins', amount: 10, affectsCompetitiveOutcome: step['competitive'] == true));
           actual = {'status': r.status, 'code': r.decision.code, 'rewardOutcome': r.rewardOutcome, 'rewardGranted': r.rewardGranted};
         case 'calls':
-          final fresh = provider.calls.sublist(seen).where((c) => c.$1 == 'initialize' || c.$1 == 'show' || c.$1 == 'destroy');
+          final fresh = provider.calls.sublist(seen).where((c) => c.$1 == 'initialize' || c.$1 == 'preload' || c.$1 == 'show' || c.$1 == 'destroy');
           seen = provider.calls.length;
           actual = [
             for (final c in fresh)
               if (c.$1 == 'initialize')
                 {'method': 'initialize', 'options': (c.$3 as ProviderConfig).requestOptions.toJson(), 'testMode': (c.$3 as ProviderConfig).testMode}
-              else if (c.$1 == 'show')
-                {'method': 'show', 'format': c.$2, 'options': (c.$3 as AdRequest).options?.toJson()}
+              else if (c.$1 == 'show' || c.$1 == 'preload')
+                {'method': c.$1, 'format': c.$2, 'options': (c.$3 as AdRequest).options?.toJson()}
               else
                 {'method': 'destroy'},
           ];

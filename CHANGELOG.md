@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### Added
+- `ports/flutter_admob` (Flutter, not published): `AdMobProvider` (rewarded and interstitial, on `google_mobile_ads` 9.x) and `UmpConsentAdapter` (UMP form, then the app's ATT prompt on iOS, privacy options) for the Dart session port. Tested with a fake backend only (CI job `flutter`); not run in a Flutter app, on a device or with an AdMob account.
+- Dart `Monetization.preload` and C# `Preload`: the TypeScript core's policy-gated preload. Session vectors are now format version 2 (`preload` steps, 27 scenarios, 208 steps).
+
 ### Changed
 - `examples/capacitor-game` picks its ad stack per platform from one build (`selectAdStack`): AdMob + UMP on Android/iOS, AdSense H5 + TCF CMP on the web when `VITE_ADSENSE_CLIENT` is set, mock ads otherwise. Verified in a browser with Google requests blocked; not run against a real AdSense account or CMP.
 

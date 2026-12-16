@@ -9,8 +9,8 @@ port to another language checkable.
 | Web (React / plain JS) | ✅ | `@brilliance/monetization` + `-react`; web ads via `-adapter-adsense` or `-adapter-gpt` (🟡 neither run against Google's scripts) |
 | Capacitor (iOS/Android) | ✅ code, ⬜ devices | `-adapter-admob`, `-adapter-firebase`, `-adapter-revenuecat`; not verified on real devices or accounts |
 | React Native | 🟡 documented, not tested | Same core + React packages; you supply storage, app-state, connectivity and an ad provider (below) |
-| Flutter (Dart) | 🟡 policy engine + frequency controller + core ad flow | `ports/dart` (pure Dart): passes all 239 policy vectors, 17 frequency scenarios and 25 session scenarios in CI. No Flutter plugin wrapping a real ad SDK ⬜ — not a usable Flutter SDK yet |
-| Unity (C#) | 🟡 policy engine + frequency controller + core ad flow | `ports/dotnet` (`netstandard2.1`, C# 9, Unity 2021.2+): passes all 239 policy vectors, 17 frequency scenarios and 25 session scenarios in CI. No Unity ad SDK provider ⬜; not run inside the Unity editor |
+| Flutter (Dart) | 🟡 policy engine + frequency controller + core ad flow | `ports/dart` (pure Dart): passes all 239 policy vectors, 17 frequency scenarios and 27 session scenarios in CI. `ports/flutter_admob`: AdMob rewarded/interstitial provider + UMP/ATT consent adapter on `google_mobile_ads` 🟡 (fake-backend tests in CI; not run in a Flutter app or on a device, not published) |
+| Unity (C#) | 🟡 policy engine + frequency controller + core ad flow | `ports/dotnet` (`netstandard2.1`, C# 9, Unity 2021.2+): passes all 239 policy vectors, 17 frequency scenarios and 27 session scenarios in CI. No Unity ad SDK provider ⬜; not run inside the Unity editor |
 
 ## Conformance vectors (for ports)
 
@@ -39,10 +39,11 @@ restarts on the same storage, clock jumps backwards and forwards, pruning) that 
 `startMs` and assert every `check` / `checkNewUser` result (`reason` not compared). Shape:
 `frequency-vectors.schema.json`. Both ports implement the frequency controller and pass every scenario.
 
-The core ad flow is pinned by `schemas/conformance/session-vectors.json`: 25 scenarios run through the
-TypeScript core with the Mock Provider (initialisation, consent arriving or withdrawn, children, ad removal,
-offline, provider not ready / unsupported / failing to start, circuit breaker, rewarded and interstitial
-results, usage credited per observation). Each observing step records the decision code, show status,
+The core ad flow is pinned by `schemas/conformance/session-vectors.json` (format version 2): 27 scenarios
+(208 steps) run through the TypeScript core with the Mock Provider (initialisation, consent arriving or
+withdrawn, children, ad removal, offline, provider not ready / unsupported / failing to start, circuit
+breaker, rewarded and interstitial results, usage credited per observation, and `preload`, which loads
+nothing that consent, age, context or entitlements would block). Each observing step records the decision code, show status,
 reward outcome or the provider calls made since the last `calls` step, including the privacy flags sent
 with them. Shape: `session-vectors.schema.json`. The contract test also asserts that no scenario calls the
 provider before consent, for a child or while ads are off.
@@ -51,8 +52,8 @@ provider before consent, for a child or while ads are off.
 
 | Port | Location | Run | Status |
 | --- | --- | --- | --- |
-| Dart | `ports/dart` (`lib/policy.dart`, `lib/frequency.dart`, `lib/session.dart`, no dependencies) | `dart run bin/conformance.dart` | ✅ 239/239 policy vectors · ✅ 17/17 frequency scenarios · ✅ 25/25 session scenarios |
-| C# | `ports/dotnet` (`Brilliance.Monetization.Policy`, netstandard2.1: `PolicyEngine`, `FrequencyController`, `Session.Monetization`) | `dotnet run --project Brilliance.Monetization.Policy.Conformance` | ✅ 239/239 policy vectors · ✅ 17/17 frequency scenarios · ✅ 25/25 session scenarios |
+| Dart | `ports/dart` (`lib/policy.dart`, `lib/frequency.dart`, `lib/session.dart`, no dependencies) | `dart run bin/conformance.dart` | ✅ 239/239 policy vectors · ✅ 17/17 frequency scenarios · ✅ 27/27 session scenarios |
+| C# | `ports/dotnet` (`Brilliance.Monetization.Policy`, netstandard2.1: `PolicyEngine`, `FrequencyController`, `Session.Monetization`) | `dotnet run --project Brilliance.Monetization.Policy.Conformance` | ✅ 239/239 policy vectors · ✅ 17/17 frequency scenarios · ✅ 27/27 session scenarios |
 
 Both are checked by the `ports` CI job and by a mutation check when they were written (a changed step,
 request flag, limit comparison or clock-rollback rule makes the runner fail). The runners also check stored
@@ -63,8 +64,13 @@ synchronous `IFrequencyStorage`, e.g. PlayerPrefs). They are not published (pub.
 TypeScript release.
 
 The session ports take the provider and the consent adapter as interfaces (`MonetizationProvider` /
-`ConsentAdapter` in Dart, `IMonetizationProvider` / `IConsentAdapter` in C#, Task-based). A Flutter
-plugin or Unity package that wraps a real ad SDK still has to be written and verified on devices.
+`ConsentAdapter` in Dart, `IMonetizationProvider` / `IConsentAdapter` in C#, Task-based).
+
+`ports/flutter_admob` implements both for Flutter on top of `google_mobile_ads` (rewarded and interstitial,
+UMP consent with the app's ATT prompt on iOS). Only `GoogleMobileAdsBackend` imports the plugin; the tests
+run the provider and the consent adapter, alone and through `Monetization`, against a fake backend, so CI
+makes no ad requests (CI job `flutter`). It has not run in a Flutter app or on a device. See its
+[README](../ports/flutter_admob/README.md). A Unity package that wraps a real ad SDK still has to be written.
 
 ## React Native
 

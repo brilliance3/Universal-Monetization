@@ -6,17 +6,18 @@ reference; a port is correct when it reproduces `schemas/conformance/*.json`.
 | Port | What | Check |
 | --- | --- | --- |
 | [`dart/`](dart) | Policy engine, frequency controller and core ad flow (`Monetization`) in pure Dart (Flutter-ready, no dependencies) | `cd ports/dart && dart run bin/conformance.dart` |
+| [`flutter_admob/`](flutter_admob) | AdMob rewarded/interstitial `MonetizationProvider` and UMP/ATT `ConsentAdapter` for the Dart session, on `google_mobile_ads` 🟡 | `cd ports/flutter_admob && flutter test` |
 | [`dotnet/`](dotnet) | Policy engine, frequency controller and core ad flow (`Monetization`) in C# 9 / .NET Standard 2.1 (Unity 2021.2+) | `cd ports/dotnet && dotnet run --project Brilliance.Monetization.Policy.Conformance` |
 
 Status: both pass all 239 policy vectors, all 17 frequency scenarios (40 checks), stored-state checks
-and all 25 session scenarios (190 steps) (CI job `ports`). The frequency controllers store the same JSON
+and all 27 session scenarios (208 steps) (CI job `ports`). The frequency controllers store the same JSON
 as the TypeScript one; the app supplies the storage. The session (`Monetization`) ports the core ad flow:
 initialisation and consent gating, lazy provider start with retry, readiness, circuit breaker, showing,
-impression counting and reward settlement, with a `MockProvider`. Not ported: remote config, config
+impression counting, reward settlement and policy-gated `preload`, with a `MockProvider`. Not ported: remote config, config
 validation and merging (pass a full config such as `presets/*.json`), banners, house ads, server-side
-reward verification and persisted entitlements. There is no provider for a real ad SDK (a Flutter plugin
-or Unity package wrapping AdMob would implement `MonetizationProvider` / `IMonetizationProvider`), and
-neither port is published or run inside Flutter or the Unity editor, so neither is a usable SDK yet.
+reward verification and persisted entitlements. [`flutter_admob/`](flutter_admob) is a Flutter AdMob provider and UMP consent adapter for the Dart session
+(tested with a fake backend only, CI job `flutter`). There is no Unity ad SDK provider. Nothing here is
+published or has run in a Flutter app, on a device or in the Unity editor.
 
 Rules for a port:
 

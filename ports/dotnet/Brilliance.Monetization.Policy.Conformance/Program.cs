@@ -326,6 +326,7 @@ static async Task<int> CheckSession(string dir)
                 }
                 case "check": actual = DecisionJson(m.Check(S(step, "format"))); break;
                 case "canShow": actual = DecisionJson(await m.CanShow(S(step, "format"))); break;
+                case "preload": actual = JsonValue.Create(await m.Preload(S(step, "format"))); break;
                 case "show":
                 {
                     var r = await m.Show(S(step, "format"));
@@ -349,10 +350,10 @@ static async Task<int> CheckSession(string dir)
                             var pc = (ProviderConfig)c.Arg!;
                             arr.Add(new JsonObject { ["method"] = "initialize", ["options"] = OptionsJson(pc.RequestOptions), ["testMode"] = pc.TestMode });
                         }
-                        else if (c.Method == "show")
+                        else if (c.Method == "show" || c.Method == "preload")
                         {
                             var req = (AdRequest)c.Arg!;
-                            arr.Add(new JsonObject { ["method"] = "show", ["format"] = c.Format, ["options"] = req.Options == null ? null : OptionsJson(req.Options) });
+                            arr.Add(new JsonObject { ["method"] = c.Method, ["format"] = c.Format, ["options"] = req.Options == null ? null : OptionsJson(req.Options) });
                         }
                         else if (c.Method == "destroy")
                         {

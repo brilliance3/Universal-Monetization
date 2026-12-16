@@ -8,13 +8,14 @@ import { createManualClock, createMemoryStorage, createMockProvider, createMonet
  * same `expected` for every observing step. Not covered: remote config, banners, house ads, SSV,
  * persisted entitlements and reward ledgers.
  */
-export const SESSION_CONFORMANCE_VERSION = 1;
+/** 2: adds the `preload` step and `preload` provider calls. */
+export const SESSION_CONFORMANCE_VERSION = 2;
 export const SESSION_START_MS = Date.UTC(2026, 0, 1);
 
 export interface ProviderCallRecord {
-  method: 'initialize' | 'show' | 'destroy';
+  method: 'initialize' | 'preload' | 'show' | 'destroy';
   format?: AdFormat;
-  /** initialize: the provider config's request options; show: the request's options. */
+  /** initialize: the provider config's request options; preload and show: the request's options. */
   options?: AdRequestOptions;
   testMode?: boolean;
 }
@@ -33,6 +34,7 @@ export type SessionStep =
   | { op: 'initialize'; expected?: { adsActive: boolean; providerStatus: string } }
   | { op: 'check'; format: AdFormat; expected?: DecisionExpect }
   | { op: 'canShow'; format: AdFormat; expected?: DecisionExpect }
+  | { op: 'preload'; format: AdFormat; expected?: boolean }
   | { op: 'show'; format: AdFormat; expected?: ShowExpect }
   | { op: 'showRewarded'; competitive?: boolean; expected?: RewardedExpect }
   | { op: 'calls'; expected?: ProviderCallRecord[] }
@@ -79,6 +81,7 @@ const ctx = (context: AppContext): SessionStep => ({ op: 'context', context });
 const check = (format: AdFormat): SessionStep => ({ op: 'check', format });
 const canShow = (format: AdFormat): SessionStep => ({ op: 'canShow', format });
 const show = (format: AdFormat): SessionStep => ({ op: 'show', format });
+const preload = (format: AdFormat): SessionStep => ({ op: 'preload', format });
 const rewarded: SessionStep = { op: 'showRewarded' };
 const enqueue = (format: AdFormat, ...outcomes: Exclude<MockOutcome, 'hang'>[]): SessionStep => ({ op: 'enqueue', format, outcomes });
 /** Foreground usage is credited at most 60 s per observation, so earn it minute by minute. */
@@ -145,6 +148,16 @@ function sources(): ScenarioSource[] {
       init, ctx('home'), check('interstitial'), ctx('app_start'), check('interstitial'), check('app_open'), ctx('game_paused'), check('interstitial'), ctx('game_completed'), check('interstitial'),
       enqueue('interstitial', 'no_fill'), show('interstitial'), check('interstitial'), calls,
     ] },
+    // Loading an ad is an ad request: the privacy, entitlement and context checks apply, frequency limits do not.
+    { id: 'preload/gated-by-policy', preset: 'casual-game', config: INTERSTITIALS, initialConsent: null, steps: [
+      init, ctx('game_completed'), preload('interstitial'), calls, { op: 'consent', consent: OBTAINED },
+      ctx('gameplay'), preload('interstitial'), ctx('game_completed'), { op: 'online', online: false }, preload('interstitial'), { op: 'online', online: true },
+      preload('interstitial'), check('interstitial'), calls, { op: 'age', age: 'under_age_of_consent' }, ctx('home'), preload('rewarded'), calls,
+      { op: 'adsRemoved', value: true }, ctx('game_completed'), preload('interstitial'), ctx('home'), preload('rewarded'), { op: 'age', age: 'child' }, preload('rewarded'), calls,
+    ] },
+    { id: 'preload/provider-cannot-load', preset: 'casual-game', provider: { failInitialize: true }, steps: [
+      init, ctx('home'), preload('rewarded'), preload('banner'), calls,
+    ] },
     { id: 'lifecycle/dispose', preset: 'casual-game', steps: [init, ctx('home'), rewarded, { op: 'dispose' }, canShow('rewarded'), rewarded, calls] },
   ];
 }
@@ -186,6 +199,7 @@ async function run(src: ScenarioSource): Promise<SessionScenario> {
       }
       case 'check': steps.push({ ...step, expected: strip(m.check(step.format)) }); break;
       case 'canShow': steps.push({ ...step, expected: strip(await m.canShow(step.format)) }); break;
+      case 'preload': steps.push({ ...step, expected: await m.preload(step.format) }); break;
       case 'show': {
         const r = await m.show(step.format);
         steps.push({ ...step, expected: { status: r.status, code: r.decision.code } });
@@ -197,13 +211,13 @@ async function run(src: ScenarioSource): Promise<SessionScenario> {
         break;
       }
       case 'calls': {
-        const fresh = provider.calls.slice(seen).filter((c) => c.method === 'initialize' || c.method === 'show' || c.method === 'destroy');
+        const fresh = provider.calls.slice(seen).filter((c) => c.method === 'initialize' || c.method === 'preload' || c.method === 'show' || c.method === 'destroy');
         seen = provider.calls.length;
         steps.push({
           op: 'calls',
           expected: fresh.map((c): ProviderCallRecord => c.method === 'initialize'
             ? { method: 'initialize', options: c.config!.requestOptions, testMode: c.config!.testMode }
-            : c.method === 'show' ? { method: 'show', format: c.format!, options: c.request!.options! } : { method: 'destroy' }),
+            : c.method === 'show' || c.method === 'preload' ? { method: c.method, format: c.format!, options: c.request!.options! } : { method: 'destroy' }),
         });
         break;
       }
@@ -231,8 +245,8 @@ export async function buildSessionVectors() {
     description:
       'Session (core ad flow) conformance vectors generated from the TypeScript core with the mock provider (pnpm conformance:sync). ' +
       'Each scenario creates one SDK instance at startMs with empty storage, the given config, consent, age, connectivity and a mock provider ' +
-      '(all formats unless provider.formats; every format ready; outcome "completed" unless enqueued). Observing steps (initialize, check, canShow, show, ' +
-      'showRewarded with reward {type: coins, amount: 10}, calls) must return expected; calls lists the provider initialize/show/destroy calls since the previous calls step.',
+      '(all formats unless provider.formats; every format ready; outcome "completed" unless enqueued). Observing steps (initialize, check, canShow, preload, show, ' +
+      'showRewarded with reward {type: coins, amount: 10}, calls) must return expected; calls lists the provider initialize/preload/show/destroy calls since the previous calls step.',
     startMs: SESSION_START_MS,
     scenarios: list,
   };

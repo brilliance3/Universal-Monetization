@@ -128,9 +128,22 @@ describe('contract: session conformance vectors', () => {
     for (const c of DECISION_CODES.filter((x) => x !== 'AD_ALREADY_SHOWING' && x !== 'UNSUPPORTED_FORMAT')) expect(codes.has(c), c).toBe(true);
   });
 
+  it('preloads both ways, and never loads what the privacy, entitlement or context checks would block', async () => {
+    const data = await buildSessionVectors();
+    const preloads = data.scenarios.flatMap((s) => s.steps.flatMap((x) => (x.op === 'preload' ? [x.expected] : [])));
+    expect(preloads).toContain(true);
+    expect(preloads).toContain(false);
+    const gated = data.scenarios.find((x) => x.id === 'preload/gated-by-policy')!;
+    const loaded = gated.steps.flatMap((x) => (x.op === 'calls' && x.expected ? x.expected.filter((c) => c.method === 'preload') : []));
+    // interstitial once consent, a safe context and connectivity are back; rewarded for the under-age user and while ads are removed
+    expect(loaded.map((c) => c.format)).toEqual(['interstitial', 'rewarded', 'rewarded']);
+    expect(loaded.every((c) => c.options?.personalized === false)).toBe(true);
+    expect(loaded[1]!.options?.underAgeOfConsent).toBe(true);
+  });
+
   it('pins privacy: no provider call before consent, for children or when ads are off', async () => {
     const data = await buildSessionVectors();
-    for (const id of ['consent/default-unknown-defers-provider', 'privacy/child-blocks-and-never-initializes', 'privacy/child-directed-preset', 'config/mode-disabled-never-initializes']) {
+    for (const id of ['consent/default-unknown-defers-provider', 'privacy/child-blocks-and-never-initializes', 'privacy/child-directed-preset', 'config/mode-disabled-never-initializes', 'preload/gated-by-policy']) {
       const s = data.scenarios.find((x) => x.id === id)!;
       const firstCalls = s.steps.find((x) => x.op === 'calls');
       expect(firstCalls && firstCalls.op === 'calls' ? firstCalls.expected : null, id).toEqual([]);

@@ -462,3 +462,42 @@ node packages/cli/dist/bin.js audit --root examples/react-game --out "$PWD/repor
 ### 16.5 사용자 승인이 필요해 진행하지 않은 것
 
 14.5와 같음(npm scope·`NPM_TOKEN`·첫 게시, 실기기·실계정 검증).
+
+## 17. Phase 10 결과
+
+- 작성일: 2026-12-16
+- 기반 커밋: `8c8bd97` (버전 0.4.0 PR #9 머지)
+
+### 17.1 검증 결과
+
+| 항목 | 결과 |
+| --- | --- |
+| `pnpm verify` | ✅ 테스트 32개 파일·601개 통과(계약 테스트에 preload 검사 1개 추가), 커버리지 문장 98.55% · 분기 94.55% · 함수 97.8% · 줄 99.45%. TS 패키지 코드는 바뀌지 않음 |
+| Dart 포팅 | ✅ `dart analyze --fatal-infos` 0건, 정책 239 / 239, 빈도 17 / 17, 저장 상태 검사, 세션 27 / 27(208 단계, 형식 2) |
+| C# 포팅 (.NET SDK 8) | ✅ 경고 0, 정책 239 / 239, 빈도 17 / 17, 저장 상태 검사, 세션 27 / 27(208 단계, 형식 2) |
+| `ports/flutter_admob` (Flutter 3.50.3 stable, `google_mobile_ads` 9.3.0) | ✅ `flutter analyze --fatal-infos` 0건, `flutter test` 35개 통과(가짜 백엔드, 네트워크·광고 요청 없음) |
+| preload 변이 검사 | ✅ 두 러너 모두: 사전 검사(동의·컨텍스트·광고 제거·아동) 제거 → 7건, 오프라인 검사 제거 → 2건, 빈도·신규 사용자 제한 적용 → 3건, 요청 옵션 누락 → 3건 실패. 모두 원복 |
+
+`pnpm test:e2e`·`pnpm pack:check`는 TS 패키지·예제가 바뀌지 않아 이번에 다시 실행하지 않음.
+
+### 17.2 구현 내역
+
+`docs/implementation-plan.md`의 Phase 10 표 참조(10.1·10.2 모두 🟡).
+
+### 17.3 이번 단계에서 발견해 고친 결함
+
+| 발견 경로 | 결함 | 영향 | 수정 |
+| --- | --- | --- | --- |
+| Flutter Provider 작성 | Dart·C# 세션에 TS core의 `preload`가 없음 | 앱이 Provider의 `preload`를 직접 부르면 정책 엔진(동의·아동·컨텍스트)을 거치지 않고 광고를 로드할 수 있음 | 세션 `preload` 포팅, 세션 벡터 형식 2에 `preload` 단계·시나리오 추가 |
+| Flutter 테스트 시간 초과 | 로드 완료 콜백이 자기 자신 Future를 반환해 로드가 끝나지 않음 | 모든 로드가 시간 초과 | 콜백을 블록 본문으로 |
+| 분석기 | `google_mobile_ads` 9.x에서 아동 대상 태그가 deprecated | 향후 SDK에서 아동 대상 처리가 빠질 위험 | `ageRestrictedTreatment: child` 사용(동의 연령 미만 태그는 대체 API가 없어 유지) |
+
+### 17.4 검증되지 않은 것
+
+- Flutter Provider·UMP 동의: Flutter 앱·Android/iOS 실기기·AdMob 계정에서 실행하지 않음(체크리스트 §1b FLT-001~007). no fill 오류 코드(Android 3, iOS 1)와 UMP 동작은 플러그인 소스·문서 기반
+- CI `flutter` 작업은 이 PR에서 처음 실행됨
+- 그 밖에는 16.4와 같음
+
+### 17.5 사용자 승인이 필요해 진행하지 않은 것
+
+14.5와 같음(npm scope·`NPM_TOKEN`·첫 게시, 실기기·실계정 검증). pub.dev 게시도 하지 않음.

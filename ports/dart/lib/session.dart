@@ -3,7 +3,7 @@
 // The TypeScript package @brilliance/monetization (core) is the reference. This port must give the
 // same answer for every observing step in schemas/conformance/session-vectors.json (bin/conformance.dart
 // checks that). It covers initialisation, the policy check, provider lifecycle (lazy start, readiness,
-// circuit breaker), showing, impression counting and reward settlement. Not ported: remote config,
+// circuit breaker), preloading, showing, impression counting and reward settlement. Not ported: remote config,
 // config validation and merging (pass a full config such as presets/*.json), banners, house ads,
 // server-side reward verification, persisted entitlements and reward ledgers.
 import 'dart:async';
@@ -449,6 +449,42 @@ class Monetization {
     } catch (e) {
       _recordFailure(slot);
       return AdResult(requestId: request.requestId, status: 'failed', impressionRecorded: false, reason: '$e');
+    }
+  }
+
+  // ---- Loading ads ahead ----
+
+  /// Loads an ad ahead of showing it, so a forced format (interstitial) can be shown at once later.
+  /// Loading is an ad request: the privacy, entitlement and context checks apply (frequency limits do
+  /// not, they apply when showing). Returns whether the provider was asked to load. Never throws.
+  Future<bool> preload(String format, {String? placement}) async {
+    try {
+      if (!_initialized) await initialize();
+      final p = _policyInput(format, adShowing: false);
+      final input = PolicyInput(
+        format: p.format, context: p.context, config: p.config, killSwitch: p.killSwitch, runtimeEnabled: p.runtimeEnabled,
+        consent: p.consent, age: p.age, adsRemoved: p.adsRemoved, newUser: const LimitCheck(ok: true), frequency: const LimitCheck(ok: true),
+        adShowing: false, online: p.online, testMode: p.testMode,
+      );
+      // Never load ads that could not be shown (cost and privacy).
+      if (evaluatePrechecks(input) != null || !_online) return false;
+      final slot = _slotFor(format);
+      if (slot == null || _isSuspended(slot) || !await _init(slot)) return false;
+      final request = AdRequest(
+        placementId: placement ?? '$format:${_tracker.context}',
+        format: format,
+        requestId: _newId(),
+        options: buildRequestOptions(input),
+      );
+      try {
+        await Future(() => slot.provider.preload(request)).timeout(timeouts.providerCall);
+        return true;
+      } catch (_) {
+        _recordFailure(slot);
+        return false;
+      }
+    } catch (_) {
+      return false;
     }
   }
 
