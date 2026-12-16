@@ -50,6 +50,11 @@ export interface CreateMonetizationOptions {
   age?: AgeSignal;
   online?: boolean;
   killSwitch?: boolean;
+  /**
+   * Day boundary for AI quotas, in minutes from UTC midnight (e.g. 540 = midnight in Seoul).
+   * Use the same value on your server. Default 0.
+   */
+  aiDayOffsetMinutes?: number;
   /** Called right before an ad takes over the screen — pause audio, timers, input. */
   onAdStart?: (info: AdLifecycleInfo) => void;
   /** Always called after an ad attempt ends (success, failure or timeout) — restore state. */

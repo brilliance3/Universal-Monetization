@@ -22,6 +22,7 @@ const ALLOWED = {
   'frequency-controller': ['config-schema'],
   'policy-engine': ['config-schema', 'context-engine'],
   'reward-engine': ['config-schema'],
+  'usage-engine': ['config-schema'],
   'revenue-engine': [],
   'house-ads': ['config-schema'],
   'adapter-storage': ['config-schema'],
@@ -33,7 +34,7 @@ const ALLOWED = {
   'adapter-tcf': ['config-schema'],
   'adapter-revenuecat': ['config-schema'],
   ssv: [],
-  core: ['config-schema', 'context-engine', 'frequency-controller', 'policy-engine', 'reward-engine', 'house-ads', 'adapter-storage', 'adapter-mock'],
+  core: ['config-schema', 'context-engine', 'frequency-controller', 'policy-engine', 'reward-engine', 'usage-engine', 'house-ads', 'adapter-storage', 'adapter-mock'],
   react: ['core'],
   cli: ['config-schema', 'revenue-engine'],
 };

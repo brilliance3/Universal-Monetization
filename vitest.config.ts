@@ -9,7 +9,7 @@ export default defineConfig({
       { find: /^@brilliance\/monetization$/, replacement: pkg('core/src/index.ts') },
       { find: /^@brilliance\/monetization-react$/, replacement: pkg('react/src/index.tsx') },
       { find: /^@brilliance\/monetization-cli$/, replacement: pkg('cli/src/index.ts') },
-      ...['config-schema', 'context-engine', 'frequency-controller', 'policy-engine', 'reward-engine', 'revenue-engine', 'house-ads', 'adapter-storage', 'adapter-mock', 'adapter-admob', 'adapter-firebase', 'adapter-adsense', 'adapter-gpt', 'adapter-tcf', 'adapter-revenuecat', 'ssv'].map(
+      ...['config-schema', 'context-engine', 'frequency-controller', 'policy-engine', 'reward-engine', 'usage-engine', 'revenue-engine', 'house-ads', 'adapter-storage', 'adapter-mock', 'adapter-admob', 'adapter-firebase', 'adapter-adsense', 'adapter-gpt', 'adapter-tcf', 'adapter-revenuecat', 'ssv'].map(
         (name) => ({ find: new RegExp(`^@brilliance/monetization-${name}$`), replacement: pkg(`${name}/src/index.ts`) }),
       ),
     ],
@@ -29,6 +29,8 @@ export default defineConfig({
         'packages/context-engine/src/**': { statements: 95, branches: 95, functions: 95, lines: 95 },
         'packages/config-schema/src/**': { statements: 95, branches: 90, functions: 95, lines: 95 },
         'packages/reward-engine/src/**': { statements: 95, branches: 90, functions: 95, lines: 95 },
+        // AI quotas decide what users may do and what they are charged for.
+        'packages/usage-engine/src/**': { statements: 95, branches: 95, functions: 95, lines: 95 },
         // Revenue figures feed operator decisions (spec §10): parsers and rules must be pinned.
         'packages/revenue-engine/src/**': { statements: 95, branches: 90, functions: 95, lines: 95 },
         'packages/house-ads/src/**': { statements: 95, branches: 90, functions: 95, lines: 95 },

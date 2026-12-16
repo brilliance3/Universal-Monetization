@@ -148,6 +148,43 @@ export interface FailSafeConfig {
   disableAdsOnInvalidConfig: boolean;
 }
 
+/**
+ * One AI usage tier. The free tier has no `entitlement`; a paid tier is unlocked by an
+ * entitlement / product id reported by the {@link EntitlementSource} (e.g. a RevenueCat entitlement).
+ */
+export interface AiTierConfig {
+  id: string;
+  /** Entitlement or product id that grants this tier. Omitted for the free tier. */
+  entitlement?: string;
+  /** Units the user may spend per day (resets at the day boundary). `null` = no daily limit. */
+  dailyQuota: number | null;
+  /** Units per calendar month. `null` = no monthly limit. */
+  monthlyQuota: number | null;
+}
+
+/**
+ * AI usage metering (optional). The client meter is for display and to avoid needless calls;
+ * the app's server must enforce the same quotas (the state can be reset on a device).
+ */
+export interface AiUsageConfig {
+  enabled: boolean;
+  /** What one unit is called in the UI, e.g. "request" or "credit". Display only. */
+  unitLabel: string;
+  /** Id of the tier used without any entitlement. Must exist and have no `entitlement`. */
+  freeTier: string;
+  tiers: AiTierConfig[];
+  /**
+   * Extra units for watching a rewarded ad (user opt-in). Granted only after server-side
+   * verification, and only where the policy engine allows a rewarded ad.
+   */
+  rewardedTopUp: { enabled: boolean; unitsPerAd: number; maxPerDay: number };
+  /**
+   * Ask for explicit permission before user content is sent to a third-party AI provider
+   * (App Store Review Guideline 5.1.2(i)). Default true.
+   */
+  dataSharingConsentRequired: boolean;
+}
+
 export interface MonetizationConfig {
   schemaVersion: string;
   preset: PresetId | 'custom';
@@ -162,6 +199,8 @@ export interface MonetizationConfig {
   privacy: PrivacyConfig;
   entitlements: EntitlementPolicyConfig;
   failSafe: FailSafeConfig;
+  /** AI usage tiers and quotas. Optional; absent means the app does not meter AI usage here. */
+  ai?: AiUsageConfig;
 }
 
 /** Deep-partial helper for overrides. */

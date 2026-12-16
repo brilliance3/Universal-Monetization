@@ -264,6 +264,9 @@ importers:
       '@brilliance/monetization-reward-engine':
         specifier: workspace:*
         version: link:../reward-engine
+      '@brilliance/monetization-usage-engine':
+        specifier: workspace:*
+        version: link:../usage-engine
 
   packages/frequency-controller:
     dependencies:
@@ -304,6 +307,12 @@ importers:
         version: link:../config-schema
 
   packages/ssv: {}
+
+  packages/usage-engine:
+    dependencies:
+      '@brilliance/monetization-config-schema':
+        specifier: workspace:*
+        version: link:../config-schema
 
 packages:
 

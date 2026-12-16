@@ -1,4 +1,4 @@
-import { FREQUENCY_LIMITS } from './safety.js';
+import { AI_LIMITS, FREQUENCY_LIMITS } from './safety.js';
 import {
   APP_CONTEXTS,
   AUDIENCES,
@@ -6,6 +6,7 @@ import {
   MONETIZATION_MODES,
   PRESET_IDS,
   SCHEMA_VERSION,
+  type AiUsageConfig,
   type AppContext,
   type FrequencyConfig,
   type MonetizationConfig,
@@ -55,7 +56,7 @@ export function validateConfig(input: unknown): ValidationResult {
 
   const known = new Set([
     'schemaVersion', 'preset', 'enabled', 'mode', 'formats', 'frequency',
-    'placements', 'blockedContexts', 'privacy', 'entitlements', 'failSafe', '$schema',
+    'placements', 'blockedContexts', 'privacy', 'entitlements', 'failSafe', 'ai', '$schema',
   ]);
   for (const k of Object.keys(input)) if (!known.has(k)) err(k, 'unknown property');
 
@@ -154,6 +155,8 @@ export function validateConfig(input: unknown): ValidationResult {
     }
   }
 
+  const aiOut = input['ai'] === undefined ? undefined : validateAi(input['ai'], freqOut.maxRewardedPerDay, err, warnings);
+
   if (errors.length > 0) return { ok: false, errors, warnings };
 
   const config: MonetizationConfig = {
@@ -169,6 +172,7 @@ export function validateConfig(input: unknown): ValidationResult {
     entitlements: { ...(entitlements as MonetizationConfig['entitlements']) },
     failSafe: { ...(failSafe as MonetizationConfig['failSafe']) },
   };
+  if (aiOut) config.ai = aiOut;
   return { ok: true, config, errors, warnings };
 }
 
@@ -180,4 +184,94 @@ function checkContextList(v: unknown, path: string, err: (p: string, m: string) 
     else if (!out.includes(c as AppContext)) out.push(c as AppContext);
   });
   return out;
+}
+
+function validateAi(
+  ai: unknown,
+  maxRewardedPerDay: number | undefined,
+  err: (p: string, m: string) => void,
+  warnings: ValidationIssue[],
+): AiUsageConfig | undefined {
+  if (!isObject(ai)) { err('ai', 'must be an object'); return undefined; }
+  const keys = ['enabled', 'unitLabel', 'freeTier', 'tiers', 'rewardedTopUp', 'dataSharingConsentRequired'];
+  for (const k of Object.keys(ai)) if (!keys.includes(k)) err(`ai.${k}`, 'unknown property');
+  if (typeof ai['enabled'] !== 'boolean') err('ai.enabled', 'must be a boolean');
+  if (typeof ai['unitLabel'] !== 'string' || ai['unitLabel'].length === 0) err('ai.unitLabel', 'must be a non-empty string');
+  if (typeof ai['dataSharingConsentRequired'] !== 'boolean') err('ai.dataSharingConsentRequired', 'must be a boolean');
+  const quota = (v: unknown, path: string): number | null | undefined => {
+    if (v === null) return null;
+    if (typeof v !== 'number' || !Number.isInteger(v) || v < AI_LIMITS.quota.min || v > AI_LIMITS.quota.max) {
+      err(path, `must be null or an integer from ${AI_LIMITS.quota.min} to ${AI_LIMITS.quota.max}`);
+      return undefined;
+    }
+    return v;
+  };
+
+  const tiers: AiUsageConfig['tiers'] = [];
+  const rawTiers = ai['tiers'];
+  if (!Array.isArray(rawTiers) || rawTiers.length < AI_LIMITS.tiers.min || rawTiers.length > AI_LIMITS.tiers.max) {
+    err('ai.tiers', `must be an array of ${AI_LIMITS.tiers.min} to ${AI_LIMITS.tiers.max} tiers`);
+  } else {
+    const ids = new Set<string>();
+    const entitlements = new Set<string>();
+    rawTiers.forEach((t, i) => {
+      const path = `ai.tiers[${i}]`;
+      if (!isObject(t)) { err(path, 'must be an object'); return; }
+      for (const k of Object.keys(t)) if (!['id', 'entitlement', 'dailyQuota', 'monthlyQuota'].includes(k)) err(`${path}.${k}`, 'unknown property');
+      const id = t['id'];
+      if (typeof id !== 'string' || !/^[a-z0-9][a-z0-9_-]{0,63}$/.test(id)) { err(`${path}.id`, 'must match ^[a-z0-9][a-z0-9_-]{0,63}$'); return; }
+      if (ids.has(id)) err(`${path}.id`, `duplicate tier id "${id}"`);
+      ids.add(id);
+      const ent = t['entitlement'];
+      if (ent !== undefined && (typeof ent !== 'string' || ent.length === 0)) err(`${path}.entitlement`, 'must be a non-empty string');
+      if (typeof ent === 'string') {
+        if (entitlements.has(ent)) err(`${path}.entitlement`, `entitlement "${ent}" already unlocks another tier`);
+        entitlements.add(ent);
+      }
+      const daily = quota(t['dailyQuota'], `${path}.dailyQuota`);
+      const monthly = quota(t['monthlyQuota'], `${path}.monthlyQuota`);
+      if (daily === undefined || monthly === undefined) return;
+      tiers.push({ id, ...(typeof ent === 'string' ? { entitlement: ent } : {}), dailyQuota: daily, monthlyQuota: monthly });
+    });
+  }
+
+  const freeTier = ai['freeTier'];
+  const free = tiers.find((t) => t.id === freeTier);
+  if (typeof freeTier !== 'string') err('ai.freeTier', 'must be a tier id');
+  else if (Array.isArray(rawTiers) && !free) err('ai.freeTier', `no tier with id "${freeTier}"`);
+  else if (free?.entitlement) err('ai.freeTier', 'the free tier must not require an entitlement');
+  else if (free && free.dailyQuota === null && free.monthlyQuota === null) {
+    // Unlimited free AI usage has no cost ceiling (cost-optimizer rule AI-010). Allowed, but flagged.
+    warnings.push({ path: 'ai.freeTier', message: 'the free tier has no daily or monthly quota: AI cost per free user is unbounded' });
+  }
+
+  const top = ai['rewardedTopUp'];
+  let topOut: AiUsageConfig['rewardedTopUp'] | undefined;
+  if (!isObject(top)) err('ai.rewardedTopUp', 'must be an object');
+  else {
+    for (const k of Object.keys(top)) if (!['enabled', 'unitsPerAd', 'maxPerDay'].includes(k)) err(`ai.rewardedTopUp.${k}`, 'unknown property');
+    if (typeof top['enabled'] !== 'boolean') err('ai.rewardedTopUp.enabled', 'must be a boolean');
+    const units = top['unitsPerAd'];
+    const max = top['maxPerDay'];
+    if (typeof units !== 'number' || !Number.isInteger(units) || units < AI_LIMITS.unitsPerAd.min || units > AI_LIMITS.unitsPerAd.max) {
+      err('ai.rewardedTopUp.unitsPerAd', `must be an integer from ${AI_LIMITS.unitsPerAd.min} to ${AI_LIMITS.unitsPerAd.max}`);
+    }
+    if (typeof max !== 'number' || !Number.isInteger(max) || max < 0) err('ai.rewardedTopUp.maxPerDay', 'must be a non-negative integer');
+    if (typeof top['enabled'] === 'boolean' && typeof units === 'number' && typeof max === 'number' && Number.isInteger(max) && max >= 0) {
+      const cap = Math.min(AI_LIMITS.topUpsPerDay.max, maxRewardedPerDay ?? AI_LIMITS.topUpsPerDay.max);
+      const clamped = Math.min(max, cap);
+      if (clamped !== max) warnings.push({ path: 'ai.rewardedTopUp.maxPerDay', message: `value ${max} clamped to ${clamped} (rewarded ads per day are capped by frequency.maxRewardedPerDay)` });
+      topOut = { enabled: top['enabled'], unitsPerAd: units, maxPerDay: clamped };
+    }
+  }
+
+  if (typeof ai['enabled'] !== 'boolean' || typeof ai['unitLabel'] !== 'string' || typeof freeTier !== 'string' || !topOut || typeof ai['dataSharingConsentRequired'] !== 'boolean') return undefined;
+  return {
+    enabled: ai['enabled'],
+    unitLabel: ai['unitLabel'],
+    freeTier,
+    tiers,
+    rewardedTopUp: topOut,
+    dataSharingConsentRequired: ai['dataSharingConsentRequired'],
+  };
 }
