@@ -8,7 +8,11 @@
 // A client-side counter can be reset by reinstalling the app: run the same functions on the
 // server too, against the server's copy of the state.
 
+import 'dart:async';
+import 'dart:convert';
 import 'dart:math' show max;
+
+import 'frequency.dart' show FrequencyStorage;
 
 const int _dayMs = 24 * 60 * 60 * 1000;
 
@@ -135,7 +139,7 @@ class AiUsageState {
     final refs = json['refs'];
     if (refs is! List || refs.any((r) => r is! String)) return null;
     final consent = json['dataSharingConsent'];
-    if (consent != null && consent is! bool) return null;
+    if (!json.containsKey('dataSharingConsent') || (consent != null && consent is! bool)) return null;
     int n(String k) => (json[k] as num).toInt();
     return AiUsageState(
       v: v.toInt(), day: n('day'), dayUsed: n('dayUsed'), month: month, monthUsed: n('monthUsed'),
@@ -328,4 +332,125 @@ AiGrantResult grantAiUnits(AiUsageState state, AiUsageConfig ai, AiGrant grant, 
   next.refs = [...next.refs, grant.ref];
   if (next.refs.length > _maxRefs) next.refs = next.refs.sublist(next.refs.length - _maxRefs);
   return AiGrantResult(next, 'granted');
+}
+
+
+/// Persistent client-side meter (the reference's `AiUsageMeter`). Never throws: storage errors are
+/// ignored and corrupt state starts fresh — except purchased credits, which the app should restore
+/// from its server or the store. Stores the same JSON as the reference under [storageKey].
+///
+/// For display and for skipping calls that would be refused anyway; the server must enforce the
+/// quota on its own copy of the state.
+class AiUsageMeter {
+  final FrequencyStorage _storage;
+  final String _storageKey;
+  final int Function() _clock;
+  final int _dayOffsetMinutes;
+  AiUsageConfig _config;
+  List<String> _products = const [];
+  AiUsageState _state;
+  Future<void> _writeChain = Future.value();
+  bool _loaded = false;
+
+  AiUsageMeter({
+    required FrequencyStorage storage,
+    required String storageKey,
+    required AiUsageConfig config,
+    int Function()? clock,
+    int dayOffsetMinutes = 0,
+  })  : _storage = storage,
+        _storageKey = storageKey,
+        _config = config,
+        _clock = clock ?? (() => DateTime.now().millisecondsSinceEpoch),
+        _dayOffsetMinutes = dayOffsetMinutes,
+        _state = emptyAiUsageState(AiUsageTiming((clock ?? (() => DateTime.now().millisecondsSinceEpoch))(), dayOffsetMinutes));
+
+  AiUsageTiming _timing() => AiUsageTiming(_clock(), _dayOffsetMinutes);
+
+  /// Loads the stored state. Activity before loading is merged in, never lost.
+  Future<void> load() async {
+    try {
+      final raw = await _storage.get(_storageKey);
+      final stored = raw == null || raw.isEmpty ? null : AiUsageState.fromJson(jsonDecode(raw));
+      if (stored != null && !_loaded) {
+        final early = _state;
+        final merged = rollAiUsageState(stored, AiUsageTiming(max(_clock(), early.maxSeenAt), _dayOffsetMinutes));
+        final sameDay = merged.day == early.day;
+        final sameMonth = merged.month == early.month;
+        if (sameDay) {
+          merged
+            ..dayUsed += early.dayUsed
+            ..bonus += early.bonus
+            ..topUpsToday += early.topUpsToday;
+        }
+        if (sameMonth) merged.monthUsed += early.monthUsed;
+        merged.credits += early.credits;
+        final refs = [...merged.refs, ...early.refs.where((r) => !merged.refs.contains(r))];
+        merged.refs = refs.length > _maxRefs ? refs.sublist(refs.length - _maxRefs) : refs;
+        if (early.dataSharingConsent != null) merged.dataSharingConsent = early.dataSharingConsent;
+        _state = merged;
+      }
+    } catch (_) {
+      // corrupt or unreadable: keep the in-memory state
+    }
+    _loaded = true;
+    await _persist();
+  }
+
+  /// Replaces the AI config (after a remote config update).
+  void setConfig(AiUsageConfig config) => _config = config;
+
+  /// Entitlement / product ids the user owns; they select the tier.
+  void setProducts(Iterable<String> products) => _products = List.unmodifiable(products);
+
+  /// Records the user's answer to the data-sharing permission request. Withdrawal is `false`.
+  Future<void> setDataSharingConsent(bool granted) {
+    _state = rollAiUsageState(_state, _timing())..dataSharingConsent = granted;
+    return _persist();
+  }
+
+  AiTierConfig get tier => resolveAiTier(_config, _products);
+
+  AiUsageDecision check({num units = 1}) => evaluateAiUsage(_config, _state, _products, _timing(), units: units);
+
+  /// Records units spent by a request that went ahead.
+  Future<AiUsageDecision> record({num units = 1}) async {
+    _state = consumeAiUsage(_state, tier, units, _timing());
+    await _persist();
+    return check();
+  }
+
+  /// Settles a grant; only a granted one is written.
+  Future<String> grant(AiGrant grant) async {
+    final r = grantAiUnits(_state, _config, grant, _timing());
+    _state = r.state;
+    if (r.outcome == 'granted') await _persist();
+    return r.outcome;
+  }
+
+  /// Replaces the local state with the server's authoritative copy (JSON as the server sends it).
+  /// Returns `false` and changes nothing when it is not a valid state.
+  Future<bool> replaceState(Object? json) async {
+    final s = AiUsageState.fromJson(json);
+    if (s == null) return false;
+    // Fields a newer SDK stored locally stay unless the server's copy has them too (as the reference).
+    final extra = {..._state.extra, ...s.extra};
+    _state = rollAiUsageState(s, _timing());
+    _state.extra
+      ..clear()
+      ..addAll(extra);
+    await _persist();
+    return true;
+  }
+
+  AiUsageState snapshot() => rollAiUsageState(_state, _timing());
+
+  Future<void> _persist() {
+    if (!_loaded) return _writeChain;
+    final payload = jsonEncode(_state.toJson());
+    _writeChain = _writeChain.then((_) => _storage.set(_storageKey, payload)).catchError((Object _) {
+      // storage failure must never affect the app
+    });
+    return _writeChain;
+  }
 }

@@ -55,21 +55,25 @@ grant outcome and the full state after every change. They cover consent, disable
 quotas, tier resolution (including unlimited tiers), top-ups (once per reference, daily cap, bonus ending
 with the day, offered on the free tier only), purchased credits that never expire, spend order, overspend,
 clock rollback, day-boundary offsets and the 200-reference cap. Shape: `usage-vectors.schema.json`.
-Only the pure functions are ported; the storage-backed meter and the core's `monetization.ai` wiring are
-TypeScript only, and the usage state is not connected to the Dart/C# session. The same functions are meant
+The storage-backed meter is ported too (Dart `AiUsageMeter`, C# `Usage.AiUsageMeter`): it stores the
+reference's JSON, merges activity from before `load`, keeps fields a newer SDK wrote, starts fresh on
+corrupt state, survives failing storage and accepts the server's copy. The runners check it against the
+reference's own meter test cases. The core's `monetization.ai` wiring is TypeScript only: the meter is not
+connected to the Dart/C# session, so the app calls `grant` after its server has verified a reward. The same functions are meant
 to run on the app's server, which must enforce the quota whatever the client does.
 
 ## Ports
 
 | Port | Location | Run | Status |
 | --- | --- | --- | --- |
-| Dart | `ports/dart` (`lib/policy.dart`, `lib/frequency.dart`, `lib/session.dart`, `lib/usage.dart`, no dependencies) | `dart run bin/conformance.dart` | ✅ 239/239 policy vectors · ✅ 17/17 frequency scenarios · ✅ 27/27 session scenarios · ✅ 22/22 AI usage scenarios |
-| C# | `ports/dotnet` (`Brilliance.Monetization.Policy`, netstandard2.1: `PolicyEngine`, `FrequencyController`, `Session.Monetization`, `Usage.UsageEngine`) | `dotnet run --project Brilliance.Monetization.Policy.Conformance` | ✅ 239/239 policy vectors · ✅ 17/17 frequency scenarios · ✅ 27/27 session scenarios · ✅ 22/22 AI usage scenarios |
+| Dart | `ports/dart` (`lib/policy.dart`, `lib/frequency.dart`, `lib/session.dart`, `lib/usage.dart`, no dependencies) | `dart run bin/conformance.dart` | ✅ 239/239 policy vectors · ✅ 17/17 frequency scenarios · ✅ 27/27 session scenarios · ✅ 22/22 AI usage scenarios · ✅ usage meter checks |
+| C# | `ports/dotnet` (`Brilliance.Monetization.Policy`, netstandard2.1: `PolicyEngine`, `FrequencyController`, `Session.Monetization`, `Usage.UsageEngine`, `Usage.AiUsageMeter`) | `dotnet run --project Brilliance.Monetization.Policy.Conformance` | ✅ 239/239 policy vectors · ✅ 17/17 frequency scenarios · ✅ 27/27 session scenarios · ✅ 22/22 AI usage scenarios · ✅ usage meter checks |
 
 Both are checked by the `ports` CI job and by a mutation check when they were written (a changed step,
 request flag, limit comparison or clock-rollback rule makes the runner fail; for the AI usage engine: top-ups on
 paid tiers, ignored consent, clock rollback, spend order, duplicate grants, the day-boundary offset, uncounted
-overspend and the reference cap). The runners also check stored
+overspend and the reference cap; for the meter: dropped early credits, early consent or unknown fields, old-day
+usage merged into today, and a failed grant written to storage). The runners also check stored
 state the vectors cannot show: state from a newer SDK keeps its version and unknown fields, corrupt data
 starts fresh, and a failing storage never throws. The frequency controllers store the same JSON as the
 TypeScript one; storage is the app's (Dart: async `FrequencyStorage`, e.g. SharedPreferences; C#:

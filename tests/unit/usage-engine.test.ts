@@ -315,9 +315,12 @@ describe('AiUsageMeter', () => {
 
   it('a failed grant is not persisted', async () => {
     const storage = createMemoryStorage();
-    const m = await meter(storage);
+    const clock = createManualClock(T0);
+    const m = await meter(storage, clock);
     const before = storage.dump()['ai'];
+    clock.advance(1000); // a write now would change maxSeenAt
     expect(await m.grant({ kind: 'purchase', ref: 'x', units: -1 })).toBe('invalid');
+    expect(await m.grant({ kind: 'rewarded_top_up', ref: '' })).toBe('invalid');
     expect(storage.dump()['ai']).toBe(before);
   });
 });

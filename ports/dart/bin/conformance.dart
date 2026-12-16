@@ -1,6 +1,7 @@
 // Checks the Dart ports against the TypeScript reference vectors: the policy engine against
 // policy-vectors.json, the frequency controller against frequency-vectors.json, the session against
-// session-vectors.json and the AI usage engine against usage-vectors.json.
+// session-vectors.json and the AI usage engine against usage-vectors.json (plus its storage-backed
+// meter against the reference's unit-test cases).
 // Usage: dart run bin/conformance.dart [path/to/schemas/conformance]
 // Exit code 0 when every vector matches, 1 otherwise.
 import 'dart:convert';
@@ -352,7 +353,7 @@ int checkUsage(String dir) {
     failed++;
     stderr.writeln('✖ usage state: newer version and unknown fields must be kept');
   }
-  for (final bad in <Object?>[null, [], {'v': 0}, {'v': 1, 'day': 0, 'dayUsed': -1, 'month': '2026-01', 'monthUsed': 0, 'topUpsToday': 0, 'bonus': 0, 'credits': 0, 'refs': [], 'dataSharingConsent': null, 'maxSeenAt': 0}]) {
+  for (final bad in <Object?>[null, [], {'v': 0}, {'v': 1, 'day': 0, 'dayUsed': 0, 'month': '2026-01', 'monthUsed': 0, 'topUpsToday': 0, 'bonus': 0, 'credits': 0, 'refs': [], 'maxSeenAt': 0}, {'v': 1, 'day': 0, 'dayUsed': -1, 'month': '2026-01', 'monthUsed': 0, 'topUpsToday': 0, 'bonus': 0, 'credits': 0, 'refs': [], 'dataSharingConsent': null, 'maxSeenAt': 0}]) {
     if (AiUsageState.fromJson(bad) != null) {
       failed++;
       stderr.writeln('✖ usage state: ${jsonEncode(bad)} must be rejected');
@@ -361,9 +362,143 @@ int checkUsage(String dir) {
   return failed;
 }
 
+/// The storage-backed AI usage meter, checked against the reference's own unit-test cases
+/// (tests/unit/usage-engine.test.ts, `AiUsageMeter`); returns the number of failed checks.
+Future<int> checkUsageMeter() async {
+  var failed = 0;
+  void expect(bool ok, String what) {
+    if (!ok) {
+      failed++;
+      stderr.writeln('✖ usage meter: $what');
+    }
+  }
+
+  const day = 24 * 60 * 60 * 1000;
+  final t0 = DateTime.utc(2026, 1, 10, 12).millisecondsSinceEpoch;
+  AiUsageConfig ai({bool enabled = true}) => AiUsageConfig.fromJson({
+        'enabled': enabled, 'unitLabel': 'request', 'freeTier': 'free',
+        'tiers': [
+          {'id': 'free', 'dailyQuota': 5, 'monthlyQuota': 50},
+          {'id': 'plus', 'entitlement': 'ai_plus', 'dailyQuota': 100, 'monthlyQuota': 1000},
+          {'id': 'pro', 'entitlement': 'ai_pro', 'dailyQuota': null, 'monthlyQuota': 5000},
+        ],
+        'rewardedTopUp': {'enabled': true, 'unitsPerAd': 3, 'maxPerDay': 2},
+        'dataSharingConsentRequired': true,
+      });
+  var now = t0;
+  int clock() => now;
+  Future<AiUsageMeter> meter(FrequencyStorage storage) async {
+    final m = AiUsageMeter(storage: storage, storageKey: 'ai', config: ai(), clock: clock);
+    await m.load();
+    return m;
+  }
+
+  Map<String, Object?> consented() => (emptyAiUsageState(AiUsageTiming(t0, 0))..dataSharingConsent = true).toJson();
+
+  // Usage across restarts, with consent, tier and grants.
+  {
+    final storage = MemoryFrequencyStorage();
+    final a = await meter(storage);
+    expect(a.check().code == 'AI_CONSENT_REQUIRED', 'consent is asked first');
+    await a.setDataSharingConsent(true);
+    for (var i = 0; i < 5; i++) {
+      await a.record();
+    }
+    final d = a.check();
+    expect(d.code == 'DAILY_QUOTA_REACHED' && deepEquals(d.offers, ['rewarded_top_up', 'upgrade']), 'daily quota with offers');
+    expect(await a.grant(const AiGrant(kind: 'rewarded_top_up', ref: 'tx1')) == 'granted', 'first top-up granted');
+    expect(await a.grant(const AiGrant(kind: 'rewarded_top_up', ref: 'tx1')) == 'duplicate', 'same top-up is a duplicate');
+    final b = await meter(storage);
+    expect(b.check().allowed && b.check().bonusRemaining == 3, 'state survives a restart');
+    b.setProducts(['ai_plus']);
+    expect(b.tier.id == 'plus' && b.check().quotaRemaining == 95, 'owned product selects the tier');
+    b.setConfig(ai(enabled: false));
+    expect(b.check().code == 'AI_DISABLED', 'config can be replaced');
+    now += day;
+    final snap = b.snapshot();
+    expect(snap.dayUsed == 0 && snap.bonus == 0 && snap.monthUsed == 5, 'a new day clears daily counters');
+    now = t0;
+  }
+  // Activity before load is merged with the stored state, not lost.
+  {
+    final storage = MemoryFrequencyStorage();
+    final a = await meter(storage);
+    await a.setDataSharingConsent(true);
+    await a.record(units: 2);
+    await a.grant(const AiGrant(kind: 'purchase', ref: 'p1', units: 10));
+    final b = AiUsageMeter(storage: storage, storageKey: 'ai', config: ai(), clock: clock);
+    await b.record();
+    await b.grant(const AiGrant(kind: 'purchase', ref: 'p2', units: 5));
+    await b.grant(const AiGrant(kind: 'rewarded_top_up', ref: 'r1'));
+    await b.load();
+    final s = b.snapshot();
+    expect(s.dayUsed == 3 && s.monthUsed == 3 && s.credits == 15 && s.bonus == 3 && s.topUpsToday == 1 &&
+        deepEquals(s.refs, ['p1', 'p2', 'r1']) && s.dataSharingConsent == true, 'early activity is merged: ${jsonEncode(s.toJson())}');
+  }
+  // An early consent answer wins; early usage from an older day is dropped from daily counters.
+  {
+    final storage = MemoryFrequencyStorage();
+    final a = await meter(storage);
+    await a.setDataSharingConsent(true);
+    await a.record(units: 2);
+    now = t0 + day;
+    final b = AiUsageMeter(storage: storage, storageKey: 'ai', config: ai(), clock: clock);
+    now = t0;
+    final c = AiUsageMeter(storage: storage, storageKey: 'ai', config: ai(), clock: clock);
+    await c.record();
+    await c.setDataSharingConsent(false);
+    now = t0 + day;
+    await c.load();
+    final s = c.snapshot();
+    expect(s.dayUsed == 0 && s.monthUsed == 3 && s.dataSharingConsent == false, 'older early usage and early consent: ${jsonEncode(s.toJson())}');
+    await b.load();
+    expect(b.snapshot().dayUsed == 0, 'a meter started ahead of the stored day keeps its day');
+    now = t0;
+  }
+  // Fields a newer SDK wrote, and its version, are kept.
+  {
+    final storage = MemoryFrequencyStorage()..values['ai'] = jsonEncode({...consented(), 'v': 2, 'future': {'x': 1}});
+    final m = await meter(storage);
+    await m.record();
+    final saved = jsonDecode(storage.values['ai']!) as Map<String, Object?>;
+    expect(saved['v'] == 2 && deepEquals(saved['future'], {'x': 1}) && saved['dayUsed'] == 1, 'newer fields are written back');
+  }
+  // Corrupt or invalid state starts fresh; storage errors never throw.
+  for (final raw in ['{', jsonEncode({'v': 1}), jsonEncode({...consented(), 'month': 'May'}), jsonEncode({...consented(), 'refs': [1]}),
+    jsonEncode({...consented(), 'dataSharingConsent': 'yes'}), jsonEncode({...consented(), 'credits': -1}), 'null']) {
+    final m = await meter(MemoryFrequencyStorage()..values['ai'] = raw);
+    expect(m.snapshot().dataSharingConsent == null, 'invalid state starts fresh: $raw');
+  }
+  {
+    final m = await meter(_FailingStorage());
+    await m.setDataSharingConsent(true);
+    expect((await m.record()).quotaRemaining == 4, 'failing storage keeps working in memory');
+  }
+  // The server copy replaces the state; malformed copies are refused.
+  {
+    final m = await meter(MemoryFrequencyStorage());
+    expect(await m.replaceState({...consented(), 'credits': 42}), 'server copy accepted');
+    expect(m.check().credits == 42, 'server copy applied');
+    expect(!await m.replaceState({...consented(), 'v': 0}), 'malformed server copy refused');
+  }
+  // A failed grant is not persisted.
+  {
+    final storage = MemoryFrequencyStorage();
+    final m = await meter(storage);
+    final before = storage.values['ai'];
+    now += 1000; // a write now would change maxSeenAt
+    expect(await m.grant(const AiGrant(kind: 'purchase', ref: 'x', units: -1)) == 'invalid', 'invalid grant refused');
+    expect(await m.grant(const AiGrant(kind: 'rewarded_top_up', ref: '')) == 'invalid', 'grant without a reference refused');
+    expect(storage.values['ai'] == before, 'invalid grant not written');
+    now = t0;
+  }
+  if (failed == 0) stdout.writeln('✔ AI usage meter checks pass (restarts, early activity, newer fields, corrupt data, failing storage, server copy)');
+  return failed;
+}
+
 Future<void> main(List<String> args) async {
   final dir = args.isNotEmpty ? args.first : '${File.fromUri(Platform.script).parent.parent.parent.parent.path}/schemas/conformance';
-  final failed = checkPolicy(dir) + await checkFrequency(dir) + await checkStorage() + await checkSession(dir) + checkUsage(dir);
+  final failed = checkPolicy(dir) + await checkFrequency(dir) + await checkStorage() + await checkSession(dir) + checkUsage(dir) + await checkUsageMeter();
   if (failed > 0) {
     stderr.writeln('✖ $failed vectors or checks differ from the TypeScript reference');
     exit(1);
