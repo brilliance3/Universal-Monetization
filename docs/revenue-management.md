@@ -92,6 +92,37 @@ bum optimize --metrics metrics.json [--template-out remoteconfig.proposal.json]
 - 아무것도 적용·게시하지 않습니다. `--template-out` 파일은 사람이 검토한 뒤 직접 게시합니다.
 - `--metrics`가 없으면 종료 코드 3(지표 없이 정책을 바꾸지 않음).
 
+## 사용자당 AI 원가 대비 수익 (`bum economics`, ✅ 계산 · 🟡 외부 입력은 fixture로만 검증)
+
+```bash
+bum economics --apppilot apppilot-metrics.json \
+  --ad-revenue 60 --subscription-revenue 240 \
+  --cost-report .cost/reports/latest.json --dau 300 \
+  --tiers tiers.json
+```
+
+| 입력 | 출처 |
+| --- | --- |
+| 사용자 수(MAU) | `--users`, 또는 AppPilot `snapshot.values.mau` (null이면 종료 코드 3) |
+| 수익 | `--ad-revenue`·`--revenue-file`(AdMob·BigQuery 내보내기), `--subscription-revenue`, `--other-revenue`, 없으면 AppPilot `revenueUsd` |
+| AI 원가 | `--ai-cost`, 또는 cost-optimizer 보고서 `simulation`에서 `--dau` 시나리오의 AI 토큰 항목 합계, 또는 AppPilot `estimatedCostUsd` |
+| 단위 원가 | `--cost-per-unit`, 또는 AI 원가 ÷ `--units`(없으면 AppPilot `aiCalls`) |
+| 등급별 | `--tiers` 파일 `[{id, users, monthlyNetRevenue, monthlyUnits?, monthlyAiCost?}]` |
+| 무료 등급 한도 | `monetization.config.json`의 `ai` (쿼터 + 보상형 충전 × 30일) |
+
+결과: ARPU, 사용자당 AI 원가·총원가·마진, 수익 대비 AI 원가 비율, 충당률, 등급별 마진, 무료 사용자가 쿼터를 다 쓸 때의 최악 원가와 그 사용자의 수익 비교.
+
+| 권고 | 조건 |
+| --- | --- |
+| `bound_free_quota` | 무료 등급에 일·월 쿼터가 모두 없음 |
+| `reduce_free_quota` | 무료 사용자 최악 원가 > 무료 사용자당 수익 |
+| `optimize_ai_cost` | AI 원가가 수익의 50% 초과(또는 수익 0) → cost-optimizer 실행 권장 |
+| `review_tier_price` | 유료 등급 마진이 음수 |
+
+- **광고를 늘리라는 권고는 만들지 않습니다.** AI 원가 부족분은 쿼터·요금·모델 비용으로 맞춥니다.
+- 통화 변환은 하지 않습니다. 입력 통화가 섞이면 종료 코드 3.
+- cost-optimizer의 헤드라인 `cost.monthlyCurrent`는 첫 시나리오(DAU 100) 값이라 사용자당 계산에 쓰지 않습니다. `--dau`로 시나리오를 지정해야 합니다.
+
 ## 미구현 (⬜)
 
 - 보고 API 직접 호출(AdMob Reporting API OAuth, BigQuery 실행), 예약 수집, 대시보드 UI
