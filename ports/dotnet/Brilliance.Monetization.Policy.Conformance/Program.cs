@@ -1,6 +1,7 @@
 // Checks the C# ports against the TypeScript reference vectors: the policy engine against
 // policy-vectors.json, the frequency controller against frequency-vectors.json and the core ad
-// flow (session) against session-vectors.json and the AI usage engine against usage-vectors.json.
+// flow (session) against session-vectors.json and the AI usage engine against usage-vectors.json
+// (plus its storage-backed meter against the reference's unit-test cases).
 // Usage: dotnet run --project Brilliance.Monetization.Policy.Conformance [-- path/to/schemas/conformance]
 // Exit code 0 when every vector matches, 1 otherwise.
 using System.Text.Json;
@@ -495,7 +496,154 @@ static int CheckUsage(string dir)
 }
 
 var vectorsDir = args.Length > 0 ? args[0] : FindVectorsDir();
-var totalFailed = CheckPolicy(vectorsDir) + CheckFrequency(vectorsDir) + CheckStorage() + await CheckSession(vectorsDir) + CheckUsage(vectorsDir);
+// The storage-backed AI usage meter, checked against the reference's own unit-test cases
+// (tests/unit/usage-engine.test.ts, AiUsageMeter); returns the number of failed checks.
+static int CheckUsageMeter()
+{
+    var failed = 0;
+    void Expect(bool ok, string what)
+    {
+        if (ok) return;
+        failed++;
+        Console.Error.WriteLine("✖ usage meter: " + what);
+    }
+    const long day = 24L * 60 * 60 * 1000;
+    var t0 = new DateTimeOffset(2026, 1, 10, 12, 0, 0, TimeSpan.Zero).ToUnixTimeMilliseconds();
+    AiUsageConfig Ai(bool enabled = true) => ParseAi(JsonNode.Parse(
+        "{\"enabled\":" + (enabled ? "true" : "false") + ",\"unitLabel\":\"request\",\"freeTier\":\"free\",\"tiers\":[" +
+        "{\"id\":\"free\",\"dailyQuota\":5,\"monthlyQuota\":50},{\"id\":\"plus\",\"entitlement\":\"ai_plus\",\"dailyQuota\":100,\"monthlyQuota\":1000}," +
+        "{\"id\":\"pro\",\"entitlement\":\"ai_pro\",\"dailyQuota\":null,\"monthlyQuota\":5000}]," +
+        "\"rewardedTopUp\":{\"enabled\":true,\"unitsPerAd\":3,\"maxPerDay\":2},\"dataSharingConsentRequired\":true}")!);
+    var now = t0;
+    long Clock() => now;
+    AiUsageMeter Meter(IFrequencyStorage storage)
+    {
+        var m = new AiUsageMeter(storage, "ai", Ai(), Clock);
+        m.Load();
+        return m;
+    }
+    JsonObject Consented()
+    {
+        var e = UsageEngine.Empty(t0);
+        e.DataSharingConsent = true;
+        return UsageStateJson(e);
+    }
+    string With(string key, JsonNode? value) { var o = Consented(); o[key] = value; return o.ToJsonString(); }
+
+    // Usage across restarts, with consent, tier and grants.
+    {
+        var storage = new MemoryFrequencyStorage();
+        var a = Meter(storage);
+        Expect(a.Check().Code == "AI_CONSENT_REQUIRED", "consent is asked first");
+        a.SetDataSharingConsent(true);
+        for (var i = 0; i < 5; i++) a.Record();
+        var d = a.Check();
+        Expect(d.Code == "DAILY_QUOTA_REACHED" && d.Offers.SequenceEqual(new[] { "rewarded_top_up", "upgrade" }), "daily quota with offers");
+        Expect(a.Grant(new AiGrant { Kind = "rewarded_top_up", Ref = "tx1" }) == "granted", "first top-up granted");
+        Expect(a.Grant(new AiGrant { Kind = "rewarded_top_up", Ref = "tx1" }) == "duplicate", "same top-up is a duplicate");
+        var b = Meter(storage);
+        Expect(b.Check().Allowed && b.Check().BonusRemaining == 3, "state survives a restart");
+        b.SetProducts(new[] { "ai_plus" });
+        Expect(b.Tier.Id == "plus" && b.Check().QuotaRemaining == 95, "owned product selects the tier");
+        b.SetConfig(Ai(enabled: false));
+        Expect(b.Check().Code == "AI_DISABLED", "config can be replaced");
+        now += day;
+        var snap = b.Snapshot();
+        Expect(snap.DayUsed == 0 && snap.Bonus == 0 && snap.MonthUsed == 5, "a new day clears daily counters");
+        now = t0;
+    }
+    // Activity before load is merged with the stored state, not lost.
+    {
+        var storage = new MemoryFrequencyStorage();
+        var a = Meter(storage);
+        a.SetDataSharingConsent(true);
+        a.Record(2);
+        a.Grant(new AiGrant { Kind = "purchase", Ref = "p1", Units = 10 });
+        var b = new AiUsageMeter(storage, "ai", Ai(), Clock);
+        b.Record();
+        b.Grant(new AiGrant { Kind = "purchase", Ref = "p2", Units = 5 });
+        b.Grant(new AiGrant { Kind = "rewarded_top_up", Ref = "r1" });
+        b.Load();
+        var s = b.Snapshot();
+        Expect(s.DayUsed == 3 && s.MonthUsed == 3 && s.Credits == 15 && s.Bonus == 3 && s.TopUpsToday == 1 &&
+            s.Refs.SequenceEqual(new[] { "p1", "p2", "r1" }) && s.DataSharingConsent == true, "early activity is merged: " + UsageStateJson(s).ToJsonString());
+    }
+    // An early consent answer wins; early usage from an older day is dropped from daily counters.
+    {
+        var storage = new MemoryFrequencyStorage();
+        var a = Meter(storage);
+        a.SetDataSharingConsent(true);
+        a.Record(2);
+        now = t0 + day;
+        var b = new AiUsageMeter(storage, "ai", Ai(), Clock);
+        now = t0;
+        var c = new AiUsageMeter(storage, "ai", Ai(), Clock);
+        c.Record();
+        c.SetDataSharingConsent(false);
+        now = t0 + day;
+        c.Load();
+        var s = c.Snapshot();
+        Expect(s.DayUsed == 0 && s.MonthUsed == 3 && s.DataSharingConsent == false, "older early usage and early consent: " + UsageStateJson(s).ToJsonString());
+        b.Load();
+        Expect(b.Snapshot().DayUsed == 0, "a meter started ahead of the stored day keeps its day");
+        now = t0;
+    }
+    // Fields a newer SDK wrote, and its version, are kept.
+    {
+        var stored = Consented();
+        stored["v"] = 2;
+        stored["future"] = new JsonObject { ["x"] = 1 };
+        var storage = new MemoryFrequencyStorage();
+        storage.Values["ai"] = stored.ToJsonString();
+        var m = Meter(storage);
+        m.Record();
+        var saved = JsonNode.Parse(storage.Values["ai"])!;
+        Expect(saved["v"]!.GetValue<long>() == 2 && JsonNode.DeepEquals(saved["future"], new JsonObject { ["x"] = 1 }) && saved["dayUsed"]!.GetValue<long>() == 1,
+            "newer fields are written back");
+    }
+    // Corrupt or invalid state starts fresh; storage errors never throw.
+    var withoutConsent = Consented();
+    withoutConsent.Remove("dataSharingConsent");
+    foreach (var raw in new[] { "{", "{\"v\":1}", With("month", "May"), With("refs", new JsonArray(1)), With("dataSharingConsent", "yes"),
+        With("credits", -1), "null", withoutConsent.ToJsonString() })
+    {
+        var storage = new MemoryFrequencyStorage();
+        storage.Values["ai"] = raw;
+        Expect(Meter(storage).Snapshot().DataSharingConsent == null, "invalid state starts fresh: " + raw);
+    }
+    {
+        var m = Meter(new FailingStorage());
+        m.SetDataSharingConsent(true);
+        Expect(m.Record().QuotaRemaining == 4, "failing storage keeps working in memory");
+    }
+    // The server copy replaces the state; malformed copies are refused.
+    {
+        var m = Meter(new MemoryFrequencyStorage());
+        var server = UsageEngine.Empty(t0);
+        server.DataSharingConsent = true;
+        server.Credits = 42;
+        Expect(m.ReplaceState(server), "server copy accepted");
+        Expect(m.Check().Credits == 42, "server copy applied");
+        var bad = server.Copy();
+        bad.V = 0;
+        Expect(!m.ReplaceState(bad), "malformed server copy refused");
+    }
+    // A failed grant is not persisted.
+    {
+        var storage = new MemoryFrequencyStorage();
+        var m = Meter(storage);
+        var before = storage.Values["ai"];
+        now += 1000; // a write now would change maxSeenAt
+        Expect(m.Grant(new AiGrant { Kind = "purchase", Ref = "x", Units = -1 }) == "invalid", "invalid grant refused");
+        Expect(m.Grant(new AiGrant { Kind = "rewarded_top_up", Ref = "" }) == "invalid", "grant without a reference refused");
+        Expect(storage.Values["ai"] == before, "invalid grant not written");
+        now = t0;
+    }
+    if (failed == 0) Console.WriteLine("✔ AI usage meter checks pass (restarts, early activity, newer fields, corrupt data, failing storage, server copy)");
+    return failed;
+}
+
+var totalFailed = CheckPolicy(vectorsDir) + CheckFrequency(vectorsDir) + CheckStorage() + await CheckSession(vectorsDir) + CheckUsage(vectorsDir) + CheckUsageMeter();
 if (totalFailed > 0)
 {
     Console.Error.WriteLine($"✖ {totalFailed} vectors or checks differ from the TypeScript reference");

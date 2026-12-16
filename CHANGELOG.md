@@ -2,6 +2,15 @@
 
 이 프로젝트는 [Semantic Versioning](https://semver.org/)과 [Changesets](https://github.com/changesets/changesets)를 사용합니다.
 
+## Unreleased — Phase 13
+
+### Added
+- Dart (`AiUsageMeter` in `ports/dart/lib/usage.dart`) and C# (`Usage.AiUsageMeter`) ports of the storage-backed AI usage meter, using the reference's stored JSON and checked against the reference's own meter test cases. Not connected to the Dart/C# session; not run inside Flutter or the Unity editor; not published.
+
+### Fixed
+- The Dart usage-state parser accepted a state without `dataSharingConsent`, which the reference rejects.
+- The "a failed grant is not persisted" test could not tell a write from no write; it now moves the clock first.
+
 ## Unreleased — Phase 12
 
 ### Added
