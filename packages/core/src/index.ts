@@ -51,3 +51,4 @@ export {
   type AiUsageState,
 } from '@brilliance/monetization-usage-engine';
 export { AiUsage, AI_TOP_UP_REWARD, type AiHost } from './ai.js';
+export { adTestMode, ageSignalFromRange, type AdEnvironmentInput, type AgeRange, type AgeThresholds } from './environment.js';

@@ -62,6 +62,9 @@
 
 정확한 값은 `presets/*.json`이 원본입니다(`tools/scripts/presets.source.mjs`에서 생성).
 
+- `mode` 중 정책 엔진이 따로 처리하는 것은 `disabled`(모든 광고 차단)와 `rewarded_only`(보상형·house ad만)뿐입니다. `minimal`·`cost_recovery`·`balanced`·`custom`은 현재 **같은 동작**이며, 실제 노출은 `formats`·`frequency`·`placements`가 정합니다. 수익 상황에 따라 노출을 자동으로 늘리는 모드는 의도적으로 만들지 않았습니다.
+- ai-service Preset은 Phase 11부터 `ai` 섹션을 가집니다: 무료 등급 하루 20·월 300 요청, `ai_plus` 권한 등급 하루 300·월 5000, 보상형 충전 광고 1회당 3요청·하루 3회(무료 등급만), AI 데이터 공유 동의 필수.
+
 ## 5. 보상형 UX 규칙
 
 - 광고 시청 여부는 항상 사용자가 선택합니다. 보상 내용과 광고 길이를 버튼에 명시하세요.
@@ -85,5 +88,7 @@
 | UM010 | 안전 하한선에 막히는 무의미한 placement | warning |
 | UM011 | `testMode: false` 하드코딩 | warning |
 | UM012 | 광고 SDK는 있는데 동의 흐름(UMP/ATT) 없음 | warning |
+| UM013 | 구매 코드는 있는데 구매 복원 호출 없음 (App Store 3.1.1) | warning |
+| UM014 | AI 사용량 관리를 켰는데 AI 데이터 공유 동의를 요구하지 않음 (App Store 5.1.2(i)) | warning |
 
 `--strict`이면 warning도 종료 코드 1로 처리합니다.

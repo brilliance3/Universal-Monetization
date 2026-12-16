@@ -2,7 +2,22 @@
 
 이 프로젝트는 [Semantic Versioning](https://semver.org/)과 [Changesets](https://github.com/changesets/changesets)를 사용합니다.
 
-## Unreleased
+## Unreleased — Phase 11 (AI apps and casual games)
+
+### Added
+- New package `@brilliance/monetization-usage-engine` and config section `ai`: AI usage tiers keyed by entitlement, daily and monthly quotas, rewarded top-ups (free tier only, only when the policy allows a rewarded ad, granted after server verification, capped per day), purchased credits that never expire, and a data-sharing consent gate. The core exposes it as `monetization.ai`. The `ai-service` preset turns it on (free: 20 a day / 300 a month; `ai_plus`: 300 / 5000; 3 units per ad, 3 ads a day).
+- Entitlement expiry: `Entitlements.expirations` and `adsRemovedExpiresAt`, dropped only after expiry plus an offline grace period (default 3 days, `entitlementGraceMs`). `EntitlementSource.subscribe` delivers push updates; the RevenueCat source maps `expirationDate` and uses `addCustomerInfoUpdateListener` when the plugin has it.
+- `computeUnitEconomics()` (revenue-engine): ARPU, AI cost per user, margin, AI cost share, per-tier margins and the free tier's worst-case AI cost. Recommendations only lower cost (bound or lower the free quota, run cost-optimizer, review a tier's price), never add ads. `parseAppPilotMetrics()` reads AppPilot `GET /admin/v1/metrics` output; `aiCostFromCostOptimizerSimulation()` sums the AI token lines of a cost-optimizer simulation for a named DAU.
+- `bum economics` and report type `monetization-unit-economics`. Exit code 3 when users, revenue or AI cost cannot be established.
+- `adTestMode({ isProductionBuild, liveAdsEnabled })`: live ads only for a production build with an explicit live-ads flag. Both examples use it (`VITE_LIVE_ADS`).
+- `ageSignalFromRange()`: maps an age range (Apple Declared Age Range, Play Age Signals, a neutral age screen) to `AgeSignal`, conservatively.
+- `bum audit` UM013 (purchase code without a restore call, App Store 3.1.1) and UM014 (AI usage enabled without data-sharing consent, App Store 5.1.2(i)).
+- `docs/store-policies.md`: current App Store, Google Play, AdMob and child-protection rules mapped to the defaults, each marked by how it was verified.
+
+### Not verified
+- No real store purchase, RevenueCat listener, AppPilot instance or cost-optimizer run was exercised; inputs are tested against fixtures in the documented formats. Google Play and AdMob policy items were read from search summaries only.
+
+## Unreleased — Phase 10
 
 ### Added
 - `ports/flutter_admob` (Flutter, not published): `AdMobProvider` (rewarded and interstitial, on `google_mobile_ads` 9.x) and `UmpConsentAdapter` (UMP form, then the app's ATT prompt on iOS, privacy options) for the Dart session port. Tested with a fake backend only (CI job `flutter`); not run in a Flutter app, on a device or with an AdMob account.

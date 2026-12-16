@@ -77,7 +77,8 @@ bum disable --apply            # 광고 비활성화
 | `@brilliance/monetization-frequency-controller` | 재시작·시계 조작에도 유지되는 빈도 제한 |
 | `@brilliance/monetization-policy-engine` | 순수 함수 7단계 광고 노출 판단 |
 | `@brilliance/monetization-reward-engine` | 멱등 보상 원장(중복 지급 방지, SSV 대기) |
-| `@brilliance/monetization-revenue-engine` | 운영비 충당률 계산 및 규칙 기반 권고 |
+| `@brilliance/monetization-usage-engine` | AI 사용량 등급(권한별 일·월 쿼터, 보상형 충전, 구매 크레딧, 데이터 공유 동의) |
+| `@brilliance/monetization-revenue-engine` | 운영비 충당률 계산, 사용자당 AI 원가 대비 수익, 규칙 기반 권고 |
 | `@brilliance/monetization-adapter-storage` | 메모리 / Web Storage / 비동기 KV 저장소 |
 | `@brilliance/monetization-adapter-mock` | 네트워크를 쓰지 않는 결정론적 Mock Provider |
 | `@brilliance/monetization-adapter-admob` | AdMob(Capacitor) Provider(보상형·전면·앱 오프닝·배너) + UMP/ATT ConsentAdapter (테스트 광고 강제, 실기기 미검증) |

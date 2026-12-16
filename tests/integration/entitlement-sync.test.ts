@@ -101,6 +101,16 @@ describe('RevenueCat push updates', () => {
     expect(failing.p.removeCustomerInfoUpdateListener).not.toHaveBeenCalled();
   });
 
+  it('a failed listener removal is swallowed', async () => {
+    const { p } = plugin();
+    p.removeCustomerInfoUpdateListener = vi.fn(() => Promise.reject(new Error('gone')));
+    const stop = createRevenueCatEntitlementSource({ plugin: p, removeAdsEntitlements: 'no_ads' }).subscribe!(() => undefined);
+    await Promise.resolve();
+    expect(() => stop()).not.toThrow();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(p.removeCustomerInfoUpdateListener).toHaveBeenCalledWith({ listenerToRemove: 'L1' });
+  });
+
   it('a plugin without the listener API gives a source without subscribe', () => {
     const src = createRevenueCatEntitlementSource({
       plugin: { getCustomerInfo: () => Promise.resolve({ customerInfo: info({}) }), restorePurchases: () => Promise.resolve({ customerInfo: info({}) }) },

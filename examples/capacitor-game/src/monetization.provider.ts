@@ -1,6 +1,7 @@
 import { AdMob } from '@capacitor-community/admob';
 import { Capacitor } from '@capacitor/core';
 import {
+  adTestMode,
   createMockProvider,
   createMonetization,
   type ConsentAdapter,
@@ -17,8 +18,9 @@ import { selectAdStack } from './ad-stack';
  * Adapter wiring — the only file that touches an ad SDK (`bum audit` UM001).
  * One build, three platforms: `selectAdStack` picks AdMob on Android/iOS and AdSense on the web
  * (mock ads when no AdSense client id is configured). Every request still goes through the same
- * policy engine and frequency limits. Test mode is always on: Google demo ad units on AdMob,
- * `data-adbreak-test="on"` on AdSense, whatever is configured.
+ * policy engine and frequency limits. Test ads (Google demo ad units on AdMob, `data-adbreak-test="on"`
+ * on AdSense) unless the build is a production build AND `VITE_LIVE_ADS=true` was set explicitly,
+ * which only the store-release pipeline should do.
  */
 export const adStack = selectAdStack({
   platform: Capacitor.getPlatform(),
@@ -52,7 +54,7 @@ export const monetization = createMonetization({
   appId: 'example-capacitor-game',
   config: config as MonetizationConfigInput,
   ...adapters(),
-  testMode: true,
+  testMode: adTestMode({ isProductionBuild: import.meta.env.PROD, liveAdsEnabled: import.meta.env.VITE_LIVE_ADS === 'true' }),
   onAdStart: () => document.body.classList.add('ad-playing'), // mute audio, pause timers
   onAdEnd: () => document.body.classList.remove('ad-playing'),
 });

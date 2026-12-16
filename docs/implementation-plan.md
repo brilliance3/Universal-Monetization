@@ -157,6 +157,17 @@ Phase 7은 PR #5로 병합되었고 버전 PR #6으로 모든 패키지가 0.3.0
 | 10.1 세션 `preload` 포팅 | 🟡 | TS core의 정책 게이트 `preload`를 Dart `Monetization.preload`·C# `Preload`로 포팅. 세션 벡터 형식 2: `preload` 단계와 호출 기록 추가, `preload/gated-by-policy`·`preload/provider-cannot-load` 시나리오(27개·208 단계). 계약 테스트: 동의·게임 진행·오프라인·광고 제거·아동이면 로드 0회. 변이 검사(사전 검사 제거·오프라인 검사 제거·빈도 제한 적용·요청 옵션 누락)를 두 러너가 모두 잡음 |
 | 10.2 Flutter AdMob Provider·UMP 동의 | 🟡 | `ports/flutter_admob`(`google_mobile_ads` 9.x): 보상형·전면 `AdMobProvider`(테스트 모드는 Google 데모 ad unit 고정, 정책이 허용할 때만 개인화, 로드 시간 초과 시 늦게 온 광고 해제, no fill → `no_fill`, 보상 유예), `UmpConsentAdapter`(UMP 양식, iOS는 UMP 뒤 앱이 넘긴 ATT 요청, 동의 연령 미만이면 ATT 안 함, 개인정보 옵션), `GoogleMobileAdsBackend`만 플러그인을 import. 가짜 백엔드 테스트 35개(세션을 거친 동의·아동·안전하지 않은 컨텍스트·전면 preload·NO_FILL·회로 차단기 포함), CI `flutter` 작업. **Flutter 앱·실기기·AdMob 계정에서 실행 안 함, 게시 안 함**(체크리스트 §1b). 배너·앱 오프닝·SSV·수익 이벤트 없음 |
 
+## Phase 11 — AI 앱·캐주얼 게임 수익화 (구현, 실제 스토어·계정·AppPilot 미검증)
+
+| 작업 | 상태 | 근거 / 남은 것 |
+| --- | --- | --- |
+| 11.0 현황 분석·스토어 정책 확인 | 🟡 | `docs/store-policies.md`. App Store 지침(2026-10-16판)은 원문, Google Play·AdMob은 네트워크 제한으로 검색 요약만 확인 — 출시 전 원문 재확인 필요 |
+| 11.1 AI 사용량 등급 | 🟡 | `packages/usage-engine`(순수 함수 + `AiUsageMeter`, 커버리지 95% 임계값), config `ai`, core `monetization.ai`, ai-service Preset. 무료 등급만 보상형 충전, 서버 검증 후 지급, 구매 크레딧 만료 없음, 데이터 공유 동의. 단위 32개 + core 통합 7개. **실제 AI 백엔드·서버 측 쿼터 집행 없음**(클라이언트 계량은 우회 가능하므로 비용이 큰 호출은 서버에서도 막아야 함). Dart·C# 포팅 안 함 |
+| 11.2 구독 만료·권한 동기화·복원 | 🟡 | 만료일 + 오프라인 유예 3일, `EntitlementSource.subscribe`, RevenueCat `expirationDate`·업데이트 리스너 매핑, `bum audit` UM013. 통합 12개. **실제 App Store·Play 구매·복원·RevenueCat 리스너 미검증** |
+| 11.3 사용자당 AI 원가 대비 수익 | 🟡 | `computeUnitEconomics`, `bum economics`(`monetization-unit-economics` 보고서), AppPilot `MetricsResult`·cost-optimizer simulation AI 항목 입력. 단위 11개 + CLI 4개. **실제 AppPilot·bco 출력과 교차 실행 안 함**(문서화된 형식의 fixture만) |
+| 11.4 기본값·테스트/운영 분리·연령 신호 | 🟡 | 정책 엔진 동작은 바꾸지 않음(AdMob 로드·종료 금지, 행동 2회당 1회 이하는 기존 하한선이 충족). `adTestMode`(예제 두 개 사용), `ageSignalFromRange`, UM014. **OS 연령 API 실기기 호출 안 함** |
+| 11.5 cost-optimizer·AppPilot 연동 제안 | ⬜ | AppPilot `KNOWN_TOOL_NAMES`에 `bum` 보고서 추가, bco 스키마에 AI 소계 추가, app-architect 등록 — 모두 다른 저장소 변경이라 `docs/bads-integration.md`에 제안만 기록 |
+
 ## Phase 3–6 개요 (원 계획)
 
 | Phase | 내용 |
