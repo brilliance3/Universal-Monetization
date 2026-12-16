@@ -7,11 +7,13 @@ import { AD_FORMATS, APP_CONTEXTS, DECISION_CODES, POLICY_STEPS } from '@brillia
 import { buildPolicyVectors, serializePolicyVectors } from '../conformance/policy-cases.js';
 import { buildFrequencyVectors, serializeFrequencyVectors } from '../conformance/frequency-cases.js';
 import { buildSessionVectors, serializeSessionVectors } from '../conformance/session-cases.js';
+import { buildUsageVectors, serializeUsageVectors } from '../conformance/usage-cases.js';
 
 const root = join(import.meta.dirname, '..', '..');
 const FILE = join(root, 'schemas', 'conformance', 'policy-vectors.json');
 const FREQ_FILE = join(root, 'schemas', 'conformance', 'frequency-vectors.json');
 const SESSION_FILE = join(root, 'schemas', 'conformance', 'session-vectors.json');
+const USAGE_FILE = join(root, 'schemas', 'conformance', 'usage-vectors.json');
 const readJson = (p: string) => JSON.parse(readFileSync(join(root, p), 'utf8'));
 const ajv = new Ajv2020({ allErrors: true, strict: false });
 (addFormats as unknown as { default: (a: Ajv2020) => void }).default(ajv);
@@ -27,6 +29,7 @@ if (process.env.UPDATE_CONFORMANCE === '1') {
   writeFileSync(FILE, serializePolicyVectors());
   writeFileSync(FREQ_FILE, await serializeFrequencyVectors());
   writeFileSync(SESSION_FILE, await serializeSessionVectors());
+  writeFileSync(USAGE_FILE, serializeUsageVectors());
 }
 
 describe('contract: policy conformance vectors', () => {
@@ -147,6 +150,45 @@ describe('contract: session conformance vectors', () => {
       const s = data.scenarios.find((x) => x.id === id)!;
       const firstCalls = s.steps.find((x) => x.op === 'calls');
       expect(firstCalls && firstCalls.op === 'calls' ? firstCalls.expected : null, id).toEqual([]);
+    }
+  });
+});
+
+describe('contract: AI usage conformance vectors', () => {
+  it('schemas/conformance/usage-vectors.json is up to date with the engine (run `pnpm conformance:sync`)', () => {
+    expect(existsSync(USAGE_FILE)).toBe(true);
+    expect(readFileSync(USAGE_FILE, 'utf8')).toBe(serializeUsageVectors());
+  });
+
+  it('the file matches its schema and every scenario ai is a valid ai config', () => {
+    const file = readJson('schemas/conformance/usage-vectors.json');
+    const schema = schemaFor('schemas/conformance/usage-vectors.schema.json');
+    expect(schema(file), JSON.stringify(schema.errors)).toBe(true);
+    const configSchema = schemaFor('schemas/monetization.schema.json');
+    const base = readJson('presets/ai-service.json');
+    for (const s of file.scenarios) expect(configSchema({ ...base, ai: s.ai }), `${s.id}: ${JSON.stringify(configSchema.errors)}`).toBe(true);
+  });
+
+  it('covers every code, offer and grant outcome, clock rollback and the reference cap', () => {
+    const data = buildUsageVectors();
+    const steps = data.scenarios.flatMap((s) => s.steps);
+    const codes = new Set<string>(steps.flatMap((s) => (s.op === 'evaluate' && s.expected ? [s.expected.code] : [])));
+    for (const c of ['ALLOWED', 'AI_DISABLED', 'AI_CONSENT_REQUIRED', 'DAILY_QUOTA_REACHED', 'MONTHLY_QUOTA_REACHED']) expect(codes.has(c), c).toBe(true);
+    const offers = new Set<string>(steps.flatMap((s) => (s.op === 'evaluate' && s.expected ? s.expected.offers : [])));
+    for (const o of ['rewarded_top_up', 'upgrade']) expect(offers.has(o), o).toBe(true);
+    const outcomes = new Set<string>(steps.flatMap((s) => (s.op === 'grant' && s.expected ? [s.expected] : [])));
+    for (const o of ['granted', 'duplicate', 'limit_reached', 'disabled', 'invalid']) expect(outcomes.has(o), o).toBe(true);
+    expect(steps.some((s) => s.op === 'evaluate' && s.expected?.totalRemaining === null)).toBe(true);
+    expect(steps.some((s) => s.op === 'setClock')).toBe(true);
+    expect(steps.some((s) => s.op === 'grant' && s.expectedState?.refs.length === 200)).toBe(true);
+  });
+
+  it('pins the ad rules: rewarded top-ups are offered on the free tier only', () => {
+    const data = buildUsageVectors();
+    for (const s of data.scenarios) {
+      for (const step of s.steps) {
+        if (step.op === 'evaluate' && step.expected?.offers.includes('rewarded_top_up')) expect(step.expected.tier, s.id).toBe(s.ai.freeTier);
+      }
     }
   });
 });

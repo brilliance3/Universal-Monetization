@@ -9,8 +9,8 @@ port to another language checkable.
 | Web (React / plain JS) | ✅ | `@brilliance/monetization` + `-react`; web ads via `-adapter-adsense` or `-adapter-gpt` (🟡 neither run against Google's scripts) |
 | Capacitor (iOS/Android) | ✅ code, ⬜ devices | `-adapter-admob`, `-adapter-firebase`, `-adapter-revenuecat`; not verified on real devices or accounts |
 | React Native | 🟡 documented, not tested | Same core + React packages; you supply storage, app-state, connectivity and an ad provider (below) |
-| Flutter (Dart) | 🟡 policy engine + frequency controller + core ad flow | `ports/dart` (pure Dart): passes all 239 policy vectors, 17 frequency scenarios and 27 session scenarios in CI. `ports/flutter_admob`: AdMob rewarded/interstitial provider + UMP/ATT consent adapter on `google_mobile_ads` 🟡 (fake-backend tests in CI; not run in a Flutter app or on a device, not published) |
-| Unity (C#) | 🟡 policy engine + frequency controller + core ad flow | `ports/dotnet` (`netstandard2.1`, C# 9, Unity 2021.2+): passes all 239 policy vectors, 17 frequency scenarios and 27 session scenarios in CI. No Unity ad SDK provider ⬜; not run inside the Unity editor |
+| Flutter (Dart) | 🟡 policy engine + frequency controller + core ad flow + AI usage tiers | `ports/dart` (pure Dart): passes all 239 policy vectors, 17 frequency scenarios, 27 session scenarios and 22 AI usage scenarios in CI. `ports/flutter_admob`: AdMob rewarded/interstitial provider + UMP/ATT consent adapter on `google_mobile_ads` 🟡 (fake-backend tests in CI; not run in a Flutter app or on a device, not published) |
+| Unity (C#) | 🟡 policy engine + frequency controller + core ad flow + AI usage tiers | `ports/dotnet` (`netstandard2.1`, C# 9, Unity 2021.2+): passes all 239 policy vectors, 17 frequency scenarios, 27 session scenarios and 22 AI usage scenarios in CI. No Unity ad SDK provider ⬜; not run inside the Unity editor |
 
 ## Conformance vectors (for ports)
 
@@ -48,15 +48,28 @@ reward outcome or the provider calls made since the last `calls` step, including
 with them. Shape: `session-vectors.schema.json`. The contract test also asserts that no scenario calls the
 provider before consent, for a child or while ads are off.
 
+The AI usage engine (tiers, quotas, rewarded top-ups, purchased credits) is pinned by
+`schemas/conformance/usage-vectors.json`: 22 scenarios that thread one usage state through the pure
+functions (`resolveAiTier`, `evaluateAiUsage`, `consumeAiUsage`, `grantAiUnits`), recording each decision,
+grant outcome and the full state after every change. They cover consent, disabled AI, daily and monthly
+quotas, tier resolution (including unlimited tiers), top-ups (once per reference, daily cap, bonus ending
+with the day, offered on the free tier only), purchased credits that never expire, spend order, overspend,
+clock rollback, day-boundary offsets and the 200-reference cap. Shape: `usage-vectors.schema.json`.
+Only the pure functions are ported; the storage-backed meter and the core's `monetization.ai` wiring are
+TypeScript only, and the usage state is not connected to the Dart/C# session. The same functions are meant
+to run on the app's server, which must enforce the quota whatever the client does.
+
 ## Ports
 
 | Port | Location | Run | Status |
 | --- | --- | --- | --- |
-| Dart | `ports/dart` (`lib/policy.dart`, `lib/frequency.dart`, `lib/session.dart`, no dependencies) | `dart run bin/conformance.dart` | ✅ 239/239 policy vectors · ✅ 17/17 frequency scenarios · ✅ 27/27 session scenarios |
-| C# | `ports/dotnet` (`Brilliance.Monetization.Policy`, netstandard2.1: `PolicyEngine`, `FrequencyController`, `Session.Monetization`) | `dotnet run --project Brilliance.Monetization.Policy.Conformance` | ✅ 239/239 policy vectors · ✅ 17/17 frequency scenarios · ✅ 27/27 session scenarios |
+| Dart | `ports/dart` (`lib/policy.dart`, `lib/frequency.dart`, `lib/session.dart`, `lib/usage.dart`, no dependencies) | `dart run bin/conformance.dart` | ✅ 239/239 policy vectors · ✅ 17/17 frequency scenarios · ✅ 27/27 session scenarios · ✅ 22/22 AI usage scenarios |
+| C# | `ports/dotnet` (`Brilliance.Monetization.Policy`, netstandard2.1: `PolicyEngine`, `FrequencyController`, `Session.Monetization`, `Usage.UsageEngine`) | `dotnet run --project Brilliance.Monetization.Policy.Conformance` | ✅ 239/239 policy vectors · ✅ 17/17 frequency scenarios · ✅ 27/27 session scenarios · ✅ 22/22 AI usage scenarios |
 
 Both are checked by the `ports` CI job and by a mutation check when they were written (a changed step,
-request flag, limit comparison or clock-rollback rule makes the runner fail). The runners also check stored
+request flag, limit comparison or clock-rollback rule makes the runner fail; for the AI usage engine: top-ups on
+paid tiers, ignored consent, clock rollback, spend order, duplicate grants, the day-boundary offset, uncounted
+overspend and the reference cap). The runners also check stored
 state the vectors cannot show: state from a newer SDK keeps its version and unknown fields, corrupt data
 starts fresh, and a failing storage never throws. The frequency controllers store the same JSON as the
 TypeScript one; storage is the app's (Dart: async `FrequencyStorage`, e.g. SharedPreferences; C#:
