@@ -1,26 +1,39 @@
-import type { Entitlements, EntitlementSource } from '@brilliance/monetization-config-schema';
+import type { Clock, Entitlements, EntitlementSource } from '@brilliance/monetization-config-schema';
 import { DEFAULT_ENTITLEMENTS, type PersistedState } from './persisted.js';
 import { withTimeout } from './util.js';
+
+/** How long a cached subscription keeps working after its expiry while the source cannot be reached. */
+export const DEFAULT_ENTITLEMENT_GRACE_MS = 3 * 24 * 60 * 60 * 1000;
 
 export interface EntitlementStoreOptions {
   source?: EntitlementSource;
   persisted: PersistedState;
   timeoutMs: number;
+  clock: Clock;
+  /** Offline grace after a cached expiry. Default {@link DEFAULT_ENTITLEMENT_GRACE_MS}. */
+  graceMs?: number;
   onChange: () => void;
 }
 
-/** Last known entitlements, cached locally so a premium user stays premium offline. */
+/**
+ * Last known entitlements, cached locally so a premium user stays premium offline — but not for ever:
+ * a subscription whose cached expiry (plus a grace period) has passed counts as ended until the source
+ * confirms a renewal. Lifetime unlocks (no expiry) never lapse.
+ */
 export class EntitlementStore {
   private current: Entitlements = { ...DEFAULT_ENTITLEMENTS };
+  private unsubscribe: (() => void) | null = null;
 
   constructor(private readonly o: EntitlementStoreOptions) {}
 
+  /** Entitlements in force now (expired subscriptions removed). */
   get value(): Entitlements {
-    return this.current;
+    return this.effective();
   }
 
   get(): Entitlements {
-    return { ...this.current, products: [...this.current.products] };
+    const e = this.effective();
+    return { ...e, products: [...e.products], ...(e.expirations ? { expirations: { ...e.expirations } } : {}) };
   }
 
   async loadCached(): Promise<void> {
@@ -36,8 +49,28 @@ export class EntitlementStore {
     } catch { /* keep cached entitlements */ }
   }
 
+  /** Follow the source's push updates (renewals, refunds, purchases on another device), if it has any. */
+  subscribe(): void {
+    const src = this.o.source;
+    if (!src?.subscribe || this.unsubscribe) return;
+    try {
+      this.unsubscribe = src.subscribe((e) => {
+        if (isEntitlements(e)) void this.store(e).catch(() => undefined);
+      });
+    } catch { /* push updates are optional */ }
+  }
+
+  close(): void {
+    try { this.unsubscribe?.(); } catch { /* ignore */ }
+    this.unsubscribe = null;
+  }
+
   async set(patch: Partial<Entitlements>): Promise<Entitlements> {
-    await this.store({ ...this.current, ...patch, source: patch.source ?? 'local' });
+    const next: Entitlements = { ...this.current, ...patch, source: patch.source ?? 'local' };
+    // New products or a new "remove ads" state without their expiry must not inherit an old expiry.
+    if ('products' in patch && !('expirations' in patch)) delete next.expirations;
+    if ('adsRemoved' in patch && !('adsRemovedExpiresAt' in patch)) delete next.adsRemovedExpiresAt;
+    await this.store(next);
     return this.get();
   }
 
@@ -52,9 +85,29 @@ export class EntitlementStore {
     }
   }
 
+  private effective(): Entitlements {
+    const c = this.current;
+    if (!c.expirations && !c.adsRemovedExpiresAt) return c;
+    const cutoff = this.o.clock.now() - (this.o.graceMs ?? DEFAULT_ENTITLEMENT_GRACE_MS);
+    // An unreadable date never takes away what the user paid for.
+    const ended = (iso: string | undefined) => {
+      const t = iso === undefined ? Number.NaN : Date.parse(iso);
+      return Number.isFinite(t) && t < cutoff;
+    };
+    const products = c.products.filter((p) => !ended(c.expirations?.[p]));
+    const adsRemoved = c.adsRemoved && !ended(c.adsRemovedExpiresAt);
+    if (products.length === c.products.length && adsRemoved === c.adsRemoved) return c;
+    return { ...c, products, adsRemoved };
+  }
+
   private async store(e: Entitlements): Promise<void> {
-    this.current = { ...e, products: [...e.products] };
+    this.current = { ...e, products: [...e.products], ...(e.expirations ? { expirations: { ...e.expirations } } : {}) };
     this.o.onChange();
     await this.o.persisted.saveEntitlements(this.current);
   }
+}
+
+function isEntitlements(e: unknown): e is Entitlements {
+  const o = e as Partial<Entitlements> | null;
+  return !!o && typeof o.adsRemoved === 'boolean' && Array.isArray(o.products) && o.products.every((p) => typeof p === 'string');
 }

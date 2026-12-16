@@ -116,6 +116,8 @@ export class Monetization {
       source: options.entitlementSource,
       persisted: this.persisted,
       timeoutMs: this.timeouts.entitlementsMs,
+      clock: this.clock,
+      ...(options.entitlementGraceMs !== undefined ? { graceMs: options.entitlementGraceMs } : {}),
       onChange: () => {
         this.ai.setProducts(this.ents.value.products);
         this.emit('state_changed', { detail: 'entitlements' });
@@ -123,6 +125,7 @@ export class Monetization {
     });
     this.ai = new AiUsage(this.storage, `${this.keyPrefix}ai:v1`, this.clock, options.aiDayOffsetMinutes ?? 0, {
       checkRewarded: () => this.check('rewarded'),
+      products: () => this.ents.value.products,
       showRewarded: (o) => this.showRewarded(o),
     });
     this.consent = new ConsentManager(options.consent, this.timeouts.consentMs, options.initialConsent);
@@ -143,6 +146,8 @@ export class Monetization {
 
     await Promise.all([this.refreshRemoteConfig(), this.consent.gather(this.age === 'under_age_of_consent' || this.age === 'child'), this.ents.refresh(this.online)]);
     if (this.opts.online === undefined) this.cleanups.push(watchConnectivity((online) => this.setOnline(online)));
+    this.ents.subscribe();
+    this.cleanups.push(() => this.ents.close());
 
     if (this.shouldInitializeProvidersNow()) await this.providers.initAll();
     else this.providers.defer();

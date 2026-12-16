@@ -302,6 +302,14 @@ export interface Entitlements {
   source: 'default' | 'local' | 'store' | 'server';
   /** ISO timestamp of the last successful verification. */
   verifiedAt?: string;
+  /**
+   * When each entry of `products` ends (ISO), for subscriptions. A product without an entry does not
+   * expire (lifetime unlock). Used only while the source cannot be reached: a cached entitlement is
+   * dropped once its expiry plus the offline grace period has passed.
+   */
+  expirations?: Record<string, string>;
+  /** When "remove ads" ends (ISO). Missing = does not expire. */
+  adsRemovedExpiresAt?: string;
 }
 
 // ---------------------------------------------------------------------------
@@ -405,4 +413,9 @@ export interface EntitlementSource {
   readonly id: string;
   getEntitlements(): Promise<Entitlements>;
   restore?(): Promise<Entitlements>;
+  /**
+   * Push updates (purchase, renewal, expiry, refund, a purchase made on another device).
+   * Returns a function that stops the updates. Optional.
+   */
+  subscribe?(onChange: (entitlements: Entitlements) => void): () => void;
 }

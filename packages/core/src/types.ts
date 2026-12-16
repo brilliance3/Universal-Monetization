@@ -55,6 +55,11 @@ export interface CreateMonetizationOptions {
    * Use the same value on your server. Default 0.
    */
   aiDayOffsetMinutes?: number;
+  /**
+   * How long a cached subscription keeps working after its expiry while the entitlement source
+   * cannot be reached (offline). Default 3 days. Lifetime unlocks never lapse.
+   */
+  entitlementGraceMs?: number;
   /** Called right before an ad takes over the screen — pause audio, timers, input. */
   onAdStart?: (info: AdLifecycleInfo) => void;
   /** Always called after an ad attempt ends (success, failure or timeout) — restore state. */

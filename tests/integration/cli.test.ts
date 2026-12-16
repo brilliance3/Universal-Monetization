@@ -140,6 +140,27 @@ describe('bum init / validate / disable', () => {
 });
 
 describe('bum audit', () => {
+  it('UM013: purchases without a restore entry point (App Store 3.1.1); UM014: AI data sharing without permission (5.1.2(i))', async () => {
+    const ai = { ...getPreset('ai-service') };
+    ai.ai = { ...ai.ai!, dataSharingConsentRequired: false };
+    const files = {
+      'package.json': pkg({}),
+      'monetization.config.json': JSON.stringify(ai),
+      'src/app.ts': "import { createRevenueCatEntitlementSource } from '@brilliance/monetization-adapter-revenuecat';\nexport const s = createRevenueCatEntitlementSource;\n",
+      'tests/app.test.ts': 'monetization.restorePurchases();\n',
+    };
+    const r = await bum(project(files), 'audit', '--format', 'json', '--no-save');
+    const ids = r.json().findings.map((f: { id: string; file?: string; line?: number }) => `${f.id}:${f.file ?? ''}:${f.line ?? ''}`);
+    expect(ids).toEqual(expect.arrayContaining(['UM013:src/app.ts:1', 'UM014:monetization.config.json:']));
+    const fixed = await bum(project({
+      ...files,
+      'monetization.config.json': JSON.stringify(getPreset('ai-service')),
+      'src/settings.ts': 'export const onRestore = () => monetization.restorePurchases();\n',
+    }), 'audit', '--format', 'json', '--no-save');
+    expect(fixed.json().findings.map((f: { id: string }) => f.id)).not.toEqual(expect.arrayContaining(['UM013']));
+    expect(fixed.json().findings.map((f: { id: string }) => f.id)).not.toContain('UM014');
+  });
+
   it('passes a clean project and writes both report formats', async () => {
     const dir = project({ 'package.json': pkg({}), 'monetization.config.json': validConfig, 'src/app.ts': "import { createMonetization } from '@brilliance/monetization';\n" });
     const r = await bum(dir, 'audit');

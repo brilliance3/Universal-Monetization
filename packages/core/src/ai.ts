@@ -24,6 +24,8 @@ const AI_OFF: AiUsageConfig = {
 export interface AiHost {
   /** Synchronous policy pre-check for a rewarded ad in the current context. */
   checkRewarded(): PolicyDecision;
+  /** Entitlement / product ids in force now. */
+  products(): readonly string[];
   showRewarded(options: ShowOptions & { reward: { type: string; amount: number; requiresServerVerification: boolean } }): Promise<RewardedShowResult>;
 }
 
@@ -72,6 +74,7 @@ export class AiUsage {
    * (consent, age, context, frequency): children, for example, are never offered one.
    */
   check(units = 1): AiUsageDecision {
+    this.meter.setProducts(this.host.products());
     const d = this.meter.check(units);
     if (!d.offers.includes('rewarded_top_up') || this.host.checkRewarded().allowed) return d;
     return { ...d, offers: d.offers.filter((o) => o !== 'rewarded_top_up') };
@@ -79,6 +82,7 @@ export class AiUsage {
 
   /** Record units spent by a request that went ahead (after it succeeded). */
   record(units = 1): Promise<AiUsageDecision> {
+    this.meter.setProducts(this.host.products());
     return this.meter.record(units).then(() => this.check());
   }
 
@@ -124,6 +128,7 @@ export class AiUsage {
 
   /** Free tier, top-ups on and not used up today. A top-up may be watched before the quota runs out. */
   private topUpAvailable(): boolean {
+    this.meter.setProducts(this.host.products());
     const t = this.config.rewardedTopUp;
     const s = this.meter.snapshot();
     return this.config.enabled && t.enabled && t.maxPerDay > s.topUpsToday && this.meter.tier.id === this.config.freeTier;
