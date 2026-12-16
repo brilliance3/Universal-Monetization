@@ -1,6 +1,6 @@
 {
   "name": "@brilliance/monetization-adapter-admob",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Google AdMob provider and UMP/ATT consent adapter for Capacitor (@capacitor-community/admob), driven by the Universal Monetization policy engine",
   "license": "MIT",
   "type": "module",
