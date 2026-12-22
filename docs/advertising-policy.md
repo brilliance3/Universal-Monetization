@@ -48,6 +48,20 @@
 - 신규 사용자 보호: 완료 세션 3회(유틸리티·커뮤니티 5회) + 사용 10분 전에는 강제 광고 없음.
 - 꺼진 형식에도 placement가 정의되어 있는 이유: 운영비 충당 데이터를 본 뒤 관리자가 Remote Config로 켤 때 위치를 다시 정하지 않도록 하기 위함입니다.
 
+### 전면·보상형 빈도 기본값의 근거 (실제 앱 6개 출시)
+
+Tilblo, Aeroblio, Puzzlory, Mazeblio, Dotblio, Brickory 6개 게임을 출시하면서 소유자가 정한 기준입니다. `casual-game` Preset에 **이미 같은 값**이 들어 있습니다. 이번에 Preset 값은 바꾸지 않았고, 근거만 남깁니다([release-lessons.md](release-lessons.md)).
+
+| 기준 | Preset 값 (`presets/casual-game.json`) |
+| --- | --- |
+| 전면 광고는 결과 화면 뒤에만 | `placements.interstitial`: `game_completed`, `level_completed`, `multiplayer_completed`. 게임 진행 중은 안전 하한선이 막음 |
+| 완료한 판 3번 이상 **그리고** 플레이 10분 이상 뒤부터 | `frequency.minimumCompletedSessions: 3`, `minimumUsageSeconds: 600`. 둘 다 채워야 함(`NEW_USER_PROTECTION`) |
+| 전면 광고 간격과 한도 | `interstitialCooldownSeconds: 600`, `maxInterstitialPerSession: 2`, `maxInterstitialPerDay: 3` |
+| 보상형은 사용자가 고를 때만(예: "이어하기") | 보상형은 사용자 시작 형식. 앱은 `showRewarded()`를 버튼 탭에서만 부름. `placements.rewarded`: `home`, `game_completed`, `game_failed`, `maxRewardedPerDay: 5` |
+| 첫 광고 직전에 동의 | `consentTiming: 'first_ad'`(기본값). 위 조건을 처음 채운 전면 광고 차례에는 광고 대신 동의 창만 뜸(release-lessons #H) |
+
+전면 광고(`formats.interstitial`)는 Preset에서 꺼져 있습니다. 앱이 설정에서 켜면 위 기준이 그대로 적용됩니다. 출시한 앱들도 이 Preset 값 그대로 전면 광고를 켰습니다.
+
 ## 4. Preset 요약
 
 | Preset | mode | 기본 켜짐 | 비고 |

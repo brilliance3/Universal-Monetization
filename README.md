@@ -3,8 +3,9 @@
 게임·일반 앱·교육 앱·AI 서비스·웹 서비스에 공통으로 적용하는 **이용자 경험 우선** 광고·수익화 SDK입니다.
 광고를 많이 보여주는 것이 아니라, **서비스 운영비를 충당하는 최소한의 광고**를 안전하게 운영하는 것이 목표입니다.
 
-> 상태: **Phase 2 — v0.1.0, 실험 단계.** Capacitor용 AdMob + UMP/ATT Adapter가 있지만 **테스트 광고 전용이며 실기기 검증 전**입니다. 인앱결제·Firebase 연동은 아직 없습니다.
-> 정책 엔진 전체는 Mock Provider와 AdMob 플러그인 가짜 구현으로 자동 검증됩니다. 구현 현황은 [docs/implementation-plan.md](docs/implementation-plan.md)를 보세요.
+> 상태: **v0.5.0, 실험 단계.** 정책 엔진 전체는 Mock Provider와 SDK 가짜 구현(AdMob 플러그인, RevenueCat 등)으로 자동 검증됩니다.
+> - **실제 출시 앱:** 이 SDK v0.5.0(AdMob·RevenueCat 어댑터 포함)을 쓰는 게임(gravity_tetris, marblemaze 등)이 2026-12 TestFlight·Play 내부 테스트 빌드에서 실제 광고와 RevenueCat 결제 시트를 띄웠습니다(소유자 확인, [출시 교훈](docs/release-lessons.md)).
+> - **아직 아닌 것:** 결제 시트는 앱 자체의 구매 흐름이 띄운 것이라, 구매 뒤 이 어댑터가 권한을 반영하는지는 별도 확인이 필요합니다. 실기기 체크리스트(`bum test`, DEV-001~012, IAP-001~008)의 항목별 기록도 아직 없습니다. 구현 현황은 [docs/implementation-plan.md](docs/implementation-plan.md)를 보세요.
 
 ## 무엇이 다른가
 
@@ -81,7 +82,7 @@ bum disable --apply            # 광고 비활성화
 | `@brilliance/monetization-revenue-engine` | 운영비 충당률 계산, 사용자당 AI 원가 대비 수익, 규칙 기반 권고 |
 | `@brilliance/monetization-adapter-storage` | 메모리 / Web Storage / 비동기 KV 저장소 |
 | `@brilliance/monetization-adapter-mock` | 네트워크를 쓰지 않는 결정론적 Mock Provider |
-| `@brilliance/monetization-adapter-admob` | AdMob(Capacitor) Provider(보상형·전면·앱 오프닝·배너) + UMP/ATT ConsentAdapter (테스트 광고 강제, 실기기 미검증) |
+| `@brilliance/monetization-adapter-admob` | AdMob(Capacitor) Provider(보상형·전면·앱 오프닝·배너) + UMP/ATT ConsentAdapter (`testMode` 기본 true. 출시 앱의 TestFlight·Play 내부 테스트에서 실제 광고 표시 확인, 항목별 실기기 체크리스트는 미기록) |
 | `@brilliance/monetization-adapter-firebase` | Firebase Remote Config 소스 + PII 없는 Analytics 전달 (실제 프로젝트 미검증) |
 | `@brilliance/monetization-ssv` | AdMob 보상 서버 검증(SSV) — Node 서버용 (실제 콜백 미검증) |
 | `@brilliance/monetization-house-ads` | 자체 홍보 카탈로그 검증·선택·노출 상한 (`useCrossPromotion`이 사용) |

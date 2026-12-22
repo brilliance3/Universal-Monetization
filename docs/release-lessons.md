@@ -39,3 +39,6 @@ A–F, K–M, R은 로그인·Firebase·UI 문제라 이 SDK의 범위(광고·�
 | 동의 시점: 첫 광고 직전 | #H, gravity_tetris #52 | core `consentTiming` 기본값 `'first_ad'`, `ConsentAdapter.promptsUser`, `isConsentPending()`, `requestConsent()`. 시작 시 묻기는 `consentTiming: 'app_start'`. 실기기 확인 항목 DEV-012 |
 | Capacitor 플러그인 프록시 함정 | #G, marblemaze #47 | 어댑터는 이미 안전(플러그인을 돌려주지 않음). `then`을 가진 가짜 플러그인 회귀 테스트(`tests/integration/capacitor-proxy.test.ts`), provider-guide 작성 규칙 9 |
 | 광고 제거 상품 진단, 서버 스위치 심사 위험 | #I, #J, #N, #O; marblemaze #46, slide_puzzle_upgrade #24, tiny_brick_pals #22 | `adapter-revenuecat` `checkRemoveAdsOffer()`(개발용, reject 안 함, 상품 없으면 원인 `hints`). 연동 가이드 §6 "심사 위험", store-policies 2.1·5.6 행 |
+| 전면·보상형 빈도 기본값 | 소유자 결정(6개 앱 출시) | `casual-game` Preset에 이미 있음(결과 화면 뒤, 3판 + 10분, 쿨다운 10분, 보상형은 사용자 선택). 근거만 advertising-policy §3에 기록 |
+| 스토어 출시 체크리스트 | #J, #K, #N, #P, #S | verification-checklist §4b. 가격 예 $2.99 / ₩3,300 |
+| README 상태 | 소유자 확인 | gravity_tetris·marblemaze가 이 SDK v0.5.0을 씀(각 레포 package.json). 실제 광고·RevenueCat 결제 시트 표시만 반영하고, 어댑터 권한 반영과 체크리스트 항목은 미검증으로 둠 |
