@@ -152,3 +152,112 @@ export function createRevenueCatEntitlementSource(options: RevenueCatEntitlement
     } : {}),
   };
 }
+
+/** The parts of RevenueCat's `PurchasesPackage` that {@link checkRemoveAdsOffer} reads. */
+export interface RevenueCatPackageLike {
+  readonly identifier: string;
+  readonly product: { readonly identifier: string; readonly priceString: string };
+}
+
+/** The parts of RevenueCat's `PurchasesOffering` that {@link checkRemoveAdsOffer} reads. */
+export interface RevenueCatOfferingLike {
+  readonly identifier: string;
+  readonly availablePackages: readonly RevenueCatPackageLike[];
+}
+
+/** The parts of RevenueCat's `PurchasesOfferings` that {@link checkRemoveAdsOffer} reads. */
+export interface RevenueCatOfferingsLike {
+  readonly all: { readonly [key: string]: RevenueCatOfferingLike };
+  readonly current: RevenueCatOfferingLike | null;
+}
+
+export interface RemoveAdsOfferCheckOptions {
+  /** The `Purchases` plugin (or anything with `getOfferings()`), already configured by the app. */
+  plugin: { getOfferings(): Promise<RevenueCatOfferingsLike> };
+  /**
+   * Store product id(s) of the remove-ads purchase (App Store / Google Play), e.g. `"remove_ads"`.
+   * A Google Play subscription's `"product:base-plan"` identifier matches its product id.
+   */
+  productIds: string | readonly string[];
+  /** Offering to look in. Default: the current offering. */
+  offeringId?: string;
+  /** Default 8000 ms. */
+  timeoutMs?: number;
+}
+
+export type RemoveAdsOfferCheck =
+  | { status: 'available'; offeringId: string; packageId: string; productId: string; priceString: string }
+  | {
+      status: 'missing';
+      reason: 'no_current_offering' | 'offering_not_found' | 'product_not_in_offering';
+      offeringId?: string;
+      message: string;
+      /** Store-side causes seen in real submissions, to check one by one. */
+      hints: string[];
+    }
+  | { status: 'unavailable'; reason: 'error' | 'timeout' | 'unsupported' | 'invalid_options'; message: string };
+
+const OFFER_MISSING_MESSAGE =
+  'The remove-ads purchase is not offered by the store right now. If the app shows the "remove ads" button only when the product loads, '
+  + 'App Review cannot find it (App Review 2.1, incomplete information) or treats the feature as hidden (5.6). '
+  + 'Keep the entry point visible and show a "not available right now" state instead of hiding it.';
+
+/** Source: docs/release-lessons.md #J (App Store Connect) and #N (RevenueCat Android). */
+const OFFER_MISSING_HINTS: readonly string[] = [
+  'App Store Connect: the in-app purchase needs a review screenshot before it is "Ready to Submit"; sandbox then takes about 30 minutes to return it.',
+  'App Store Connect: save the sales regions in the availability dialog, or the product stays unavailable (AVAILABILITY_NEVER_SET).',
+  'App Store Connect: the first non-consumable purchase must be submitted together with an app version; a rejected submission cannot take new items (409), so cancel it and submit again.',
+  'RevenueCat: attach the product to a package of the offering you read (the current offering unless offeringId is set).',
+  'RevenueCat Android: Google service-account permissions can take up to about 36 hours to reach RevenueCat.',
+];
+
+function productMatches(productId: string, wanted: ReadonlySet<string>): boolean {
+  return wanted.has(productId) || wanted.has(productId.split(':')[0]!);
+}
+
+/**
+ * Development check: does the store currently offer the remove-ads purchase through RevenueCat?
+ *
+ * Call it in development or internal-test builds (e.g. on the settings screen) and log a `missing`
+ * result. It only reads offerings: it never starts a purchase. Never rejects.
+ * Source: docs/release-lessons.md #I, #J, #O (marblemaze #46, slide_puzzle_upgrade #24).
+ */
+export async function checkRemoveAdsOffer(options: RemoveAdsOfferCheckOptions): Promise<RemoveAdsOfferCheck> {
+  const ids = typeof options.productIds === 'string' ? [options.productIds] : [...(options.productIds ?? [])];
+  if (ids.length === 0 || ids.some((id) => typeof id !== 'string' || !ENTITLEMENT_ID_RE.test(id))) {
+    return { status: 'unavailable', reason: 'invalid_options', message: 'revenuecat: productIds must name at least one valid store product id' };
+  }
+  const { plugin } = options;
+  if (!plugin || typeof plugin.getOfferings !== 'function') {
+    return { status: 'unavailable', reason: 'unsupported', message: 'revenuecat: the plugin has no getOfferings()' };
+  }
+  const timeoutMs = options.timeoutMs ?? 8000;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let offerings: RevenueCatOfferingsLike;
+  try {
+    const timeout = new Promise<'timeout'>((resolve) => { timer = setTimeout(() => resolve('timeout'), timeoutMs); });
+    const answer = await Promise.race([plugin.getOfferings(), timeout]);
+    if (answer === 'timeout') return { status: 'unavailable', reason: 'timeout', message: `revenuecat: getOfferings() did not answer within ${timeoutMs} ms` };
+    if (typeof answer !== 'object' || answer === null) throw new Error('getOfferings() returned no offerings');
+    offerings = answer;
+  } catch (e) {
+    return { status: 'unavailable', reason: 'error', message: `revenuecat: ${e instanceof Error ? e.message : String(e)}` };
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+  }
+
+  const missing = (reason: 'no_current_offering' | 'offering_not_found' | 'product_not_in_offering', offeringId?: string): RemoveAdsOfferCheck => ({
+    status: 'missing', reason, ...(offeringId !== undefined ? { offeringId } : {}), message: OFFER_MISSING_MESSAGE, hints: [...OFFER_MISSING_HINTS],
+  });
+  const offering = options.offeringId !== undefined ? offerings.all?.[options.offeringId] : offerings.current;
+  if (!offering) return missing(options.offeringId !== undefined ? 'offering_not_found' : 'no_current_offering', options.offeringId);
+  const wanted = new Set(ids);
+  const packages = Array.isArray(offering.availablePackages) ? offering.availablePackages : [];
+  for (const p of packages) {
+    const productId = p?.product?.identifier;
+    if (typeof productId === 'string' && productMatches(productId, wanted)) {
+      return { status: 'available', offeringId: offering.identifier, packageId: p.identifier, productId, priceString: String(p.product.priceString ?? '') };
+    }
+  }
+  return missing('product_not_in_offering', offering.identifier);
+}

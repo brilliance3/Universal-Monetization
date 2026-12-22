@@ -8,6 +8,8 @@
 - The consent notice (Google UMP form, then Apple ATT) now waits for the first ad instead of the app start (`consentTiming: 'first_ad'`, the new default; `'app_start'` keeps the old behaviour). Until then no ad SDK starts and nothing is requested or preloaded; `check()` answers as if the user agreed so ad entry points stay visible; a rewarded ad the user taps shows after the notice; the first interstitial that is due is replaced by the notice once. Applies to consent adapters with `promptsUser: true` (the AdMob adapter on iOS/Android); web CMP readers are read at start as before. Source: docs/release-lessons.md #H, gravity_tetris #52.
 
 ### Added
+- `checkRemoveAdsOffer()` in `adapter-revenuecat`: a development check that the store currently offers the remove-ads product, with the store-side causes to check when it does not (App Review 2.1/5.6). Docs: Remote Config and build switches that turn ads or purchases on and off are an App Review risk (5.6). Source: docs/release-lessons.md #I, #J, #O.
+- Regression tests for thenable Capacitor plugin proxies (docs/release-lessons.md #G).
 - `Monetization.isConsentPending()`, `Monetization.requestConsent()`, `ConsentAdapter.promptsUser`, device check DEV-012.
 
 ## Unreleased — Phase 13

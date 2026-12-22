@@ -9,6 +9,7 @@
 | **원문** | 공식 원문 페이지를 직접 읽어 확인 |
 | **요약** | 공식 페이지에 접근하지 못해(이 작업 환경의 네트워크 정책이 support.google.com 등을 막음) 검색 결과 요약으로만 확인. 출시 전 원문 확인 필요 |
 | **2차** | 언론·업계 자료로만 확인 |
+| **심사** | 우리 앱이 실제 심사에서 받은 거절·정보 요청([release-lessons.md](release-lessons.md)) |
 
 ## 1. Apple App Store
 
@@ -21,6 +22,8 @@
 | 5.1.2(i) 개인정보를 서드파티 AI와 공유하기 전 명시적 허락 | 원문 | `ai.dataSharingConsentRequired` 기본 `true`(ai-service Preset). 끄면 **UM014** 경고 |
 | 1.3 / 5.1.4 Kids 카테고리: 서드파티 광고·분석 금지(사람이 검토한 맥락 광고 예외) | 원문 | 아동 대상(`privacy.audience: child_directed`) 또는 연령 신호 `child`이면 서드파티 광고 형식 금지(안전 하한선, **UM007** error) |
 | 2.5.18 광고는 연령 등급에 맞게, 전면 광고는 명확한 닫기, 광고 신고 수단 | 원문 | 닫기·신고 UI는 광고 SDK가 제공. 하우스 광고는 앱 UI 책임 |
+| 2.1 앱 완성도: 심사자가 기능을 찾지 못하면 정보 요청(로그인·계정 삭제·UGC 신고/차단·유료 기능의 실기기 녹화 요구) | 심사 | 스토어가 상품을 안 돌려줘 "광고 제거"가 안 보이면 2.1 위험. `checkRemoveAdsOffer()` 개발 진단([release-lessons #I·#K](release-lessons.md)) |
+| 5.6 개발자 행동 강령: 서버·빌드 스위치로 기능을 숨기거나 켜고 끄는 앱 | 심사 | Mazeblio·Puzzlory·Brickory 거절(#O). SDK는 Remote Config를 기본 연결하지 않고 결제 화면 원격 스위치 없음. 연동 가이드 §6 "심사 위험" |
 | ATT: 추적 전 허락 | 원문 | `createAdMobConsentAdapter({ requestTrackingAuthorization: true })`이면 UMP 다음에 ATT 요청. 거부 시 비개인화 |
 | Declared Age Range API (iOS 26.2+) | 원문 | `ageSignalFromRange()`로 `AgeSignal` 변환(아래 §5) |
 | Epic v. Apple: 2025-12-11 제9순회 항소법원 금지명령 유지, 2026-06-30 대법원 상고 허가, 2027-01-11 변론 | 2차 | 미국 외부 링크 규칙은 판결에 따라 바뀔 수 있음 |

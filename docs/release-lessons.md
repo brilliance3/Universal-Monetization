@@ -38,3 +38,4 @@ A–F, K–M, R은 로그인·Firebase·UI 문제라 이 SDK의 범위(광고·�
 | --- | --- | --- |
 | 동의 시점: 첫 광고 직전 | #H, gravity_tetris #52 | core `consentTiming` 기본값 `'first_ad'`, `ConsentAdapter.promptsUser`, `isConsentPending()`, `requestConsent()`. 시작 시 묻기는 `consentTiming: 'app_start'`. 실기기 확인 항목 DEV-012 |
 | Capacitor 플러그인 프록시 함정 | #G, marblemaze #47 | 어댑터는 이미 안전(플러그인을 돌려주지 않음). `then`을 가진 가짜 플러그인 회귀 테스트(`tests/integration/capacitor-proxy.test.ts`), provider-guide 작성 규칙 9 |
+| 광고 제거 상품 진단, 서버 스위치 심사 위험 | #I, #J, #N, #O; marblemaze #46, slide_puzzle_upgrade #24, tiny_brick_pals #22 | `adapter-revenuecat` `checkRemoveAdsOffer()`(개발용, reject 안 함, 상품 없으면 원인 `hints`). 연동 가이드 §6 "심사 위험", store-policies 2.1·5.6 행 |

@@ -147,6 +147,24 @@ async function handleAiRequest(userId: string, products: string[], units: number
 
 `RemoteConfigSource`(`{ id, fetch(): Promise<Record<string, string|number|boolean>> }`)를 넘기면 spec §11.1 키를 해석합니다. 키 하나라도 잘못되면 그 페이로드 전체를 무시하고 캐시/로컬 설정을 씁니다(`monetization_kill_switch`는 예외적으로 항상 존중). 앱이 원격으로 바뀌면 안 되는 값은 `lockedPolicy`에 두세요.
 
+> **심사 위험 (App Review 2.1 / 5.6)** — 서버 스위치(Remote Config, Firestore 플래그, `adsEnabled` 같은 값)나 빌드 플래그로 광고·결제 화면·광고 제거 같은 기능을 **켜고 끄지 마세요.** 근거는 실제 심사 결과입니다.
+> - Mazeblio·Puzzlory·Brickory가 이런 스위치 때문에 5.6으로 거절됐습니다. 심사 빌드와 출시 후 동작이 달라질 수 있는 숨은 기능으로 보기 때문입니다.
+> - 스토어 상품이 없어서 "광고 제거" 버튼이 안 보이면 2.1 정보 요청이 옵니다.
+>
+> 출처: [release-lessons #I·#O](release-lessons.md), marblemaze #46, slide_puzzle_upgrade #24, tiny_brick_pals #22.
+>
+> - 이 SDK는 Remote Config를 기본으로 연결하지 않습니다. `remoteConfig` 옵션을 넘길 때만 읽습니다(`createRemoteConfigSource`는 선택).
+> - 결제 화면을 원격으로 켜고 끄는 키는 없습니다. `bum remote-config` 템플릿은 현재 설정과 같은 값만 담습니다.
+> - 원격으로는 빈도·쿨다운을 더 엄격하게 하는 정도로만 쓰세요. 킬 스위치(`monetization_kill_switch`)는 장애 대응용 비상 수단입니다. 켜 둔 채 심사를 받지 마세요.
+> - 광고 제거 진입점은 항상 보이게 두고, 상품을 못 불러오면 "지금은 구매할 수 없어요" 상태를 보여 주세요. 개발·내부 테스트 빌드에서 `checkRemoveAdsOffer()`(`@brilliance/monetization-adapter-revenuecat`)로 스토어가 상품을 돌려주는지 확인할 수 있습니다. 상품이 없으면 `status: 'missing'`과 확인할 원인(`hints`)을 돌려줍니다.
+>
+> ```ts
+> if (import.meta.env.DEV) {
+>   const offer = await checkRemoveAdsOffer({ plugin: Purchases, productIds: 'remove_ads' });
+>   if (offer.status !== 'available') console.warn('[remove-ads]', offer.message, offer.status === 'missing' ? offer.hints : '');
+> }
+> ```
+
 ## 7. 검증 체크리스트
 
 자동:
