@@ -182,6 +182,12 @@ Phase 7은 PR #5로 병합되었고 버전 PR #6으로 모든 패키지가 0.3.0
 | 13.1 Dart·C# `AiUsageMeter` | 🟡 | `ports/dart/lib/usage.dart` `AiUsageMeter`, `ports/dotnet/.../UsageMeter.cs`: TS와 같은 저장 JSON, `load` 전 활동 병합(같은 날·같은 달만, 이른 동의 응답 우선, 크레딧 합산, 참조 200개), 더 새 버전·모르는 필드 보존, 손상 상태는 새로 시작, 저장소 오류 무시, 서버 사본 교체, 실패한 지급은 저장 안 함. 두 러너가 TS 계량기 단위 테스트와 같은 사례를 검사. 변이 검사(이른 크레딧 누락, 이른 동의 무시, 모르는 필드 누락, 지난 날 사용량 병합, 실패한 지급 저장)를 모두 잡음. 세션 연결 없음(앱이 서버 검증 후 `grant` 호출), Flutter 앱·Unity 에디터에서 실행 안 함, 게시 안 함 |
 | 13.2 검사 보강 | ✅ | "실패한 지급은 저장 안 함" 검사가 같은 시각에 실행돼 저장 여부를 구별하지 못하던 것을 TS 단위 테스트와 두 러너에서 고침(시계를 움직인 뒤 확인). Dart 상태 파서가 `dataSharingConsent` 키가 없는 상태를 받아들이던 TS와의 차이를 고침 |
 
+## Phase 14 — 실제 앱 6개 출시 교훈 반영 ([release-lessons.md](release-lessons.md))
+
+| 작업 | 상태 | 근거 / 남은 것 |
+| --- | --- | --- |
+| 14.1 동의는 첫 광고 직전에 | 🟡 | 출처 #H, gravity_tetris #52. core `consentTiming`(기본 `'first_ad'`), `ConsentAdapter.promptsUser`(AdMob UMP는 네이티브에서 true), `isConsentPending()`, `requestConsent()`. 대기 중에는 SDK 초기화·광고 요청·미리 로드 없음, `check()`는 동의를 가정해 답함, 보상형은 동의 뒤 표시, 전면은 이번만 동의로 대체, 기록 후 재실행 시 조용히 갱신. 통합 테스트 14개(`tests/integration/consent-timing.test.ts`). **SDK 경로는 실기기 미검증**(DEV-012). Dart·C#·Flutter 포트에는 반영 안 함(포트는 동의 상태를 앱이 넘김) |
+
 ## Phase 3–6 개요 (원 계획)
 
 | Phase | 내용 |

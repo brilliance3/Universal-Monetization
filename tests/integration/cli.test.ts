@@ -457,7 +457,9 @@ describe('bum test (device checklist)', () => {
     expect((await bum(dir, 'test', '--record', 'DEV-001', '--platform', 'ios', '--result', 'pass', '--by', 'qa@example.invalid')).code).toBe(EXIT.ERROR);
     expect(existsSync(join(dir, 'monetization.device-evidence.json'))).toBe(false);
     expect((await bum(dir, 'test', '--list')).stdout).toMatch(/DEV-008/);
-    expect(JSON.parse((await bum(dir, 'test', '--list', '--format', 'json')).stdout)).toHaveLength(11);
+    const list = JSON.parse((await bum(dir, 'test', '--list', '--format', 'json')).stdout) as { id: string; platforms: string[] }[];
+    expect(list).toHaveLength(12);
+    expect(list.find((i) => i.id === 'DEV-012')).toMatchObject({ platforms: ['android', 'ios'] });
     writeFileSync(join(dir, 'monetization.device-evidence.json'), '{"entries": 3}');
     expect((await bum(dir, 'test', '--platform', 'ios')).code).toBe(EXIT.ERROR);
   });

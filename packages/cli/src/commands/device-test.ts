@@ -26,6 +26,7 @@ export const DEVICE_CHECKLIST: readonly CheckItem[] = [
   { id: 'DEV-009', platforms: ['android'], title: 'AdMob App ID and manifest', how: 'App launches without the "missing APPLICATION_ID" crash; the Google sample app id is used in development builds only.' },
   { id: 'DEV-010', platforms: ['android', 'ios'], title: 'Remove-ads purchase', how: 'After restore/purchase of remove-ads, forced ads stop at once; opt-in rewarded ads behave per the preset.' },
   { id: 'DEV-011', platforms: ['android', 'ios'], title: 'Banner follows the policy', how: 'With banners enabled: the test banner appears only in configured placements, never covers game controls or the safe area, disappears as soon as gameplay, purchase or sign-in starts and comes back afterwards; it is gone after remove-ads.' },
+  { id: 'DEV-012', platforms: ['android', 'ios'], title: 'Consent notice at the first ad, not at launch', how: 'Fresh install: no UMP form or ATT prompt at launch and no ad SDK start in the log. The notice (UMP, then ATT on iOS) opens when the player taps a rewarded ad, or instead of the first interstitial that is due (no ad that time); ads follow from the next break. A relaunch does not show the notice again.' },
 ];
 
 export interface EvidenceEntry {

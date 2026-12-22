@@ -77,6 +77,8 @@ export function createAdMobConsentAdapter(options: AdMobConsentAdapterOptions): 
 
   const adapter: ConsentAdapter = {
     id: 'admob-ump',
+    // The UMP form and the ATT prompt are shown only by the native plugin.
+    promptsUser: native,
     async gather(gatherOptions?: ConsentGatherOptions): Promise<ConsentState> {
       if (!native) {
         // No UMP on the web build of the plugin: report unknown so the policy blocks

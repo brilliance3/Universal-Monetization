@@ -16,12 +16,12 @@ import {
 } from '@brilliance/monetization-config-schema';
 import { ContextTracker } from '@brilliance/monetization-context-engine';
 import { FrequencyController } from '@brilliance/monetization-frequency-controller';
-import { buildRequestOptions, evaluatePolicy, evaluatePrechecks, isChild, type PolicyInput } from '@brilliance/monetization-policy-engine';
+import { buildRequestOptions, evaluatePolicy, evaluatePrechecks, isChild, isThirdParty, isUserInitiated, type PolicyInput } from '@brilliance/monetization-policy-engine';
 import { RewardLedger, defaultIdGenerator, type CompletionOutcome, type RewardTransaction } from '@brilliance/monetization-reward-engine';
 import { createWebStorage } from '@brilliance/monetization-adapter-storage';
 import { EventBus, type EventHandler, type MonetizationEvent, type MonetizationEventType } from './events.js';
 import { ConfigState } from './config-state.js';
-import { ConsentManager } from './consent.js';
+import { ASSUMED_CONSENT, ConsentManager } from './consent.js';
 import { EntitlementStore } from './entitlements.js';
 import { PersistedState } from './persisted.js';
 import { ProviderRegistry, type ProviderSlot } from './providers.js';
@@ -128,7 +128,12 @@ export class Monetization {
       products: () => this.ents.value.products,
       showRewarded: (o) => this.showRewarded(o),
     });
-    this.consent = new ConsentManager(options.consent, this.timeouts.consentMs, options.initialConsent);
+    this.consent = new ConsentManager(
+      options.consent,
+      this.timeouts.consentMs,
+      options.initialConsent,
+      (options.consentTiming ?? 'first_ad') === 'first_ad' ? { storage: this.storage, storageKey: `${this.keyPrefix}consent:noticeShown:v1` } : undefined,
+    );
   }
 
   // ---- Lifecycle ----
@@ -140,11 +145,11 @@ export class Monetization {
   }
 
   private async doInitialize(): Promise<InitializeResult> {
-    await Promise.all([this.frequency.load(), this.ledger.load(), this.cfg.loadCached(), this.ents.loadCached(), this.ai.load()]);
+    await Promise.all([this.frequency.load(), this.ledger.load(), this.cfg.loadCached(), this.ents.loadCached(), this.ai.load(), this.consent.load()]);
     this.ai.setProducts(this.ents.value.products);
     this.applyConfig();
 
-    await Promise.all([this.refreshRemoteConfig(), this.consent.gather(this.age === 'under_age_of_consent' || this.age === 'child'), this.ents.refresh(this.online)]);
+    await Promise.all([this.refreshRemoteConfig(), this.consent.startup(this.underAgeOfConsent()), this.ents.refresh(this.online)]);
     if (this.opts.online === undefined) this.cleanups.push(watchConnectivity((online) => this.setOnline(online)));
     this.ents.subscribe();
     this.cleanups.push(() => this.ents.close());
@@ -180,6 +185,7 @@ export class Monetization {
     // the provider serving a format that the policy actually allowed.
     const c = this.cfg.config;
     if (isChild({ config: c, age: this.age })) return false;
+    if (this.consent.pending) return false;
     if (c.privacy.consentRequired && !this.consent.state.canRequestAds) return false;
     if (this.ents.value.adsRemoved) return false;
     return true;
@@ -283,6 +289,40 @@ export class Monetization {
     return { status, consent: this.consent.get() };
   }
 
+  private underAgeOfConsent(): boolean {
+    return this.age === 'under_age_of_consent' || this.age === 'child';
+  }
+
+  /**
+   * True while the consent notice is waiting for the first ad (`consentTiming: 'first_ad'`, the
+   * default, with an adapter that prompts the user). Meanwhile no ad is requested and no ad SDK
+   * starts; {@link check} answers as if the user had agreed, so the app can still offer an ad.
+   */
+  isConsentPending(): boolean {
+    return this.consent.pending;
+  }
+
+  /**
+   * Show the consent notice now (e.g. from an "ads & privacy" onboarding screen of the app's own).
+   * Ads call this by themselves when the notice is pending. Never rejects.
+   */
+  async requestConsent(): Promise<ConsentState> {
+    const state = await this.consent.ask(this.underAgeOfConsent());
+    this.emit('state_changed', { detail: 'consent' });
+    return state;
+  }
+
+  /** The notice is pending and this format would be requested from a third party. */
+  private noticeGates(format: AdFormat): boolean {
+    return this.consent.pending && isThirdParty(format);
+  }
+
+  /** The decision returned while (or because) the notice stands in for an ad. */
+  private noticeDecision(format: AdFormat, reason: string): PolicyDecision {
+    const d = evaluatePolicy({ ...this.policyInput(format, true), provider: this.providers.stateSync(format) });
+    return { ...d, allowed: false, code: 'CONSENT_REQUIRED', step: 'privacy', reason };
+  }
+
   setAge(age: AgeSignal): void {
     this.age = age;
     this.emit('state_changed', { detail: 'age' });
@@ -312,7 +352,8 @@ export class Monetization {
 
   // ---- Policy ----
 
-  private policyInput(format: AdFormat): PolicyInput {
+  /** @param assumeConsent Evaluate as if the pending notice had been answered with "agree". */
+  private policyInput(format: AdFormat, assumeConsent = false): PolicyInput {
     this.creditUsage();
     const freq = this.cfg.config.frequency;
     return {
@@ -321,7 +362,7 @@ export class Monetization {
       config: this.cfg.config,
       killSwitch: this.cfg.resolved.killSwitch,
       runtimeEnabled: this.runtimeEnabled && !this.disposed,
-      consent: this.consent.state,
+      consent: assumeConsent ? ASSUMED_CONSENT : this.consent.state,
       age: this.age,
       entitlements: this.ents.value,
       newUser: this.frequency.checkNewUser(freq),
@@ -337,7 +378,8 @@ export class Monetization {
    * to render an "watch ad for reward" button.
    */
   check(format: AdFormat): PolicyDecision {
-    const input = this.policyInput(format);
+    // While the notice waits for the first ad, answer as if the user agreed: showing asks first.
+    const input = this.policyInput(format, this.noticeGates(format));
     const pre = evaluatePrechecks(input);
     if (pre) return this.recordDecision(pre);
     if (!this.initialized) return this.recordDecision(evaluatePolicy({ ...input, provider: { available: false, suspended: false, supports: true, ready: null } }));
@@ -347,6 +389,7 @@ export class Monetization {
   /** Full decision including provider readiness (step 7). Never rejects. */
   async canShow(format: AdFormat): Promise<PolicyDecision> {
     if (!this.initialized) await this.initialize();
+    if (this.noticeGates(format)) return this.check(format); // no provider start before the notice
     const input = this.policyInput(format);
     const pre = evaluatePrechecks(input);
     if (pre) return this.recordDecision(pre);
@@ -365,6 +408,7 @@ export class Monetization {
 
   async preload(format: AdFormat, options: ShowOptions = {}): Promise<boolean> {
     if (!this.initialized) await this.initialize();
+    if (this.noticeGates(format)) return false; // nothing is loaded before the notice
     const input = { ...this.policyInput(format), adShowing: false, frequency: { ok: true }, newUser: { ok: true } };
     const pre = evaluatePrechecks(input);
     if (pre || !this.online) return false; // never load ads that could not be shown (cost & privacy)
@@ -411,6 +455,15 @@ export class Monetization {
       requestId: null, status: 'blocked', decision, transactionId: null, rewardOutcome: 'not_started', rewardGranted: false, verificationRef: null,
     });
     if (!this.initialized) await this.initialize();
+
+    if (this.noticeGates(format)) {
+      // The first ad that would be shown brings the consent notice; nothing is asked where no ad could be shown.
+      const assumed = evaluatePrechecks(this.policyInput(format, true));
+      if (assumed) return blocked(this.recordDecision(assumed));
+      await this.requestConsent();
+      // An ad the user did not ask for gives way to the notice this once.
+      if (!isUserInitiated(format)) return blocked(this.recordDecision(this.noticeDecision(format, 'the consent notice was shown instead of this ad; ads start from the next opportunity')));
+    }
 
     // Steps 1–6 and lock acquisition happen synchronously, so concurrent calls can't both pass.
     const input = this.policyInput(format);
@@ -479,6 +532,7 @@ export class Monetization {
   async showBanner(options: ShowOptions = {}): Promise<ShowResult> {
     if (!this.initialized) await this.initialize();
     this.bannerWanted = { ...options };
+    if (this.noticeGates('banner') && !evaluatePrechecks({ ...this.policyInput('banner', true), adShowing: false })) await this.requestConsent();
     return (await this.reconcileBanner(true)) ?? { requestId: null, status: 'blocked', decision: this.check('banner') };
   }
 
@@ -517,6 +571,10 @@ export class Monetization {
     if (this.disposed || !this.bannerWanted) {
       await this.takeDownBanner('removed');
       return null;
+    }
+    if (this.noticeGates('banner')) {
+      const assumed = evaluatePrechecks({ ...this.policyInput('banner', true), adShowing: false });
+      return blocked(assumed ?? this.noticeDecision('banner', 'waiting for the consent notice'));
     }
     const pre = this.bannerPrecheck();
     if (pre) {

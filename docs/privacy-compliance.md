@@ -34,7 +34,7 @@
 | --- | --- |
 | 정책 엔진의 동의·아동 차단 로직 | ✅ 단위·통합 테스트 |
 | 동의 전 네트워크 요청 0건 | 🟡 Mock 기준 검증(Playwright가 외부 요청 없음을 확인). AdMob Adapter는 `canRequestAds` 전 SDK 초기화·광고 요청 호출 0회를 가짜 플러그인으로 확인. 실제 SDK의 네트워크 동작은 실기기 프록시 검증 필요(`bum test` DEV-002) |
-| UMP / ATT 연동 | 🟡 구현(Capacitor, `createAdMobConsentAdapter`): UMP 폼 → iOS ATT(미결정·광고 가능·동의 연령 이상일 때만), 개인정보 옵션 폼 재진입. 실기기 미검증 |
+| UMP / ATT 연동 | 🟡 구현(Capacitor, `createAdMobConsentAdapter`): UMP 폼 → iOS ATT(미결정·광고 가능·동의 연령 이상일 때만), 개인정보 옵션 폼 재진입. 기본은 첫 광고 직전에 묻고, 그 전에는 SDK 초기화·광고 요청 없음(`consentTiming`, [release-lessons #H](release-lessons.md)). SDK 자체는 실기기 미검증(DEV-012) |
 | Analytics 이벤트에 개인정보 없음 | ✅ 단위·통합 테스트(허용 값 외 폐기, 식별자 미전송). 실제 Firebase 프로젝트에서는 미검증 |
 | 웹 광고(AdSense) 동의 전 스크립트 미로드·아동 요청 거부 | 🟡 가짜 런타임 단위 테스트. 실제 Google 스크립트 미검증 |
 | 자체 홍보의 아동 제한(childSafe 항목만) | ✅ 단위 테스트(`useCrossPromotion`) |

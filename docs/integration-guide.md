@@ -74,6 +74,20 @@ monetization.setAge('adult');            // 'unknown' | 'child' | 'under_age_of_
 await monetization.setEntitlements({ adsRemoved: true, source: 'store' }); // 광고 제거 구매
 ```
 
+### 동의를 묻는 시점 (기본: 첫 광고 직전)
+
+UMP 양식과 iOS ATT처럼 사용자에게 창을 띄우는 동의 어댑터(`promptsUser: true`, `createAdMobConsentAdapter`)는 **앱 시작이 아니라 첫 광고를 보여 주기 직전에** 묻습니다(`consentTiming: 'first_ad'`, 기본값). 근거: 실제 앱 6개 출시에서 소유자가 시작 시 동의 창을 원하지 않았음([release-lessons #H](release-lessons.md), gravity_tetris #52).
+
+- 묻기 전에는 광고 SDK를 시작하지 않고, 광고를 요청하지 않으며, 미리 로드(`preload`)도 하지 않습니다.
+- `check()`는 "사용자가 동의하면 허용될지"로 답합니다. 그래서 보상형 버튼 같은 광고 진입점을 그대로 보여 줄 수 있습니다. `isConsentPending()`으로 대기 중인지 알 수 있습니다.
+- 사용자가 고른 보상형 광고를 누르면 동의 창이 먼저 뜨고, 이어서 광고를 보여 줍니다.
+- 사용자가 고르지 않은 광고(전면, 앱 오프닝)가 나올 차례면 **이번에는 광고 대신 동의 창만** 띄웁니다. 결과는 `blocked`, `CONSENT_REQUIRED`입니다. 광고는 다음 기회부터 나옵니다.
+- 배너를 요청하면 동의 창을 띄운 뒤 배너를 놓습니다.
+- 게임 진행 중, 아동, 광고 제거 구매자처럼 어차피 광고가 나갈 수 없는 경우에는 동의 창도 띄우지 않습니다.
+- 한 번 동의 창을 보여 주면 기기에 기록합니다. 다음 실행부터는 시작할 때 조용히 동의 상태를 갱신합니다(UMP가 필요하다고 판단할 때만 양식이 다시 뜹니다).
+- 앱의 자체 안내 화면에서 바로 물으려면 `await monetization.requestConsent()`를 호출하세요. 시작할 때 묻던 예전 방식은 `consentTiming: 'app_start'`입니다.
+- 웹 CMP 어댑터(`adapter-tcf`)처럼 저장된 선택만 읽는 어댑터는 시작할 때 읽습니다.
+
 - 광고 제거 구매자는 강제 광고를 보지 않습니다. 보상형은 `entitlements.keepRewardedForPremium`(대부분의 Preset에서 true)에 따라 선택적으로 유지됩니다.
 - 권한은 로컬에 캐시되어 오프라인에서도 프리미엄 사용자가 광고를 보지 않습니다.
 - `EntitlementSource`를 넘기면 `initialize()`와 `restorePurchases()`가 그것을 사용합니다.

@@ -12,6 +12,8 @@ function make(platform: 'android' | 'ios', age?: 'under_age_of_consent' | 'adult
     preset: 'casual-game',
     provider: createAdMobProvider({ plugin, platform, rewardGraceMs: 10 }),
     consent: createAdMobConsentAdapter({ plugin, platform }),
+    // These cases check consent gathered at start; the default (first ad) is in consent-timing.test.ts.
+    consentTiming: 'app_start',
     storage: createMemoryStorage(),
     clock: createManualClock(),
     online: true,
