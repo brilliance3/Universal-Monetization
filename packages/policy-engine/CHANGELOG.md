@@ -1,5 +1,13 @@
 # @brilliance/monetization-policy-engine
 
+## 0.6.0
+
+### Patch Changes
+
+- Updated dependencies [bcd9430]
+  - @brilliance/monetization-config-schema@0.6.0
+  - @brilliance/monetization-context-engine@0.6.0
+
 ## 0.5.0
 
 ### Patch Changes
