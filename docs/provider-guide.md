@@ -36,6 +36,18 @@ interface MonetizationProvider {
 6. **공개 식별자만.** 서버 키·보고서 API 자격 증명을 Adapter에 넣지 마세요.
 7. **지속형 형식(`PERSISTENT_FORMATS`, 현재 `banner`)**: `show()`는 배너가 자리 잡고 첫 로드가 끝나면 `completed`로 resolve합니다(닫힘을 기다리지 않음). 로드 실패 시 배너 뷰를 스스로 제거하고 `no_fill`/`failed`를 반환합니다. `hide(format)`을 반드시 구현하세요. `hide`가 없는 Provider는 Core가 banner에 선택하지 않습니다(계약 키트가 검사). 배너의 반복 노출은 빈도 예산에 넣지 않으므로 `impressionRecorded`는 false로 둡니다.
 8. 공급자 SDK 초기화는 Core가 결정합니다(동의·아동·프리미엄이면 지연). `initialize()`에서 광고를 미리 로드하지 마세요.
+9. **Capacitor 플러그인 객체를 async 함수나 Promise로 그대로 돌려주지 마세요.** Capacitor 플러그인 프록시는 `then`을 포함한 모든 속성에 메서드를 돌려줍니다. 그래서 `async () => plugin`이나 `Promise.resolve(plugin)`은 플러그인을 Promise로 취급해 `await`가 영원히 끝나지 않습니다. 구매·광고가 멈추는 증상으로 나타납니다. 플러그인을 동적으로 불러온다면 필요한 메서드만 `bind`해 감싼 일반 객체를 돌려주세요. 출처: [release-lessons #G](release-lessons.md), marblemaze #47 `plainPurchases()`.
+
+   ```ts
+   // ✗ const load = async () => (await import('@revenuecat/purchases-capacitor')).Purchases;
+   // ✓
+   const load = async () => {
+     const { Purchases } = await import('@revenuecat/purchases-capacitor');
+     return { getCustomerInfo: Purchases.getCustomerInfo.bind(Purchases), restorePurchases: Purchases.restorePurchases.bind(Purchases) };
+   };
+   ```
+
+   이 레포의 `adapter-admob`과 `adapter-revenuecat`은 플러그인을 인자로 받아 메서드만 호출하고 돌려주지 않습니다. `tests/integration/capacitor-proxy.test.ts`가 `then`을 가진 가짜 플러그인으로 이를 확인합니다.
 
 ## Core가 대신 해 주는 것
 
