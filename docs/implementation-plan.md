@@ -187,6 +187,8 @@ Phase 7은 PR #5로 병합되었고 버전 PR #6으로 모든 패키지가 0.3.0
 | 작업 | 상태 | 근거 / 남은 것 |
 | --- | --- | --- |
 | 14.1 동의는 첫 광고 직전에 | 🟡 | 출처 #H, gravity_tetris #52. core `consentTiming`(기본 `'first_ad'`), `ConsentAdapter.promptsUser`(AdMob UMP는 네이티브에서 true), `isConsentPending()`, `requestConsent()`. 대기 중에는 SDK 초기화·광고 요청·미리 로드 없음, `check()`는 동의를 가정해 답함, 보상형은 동의 뒤 표시, 전면은 이번만 동의로 대체, 기록 후 재실행 시 조용히 갱신. 통합 테스트 14개(`tests/integration/consent-timing.test.ts`). **SDK 경로는 실기기 미검증**(DEV-012). Dart·C#·Flutter 포트에는 반영 안 함(포트는 동의 상태를 앱이 넘김) |
+| 14.2 Capacitor 플러그인 프록시(thenable) | ✅ | 출처 #G, marblemaze #47. 어댑터 코드는 이미 안전. `then`을 가진 가짜 플러그인 회귀 테스트, provider-guide 규칙 9 |
+| 14.3 광고 제거 상품 진단 + 서버 스위치 심사 위험 | 🟡 | 출처 #I·#J·#O. `checkRemoveAdsOffer()` 단위·계약 테스트 완료, 실제 RevenueCat·스토어 미검증. 문서: 연동 가이드 §6, store-policies 2.1·5.6 |
 
 ## Phase 3–6 개요 (원 계획)
 
