@@ -1,5 +1,12 @@
 # @brilliance/monetization-house-ads
 
+## 0.6.0
+
+### Patch Changes
+
+- Updated dependencies [bcd9430]
+  - @brilliance/monetization-config-schema@0.6.0
+
 ## 0.5.0
 
 ### Patch Changes

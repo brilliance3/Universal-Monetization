@@ -1,5 +1,24 @@
 # @brilliance/monetization
 
+## 0.6.0
+
+### Minor Changes
+
+- bcd9430: Ask for consent (UMP + ATT) right before the first ad instead of at app start. New default `consentTiming: 'first_ad'`; `'app_start'` keeps the previous behaviour. Adds `isConsentPending()`, `requestConsent()`, `ConsentAdapter.promptsUser` and device check DEV-012. Source: docs/release-lessons.md #H.
+
+### Patch Changes
+
+- Updated dependencies [bcd9430]
+  - @brilliance/monetization-config-schema@0.6.0
+  - @brilliance/monetization-adapter-mock@0.6.0
+  - @brilliance/monetization-adapter-storage@0.6.0
+  - @brilliance/monetization-context-engine@0.6.0
+  - @brilliance/monetization-frequency-controller@0.6.0
+  - @brilliance/monetization-house-ads@0.6.0
+  - @brilliance/monetization-policy-engine@0.6.0
+  - @brilliance/monetization-reward-engine@0.6.0
+  - @brilliance/monetization-usage-engine@0.6.0
+
 ## 0.5.0
 
 ### Minor Changes

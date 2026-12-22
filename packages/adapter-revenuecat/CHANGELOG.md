@@ -1,5 +1,16 @@
 # @brilliance/monetization-adapter-revenuecat
 
+## 0.6.0
+
+### Minor Changes
+
+- 3661c4a: Add `checkRemoveAdsOffer()`: a development check that RevenueCat currently offers the remove-ads product, returning the store-side causes to check when it does not (App Review 2.1/5.6). Never rejects; reads offerings only. Source: docs/release-lessons.md #I, #J, #O.
+
+### Patch Changes
+
+- Updated dependencies [bcd9430]
+  - @brilliance/monetization-config-schema@0.6.0
+
 ## 0.5.0
 
 ### Minor Changes
