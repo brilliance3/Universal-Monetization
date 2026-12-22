@@ -15,7 +15,7 @@ Firebase)으로만 실행됩니다. 아래 항목은 **사람이 실제 기기·
 
 ## 1. AdMob (Capacitor, Android·iOS)
 
-`bum test --list`의 DEV-001~DEV-011이 기준입니다. 플랫폼마다 따로 기록합니다.
+`bum test --list`의 DEV-001~DEV-012가 기준입니다. 플랫폼마다 따로 기록합니다.
 
 | ID | 확인 | 기대 결과 |
 | --- | --- | --- |
@@ -29,6 +29,7 @@ Firebase)으로만 실행됩니다. 아래 항목은 **사람이 실제 기기·
 | DEV-008 (iOS) | ATT 순서 | UMP 다음에만 ATT, 문구는 `NSUserTrackingUsageDescription`, 거부해도 비개인화 광고 |
 | DEV-009 (Android) | App ID·manifest | "missing APPLICATION_ID" 크래시 없음, 개발 빌드는 샘플 App ID |
 | DEV-010 | 광고 제거 구매 | 구매/복원 즉시 강제 광고 중단, 보상형은 Preset대로 |
+| DEV-012 | 동의는 첫 광고 직전에 | 새 설치: 시작 시 UMP·ATT 창 없음, 로그에 광고 SDK 시작 없음. 보상형을 누르면 동의 창(iOS는 UMP 다음 ATT) 뒤 광고, 첫 전면 광고 차례에는 광고 대신 동의 창만, 다음 기회부터 광고. 재실행 시 다시 묻지 않음([release-lessons #H](release-lessons.md)) |
 | DEV-011 | 배너가 정책을 따름 | 설정한 화면에서만 테스트 배너, 조작부·안전 영역을 가리지 않음, 게임 진행·결제·로그인 시작 즉시 사라지고 끝나면 다시 표시, 광고 제거 후 사라짐 |
 
 추가로 확인(기록 양식의 "AdMob 추가" 행): 영수증·SSV를 켠 경우 서버 콜백 수신(§5 FB-004), 노출 수익(`paid` 이벤트) 값이 Analytics에 들어가는지.

@@ -45,6 +45,16 @@ export interface CreateMonetizationOptions {
   clock?: Clock;
   remoteConfig?: RemoteConfigSource;
   consent?: ConsentAdapter;
+  /**
+   * When a consent adapter that shows a form or prompt (`promptsUser`, e.g. Google UMP + Apple ATT)
+   * is first asked. Default `'first_ad'`: nothing is asked at app start and no ad SDK starts; the
+   * notice opens right before the first ad that would otherwise be shown. A rewarded ad the user
+   * chose then follows the notice; an ad the user did not ask for (interstitial, app open) is
+   * replaced by the notice this once, and ads start from the next opportunity. Once the notice has
+   * been shown on this device, later starts refresh consent quietly at start.
+   * `'app_start'` asks during `initialize()`.
+   */
+  consentTiming?: 'first_ad' | 'app_start';
   initialConsent?: ConsentState;
   entitlementSource?: EntitlementSource;
   age?: AgeSignal;

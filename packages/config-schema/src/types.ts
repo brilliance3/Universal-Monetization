@@ -400,6 +400,13 @@ export interface ConsentGatherOptions {
 
 export interface ConsentAdapter {
   readonly id: string;
+  /**
+   * True when `gather()` may put a form or a system prompt in front of the user (Google UMP,
+   * Apple ATT). The core then waits for the first ad before calling it, unless the app chose
+   * `consentTiming: 'app_start'`. Adapters that only read a choice stored elsewhere (a web CMP)
+   * leave it unset and are read at start.
+   */
+  readonly promptsUser?: boolean;
   /** Gather / refresh consent (e.g. Google UMP, then ATT). Should resolve; a rejection is treated as "no consent". */
   gather(options?: ConsentGatherOptions): Promise<ConsentState>;
   /**

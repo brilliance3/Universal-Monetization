@@ -2,6 +2,14 @@
 
 이 프로젝트는 [Semantic Versioning](https://semver.org/)과 [Changesets](https://github.com/changesets/changesets)를 사용합니다.
 
+## Unreleased — Phase 14 (lessons from six shipped apps)
+
+### Changed
+- The consent notice (Google UMP form, then Apple ATT) now waits for the first ad instead of the app start (`consentTiming: 'first_ad'`, the new default; `'app_start'` keeps the old behaviour). Until then no ad SDK starts and nothing is requested or preloaded; `check()` answers as if the user agreed so ad entry points stay visible; a rewarded ad the user taps shows after the notice; the first interstitial that is due is replaced by the notice once. Applies to consent adapters with `promptsUser: true` (the AdMob adapter on iOS/Android); web CMP readers are read at start as before. Source: docs/release-lessons.md #H, gravity_tetris #52.
+
+### Added
+- `Monetization.isConsentPending()`, `Monetization.requestConsent()`, `ConsentAdapter.promptsUser`, device check DEV-012.
+
 ## Unreleased — Phase 13
 
 ### Added
