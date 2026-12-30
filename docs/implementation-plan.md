@@ -191,6 +191,17 @@ Phase 7은 PR #5로 병합되었고 버전 PR #6으로 모든 패키지가 0.3.0
 | 14.3 광고 제거 상품 진단 + 서버 스위치 심사 위험 | 🟡 | 출처 #I·#J·#O. `checkRemoveAdsOffer()` 단위·계약 테스트 완료, 실제 RevenueCat·스토어 미검증. 문서: 연동 가이드 §6, store-policies 2.1·5.6 |
 | 14.4 빈도 기본값 근거 · 출시 체크리스트 · README 상태 | ✅ | 문서만. Preset 값은 이미 같아 바꾸지 않음. verification-checklist §4b, advertising-policy §3, README 상태(실제 근거가 있는 범위만) |
 
+## Phase 15 — BADS 연동 업그레이드 (BUM-01~06, [reports/bads-upgrade-evidence.md](../reports/bads-upgrade-evidence.md))
+
+| 작업 | 상태 | 근거 / 남은 것 |
+| --- | --- | --- |
+| BUM-01 버전·BO 계약 | ✅ | BO 잠금 0.6.0/`02029ef` = 패키지·태그. README 0.5.0 표기 수정. `tests/contract/bads-consumers.test.ts`(BO 어댑터·AppPilot 읽기 재현). BO 잠금 변경 없음 |
+| BUM-02 권한 E2E | 🟡 | `setAccount`(전환 전 응답·미확인 푸시 무시), 웹훅 기록(`handleRevenueCatWebhook`). 시나리오는 가짜 RevenueCat·픽스처로만 통과. **실제 영수증 검증·실기기(IAP-001~010) 미실행**. Dart·C# 포트에 `setAccount` 없음 |
+| BUM-03 동의·연령·구독자·오프라인 정책 | 🟡 | `tests/integration/policy-matrix.test.ts`(Mock Provider). 실기기 DEV-002/005/007/010 미실행 |
+| BUM-04 검증 수익 내보내기 | 🟡 | `bum revenue-export`. 픽스처로만 검증, 실제 RevenueCat 웹훅 데이터 미확인. AppPilot 소비자 미연결 |
+| BUM-05 실험 제안 | ✅ | `bum experiment` 제안·거부 규칙·readback. 실제 Remote Config 게시는 하지 않음(소유자 몫) |
+| BUM-06 BADS 증거 전달 | 🟡 | `bum evidence` 보고서 + envelope. BO·BAA·BAP 소비자는 아직 이 보고서를 읽지 않음(BO `allowedCommands`는 `audit`만) |
+
 ## Phase 3–6 개요 (원 계획)
 
 | Phase | 내용 |

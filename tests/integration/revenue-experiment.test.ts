@@ -78,7 +78,9 @@ describe('bum experiment (BUM-05)', () => {
 
   it.each([
     [['--set', 'interstitial_cooldown_seconds=5'], /safety|cooldown|minimum|at least/i],
-    [['--set', 'banner_enabled=true'], /added? a feature after review|shipped config has banner off/],
+    [['--set', 'banner_enabled=true'], /shipped config has banner off/],
+    [['--set', 'interstitial_enabled=1'], /shipped config has interstitial off/],
+    [['--set', 'new_user_minimum_sessions=0', '--set', 'new_user_minimum_usage_seconds=0'], /lowering new-user protection/],
     [['--set', 'new_user_protection_enabled=false'], /new-user protection/],
     [['--set', 'price_tier=2'], /unknown Remote Config key/],
     [['--set', 'interstitial_max_per_day=2', '--share', '80'], /--share/],
@@ -93,7 +95,7 @@ describe('bum experiment (BUM-05)', () => {
   it('readback: matches the published condition value, flags a difference', async () => {
     const d = dir();
     await bum(d, ...base, '--set', 'interstitial_max_per_day=2');
-    const tpl = (v: string) => ({ parameterGroups: { universal_monetization: { parameters: { interstitial_max_per_day: { defaultValue: { value: '4' }, conditionalValues: { exp_fewer_int: { value: v } } } } } } });
+    const tpl = (v: string) => ({ parameterGroups: { universal_monetization: { parameters: { interstitial_max_per_day: { defaultValue: { value: '3' }, conditionalValues: { exp_fewer_int: { value: v } } } } } } });
     writeFileSync(join(d, 'rc.json'), JSON.stringify(tpl('2')));
     const ok = await bum(d, 'experiment', '--readback', 'rc.json', '--proposal', 'reports/experiment-fewer-int.json', '--condition', 'exp_fewer_int', '--format', 'json');
     expect(ok.code, ok.stderr).toBe(EXIT.OK);
@@ -101,7 +103,12 @@ describe('bum experiment (BUM-05)', () => {
     writeFileSync(join(d, 'rc.json'), JSON.stringify(tpl('6')));
     const bad = await bum(d, 'experiment', '--readback', 'rc.json', '--proposal', 'reports/experiment-fewer-int.json', '--condition', 'exp_fewer_int');
     expect(bad.code).toBe(EXIT.VIOLATION);
-    expect(bad.stdout).toMatch(/expected 2, live 6/);
+    expect(bad.stdout).toMatch(/test group\): expected 2, live 6/);
+    // Published as the default (every user) instead of under the condition: not a match.
+    writeFileSync(join(d, 'all.json'), JSON.stringify({ parameterGroups: { universal_monetization: { parameters: { interstitial_max_per_day: { defaultValue: { value: '2' } } } } } }));
+    const all = await bum(d, 'experiment', '--readback', join(d, 'all.json'), '--proposal', join(d, 'reports/experiment-fewer-int.json'), '--condition', 'exp_fewer_int', '--format', 'json');
+    expect(all.code).toBe(EXIT.VIOLATION);
+    expect(all.json().mismatches.map((m: { scope: string }) => m.scope).sort()).toEqual(['condition', 'default']);
     expect((await bum(d, 'experiment', '--readback', 'rc.json', '--proposal', 'reports/experiment-fewer-int.json')).code).toBe(EXIT.ERROR);
   });
 });

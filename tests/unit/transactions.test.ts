@@ -44,7 +44,16 @@ describe('IAP revenue from RevenueCat events (BUM-04)', () => {
   it('only sandbox events: no revenue at all', () => {
     const p = parseRevenueCatEvents([{ event: { id: 's', type: 'INITIAL_PURCHASE', environment: 'SANDBOX', price: 9, currency: 'USD', price_in_purchased_currency: 9 } }]);
     const s = p.ok ? summarizeTransactions(p.value) : null;
-    expect(s).toMatchObject({ production: 0, sandboxExcluded: 1, byCurrency: [], usd: { gross: { value: 0 } } });
+    expect(s).toMatchObject({ production: 0, sandboxExcluded: 1, byCurrency: [], usd: { gross: { value: null, basis: 'unknown' }, net: { value: null, basis: 'unknown' } } });
+  });
+
+  it('a refund without a price is still a refund and makes net unknown', () => {
+    const p = parseRevenueCatEvents([
+      { id: 'c', type: 'INITIAL_PURCHASE', environment: 'PRODUCTION', transaction_id: 't', currency: 'USD', price: 5, price_in_purchased_currency: 5, takehome_percentage: 0.85, event_timestamp_ms: 0 },
+      { id: 'r', type: 'CANCELLATION', cancel_reason: 'CUSTOMER_SUPPORT', environment: 'PRODUCTION', transaction_id: 't', currency: 'USD', event_timestamp_ms: 1 },
+    ]);
+    const s = p.ok ? summarizeTransactions(p.value) : null;
+    expect(s?.byCurrency[0]).toMatchObject({ charges: 1, refunds: 1, refunded: { value: null, basis: 'unknown' }, net: { value: null, basis: 'unknown' } });
   });
 
   it('JSON Lines input and invalid items', () => {

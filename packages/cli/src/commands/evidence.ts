@@ -47,6 +47,8 @@ export interface BadsEnvelope {
   mode: 'actual' | 'not-run';
   status: SectionStatus;
   sections: Array<Pick<EvidenceSection, 'id' | 'status' | 'mode'>>;
+  /** Platforms the device sections were evaluated for. */
+  platforms: DevicePlatform[];
   evidence: ArtifactDigest[];
   limitations: string[];
   generatedAt: string;
@@ -84,8 +86,11 @@ export function overallStatus(statuses: SectionStatus[]): SectionStatus {
   return 'unknown';
 }
 
-// Only what a reviewer needs: no free-text notes (they may hold personal data) and no tester e-mail (rejected at record time).
-const redact = (i: ItemResult) => ({ id: i.id, platform: i.platform, status: i.status, ...(i.evidence ? { verifiedAt: i.evidence.verifiedAt, verifiedBy: i.evidence.verifiedBy, ...(i.evidence.device ? { device: i.evidence.device } : {}) } : {}) });
+// Only what a reviewer needs: no free-text notes (they may hold personal data). E-mail addresses are rejected at
+// record time; a hand-edited file may still hold one, so anything shaped like an address is masked here too.
+const EMAIL = /[^\s@]+@[^\s@]+\.[^\s@]+/g;
+const mask = (v: string) => v.replace(EMAIL, '[redacted]');
+const redact = (i: ItemResult) => ({ id: i.id, platform: i.platform, status: i.status, ...(i.evidence ? { verifiedAt: i.evidence.verifiedAt, verifiedBy: mask(i.evidence.verifiedBy), ...(i.evidence.device ? { device: mask(i.evidence.device) } : {}) } : {}) });
 
 function checklistSection(id: 'consent' | 'entitlement' | 'device', ids: readonly string[] | null, all: ItemResult[], platforms: DevicePlatform[], extra: string[]): EvidenceSection {
   const items = ids ? all.filter((i) => ids.includes(i.id)) : all;
@@ -109,15 +114,17 @@ export function collectEvidence(root: string, platformFlag?: DevicePlatform): Ev
   const det = detect(root);
   const platforms: DevicePlatform[] = platformFlag ? [platformFlag] : (['android', 'ios'] as const).filter((p) => det.platforms[p]);
   const items = evaluateChecklist(platforms, ev.value.entries);
+  const unscoped = (['android', 'ios'] as const).filter((p) => det.platforms[p] && !platforms.includes(p));
 
   const a = audit({ root });
   const errors = a.findings.filter((f) => f.severity === 'error');
+  // Without a config there is nothing to audit the policy against: that is not a pass.
   const policy: EvidenceSection = {
     id: 'policy',
-    status: errors.length ? 'fail' : 'pass',
-    mode: 'actual',
+    status: errors.length ? 'fail' : a.configFound ? 'pass' : 'not-run',
+    mode: a.configFound || errors.length ? 'actual' : 'not-run',
     detail: { audit: { errors: errors.length, warnings: a.findings.filter((f) => f.severity === 'warning').length, rules: [...new Set(a.findings.filter((f) => f.severity !== 'info').map((f) => f.id))] }, configFound: a.configFound },
-    limitations: ['Static audit of this project (bum audit): it does not run the app.'],
+    limitations: ['Static audit of this project (bum audit): it does not run the app.', ...(a.configFound ? [] : ['No monetization.config.json: the policy was not evaluated.'])],
   };
 
   const provider: EvidenceSection = {
@@ -128,11 +135,12 @@ export function collectEvidence(root: string, platformFlag?: DevicePlatform): Ev
     limitations: ['SDKs are detected from manifests only. No ad network, store or RevenueCat account was contacted: live provider behaviour is not verified.'],
   };
 
+  const scope = unscoped.length ? [`Scoped to ${platforms.join(', ')} by --platform; the project also has ${unscoped.join(', ')}, which was not evaluated.`] : [];
   const sections = [
     policy,
-    checklistSection('consent', CONSENT_CHECKS, items, platforms, []),
-    checklistSection('entitlement', ENTITLEMENT_CHECKS, items, platforms, ['A store payment sheet appearing is not entitlement evidence: each check needs the purchase to change what the app grants.', 'Real (non-sandbox) payments are never part of this evidence.']),
-    checklistSection('device', null, items, platforms, []),
+    checklistSection('consent', CONSENT_CHECKS, items, platforms, scope),
+    checklistSection('entitlement', ENTITLEMENT_CHECKS, items, platforms, [...scope, 'A store payment sheet appearing is not entitlement evidence: each check needs the purchase to change what the app grants.', 'Real (non-sandbox) payments are never part of this evidence.']),
+    checklistSection('device', null, items, platforms, scope),
     provider,
   ];
   const inputs = [

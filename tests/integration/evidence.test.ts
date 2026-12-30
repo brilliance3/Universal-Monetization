@@ -44,8 +44,9 @@ describe('bum evidence (BUM-06 handoff)', () => {
     const rep = r.json();
     expect(reportSchema(rep)).toBe(true);
     expect(rep.reportType).toBe('monetization-evidence');
-    expect(rep.status).toBe('unknown');
-    expect(section(rep, 'policy')).toMatchObject({ status: 'pass', mode: 'actual' });
+    expect(rep.status).toBe('not-run');
+    // No monetization.config.json: the policy was not evaluated, which is not a pass.
+    expect(section(rep, 'policy')).toMatchObject({ status: 'not-run', mode: 'not-run' });
     for (const id of ['consent', 'entitlement', 'device', 'provider']) expect(section(rep, id)).toMatchObject({ status: 'not-run', mode: 'not-run' });
     expect(section(rep, 'provider')).toMatchObject({ detail: { adSdks: expect.arrayContaining([expect.any(String)]), iapSdks: expect.arrayContaining([expect.any(String)]) } });
   });
@@ -58,7 +59,7 @@ describe('bum evidence (BUM-06 handoff)', () => {
   });
 
   it('a payment sheet is not entitlement evidence: only the recorded entitlement checks count', async () => {
-    const dir = project(ios);
+    const dir = project({ ...ios, 'monetization.config.json': JSON.stringify(getPreset('casual-game')) });
     await record(dir, 'IAP-001', 'pass'); // sandbox purchase made, nothing about the entitlement yet
     let rep = (await bum(dir, 'evidence', '--format', 'json', '--no-save')).json();
     expect(section(rep, 'entitlement')).toMatchObject({ status: 'unknown', mode: 'actual' });
@@ -103,7 +104,7 @@ describe('bum evidence (BUM-06 handoff)', () => {
     const native = JSON.parse(readFileSync(join(dir, 'reports/monetization-evidence.json'), 'utf8'));
     expect(reportSchema(native)).toBe(true);
     const env = JSON.parse(readFileSync(join(dir, 'reports/monetization-evidence.bads.json'), 'utf8'));
-    expect(env).toMatchObject({ schemaVersion: '1.0', kind: 'bads.report', projectId: 'ev-app', runId: 'run-1', targetCommit: null, dirty: null, producer: { toolId: 'universal-monetization', commit: null }, mode: 'actual', status: 'unknown', generatedAt: '2026-12-30T00:00:00.000Z' });
+    expect(env).toMatchObject({ schemaVersion: '1.0', kind: 'bads.report', projectId: 'ev-app', runId: 'run-1', targetCommit: null, dirty: null, producer: { toolId: 'universal-monetization', commit: null }, mode: 'actual', status: 'unknown', platforms: ['ios'], generatedAt: '2026-12-30T00:00:00.000Z' });
     expect(env.limitations.join(' ')).toMatch(/targetCommit is unknown/);
     const sha = (f: string) => createHash('sha256').update(readFileSync(join(dir, f))).digest('hex');
     expect(env.evidence).toEqual([
@@ -111,6 +112,18 @@ describe('bum evidence (BUM-06 handoff)', () => {
       { name: 'monetization.device-evidence.json', sha256: sha('monetization.device-evidence.json'), size: readFileSync(join(dir, 'monetization.device-evidence.json')).length, contentType: 'application/json' },
     ]);
     expect(env.sections.map((s: { id: string }) => s.id)).toEqual(['policy', 'consent', 'entitlement', 'device', 'provider']);
+  });
+
+  it('masks an e-mail address in a hand-edited evidence file; notes a platform left out by --platform', async () => {
+    const dir = project({ ...ios, 'android/app/build.gradle': '', 'monetization.config.json': JSON.stringify(getPreset('casual-game')) });
+    await record(dir, 'DEV-002', 'pass');
+    const f = join(dir, 'monetization.device-evidence.json');
+    writeFileSync(f, readFileSync(f, 'utf8').replace('"QA"', '"tester@example.com"'));
+    const r = await bum(dir, 'evidence', '--platform', 'ios', '--format', 'json', '--no-save');
+    expect(r.stdout).not.toMatch(/tester@example\.com/);
+    expect(JSON.stringify(section(r.json(), 'consent'))).toMatch(/\[redacted\]/);
+    expect(section(r.json(), 'consent')).toMatchObject({ limitations: expect.arrayContaining([expect.stringMatching(/also has android/)]) });
+    expect(section(r.json(), 'policy')).toMatchObject({ status: 'pass', mode: 'actual' });
   });
 
   it('a corrupt evidence file is an error, not an empty pass', async () => {

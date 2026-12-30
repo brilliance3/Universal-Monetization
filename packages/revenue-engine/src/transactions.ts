@@ -77,7 +77,10 @@ export function parseRevenueCatEvents(input: unknown): ParseResult<ParsedTransac
     const priceUsd = num(e['price']);
     const priceLocal = num(e['price_in_purchased_currency']);
     const negative = (priceLocal ?? priceUsd ?? 0) < 0;
-    const kind: PurchaseTransaction['kind'] = CHARGE_TYPES.has(type) && !negative ? 'charge' : negative ? 'refund' : 'none';
+    // RevenueCat marks a refund as a CANCELLATION with cancel_reason CUSTOMER_SUPPORT and a negative price; either sign counts,
+    // so a refund without a price still makes the totals unknown instead of being dropped.
+    const refund = negative || (type === 'CANCELLATION' && e['cancel_reason'] === 'CUSTOMER_SUPPORT');
+    const kind: PurchaseTransaction['kind'] = refund ? 'refund' : CHARGE_TYPES.has(type) ? 'charge' : 'none';
     const transactionId = str(e['transaction_id']);
     if (kind !== 'none' && transactionId) {
       const key = `${environment}:${kind}:${transactionId}`;
@@ -154,7 +157,8 @@ export function summarizeTransactions(parsed: ParsedTransactions): TransactionSu
     const list = money.filter((t) => (t.currency ?? 'UNKNOWN') === c);
     return { currency: c, ...totals(list, (t) => (c === 'UNKNOWN' ? null : t.priceLocal), 'actual') };
   });
-  const usdT = totals(money, (t) => t.priceUsd, 'estimate');
+  // No production purchase or refund: nothing is known, which is not the same as 0.
+  const usdT = money.length ? totals(money, (t) => t.priceUsd, 'estimate') : { gross: fig(null, 'estimate'), refunded: fig(null, 'estimate'), storeFee: fig(null, 'estimate'), net: fig(null, 'estimate') };
   const countries = [...new Set(money.filter((t) => t.kind === 'charge').map((t) => t.country ?? 'unknown'))].sort();
   const byCountry = countries.map((country) => {
     const list = money.filter((t) => t.kind === 'charge' && (t.country ?? 'unknown') === country);

@@ -56,10 +56,18 @@ const LIMIT_FIELD: Partial<Record<RemoteKey, keyof typeof FREQUENCY_LIMITS>> = {
   rewarded_max_per_day: 'maxRewardedPerDay', new_user_minimum_sessions: 'minimumCompletedSessions', new_user_minimum_usage_seconds: 'minimumUsageSeconds',
 };
 
+/** Same reading as the SDK's Remote Config parser ('true'/'1', 'false'/'0'). */
+const bool = (v: string): boolean | undefined => (v === 'true' || v === '1' ? true : v === 'false' || v === '0' ? false : undefined);
+
 function direction(key: RemoteKey, from: string, to: string): ChangeDirection {
   if (from === to) return 'neutral';
-  if (key === 'monetization_kill_switch') return to === 'true' ? 'reduce' : 'expand';
-  if (key === 'monetization_enabled' || key in FORMAT_KEYS) return to === 'false' ? 'reduce' : 'expand';
+  if (key === 'monetization_kill_switch' || key === 'monetization_enabled' || key in FORMAT_KEYS) {
+    const a = bool(from);
+    const b = bool(to);
+    if (a === b) return 'neutral';
+    const on = key === 'monetization_kill_switch' ? b === false : b === true;
+    return on ? 'expand' : 'reduce';
+  }
   if (key === 'monetization_mode') {
     const rank = { minimal: 0, balanced: 1, revenue_priority: 2 } as Record<string, number>;
     return (rank[to] ?? 9) > (rank[from] ?? 9) ? 'expand' : 'reduce';
@@ -115,11 +123,15 @@ export function proposeExperiment(config: MonetizationConfig, input: ExperimentI
     const refused = REFUSED_KEYS[key];
     if (refused) return { ok: false, reason: `${key}: ${refused}` };
     const fmt = FORMAT_KEYS[key];
-    if (fmt && input.set[k] === 'true' && !config.formats[fmt]) {
+    if (fmt && bool(input.set[k]!) === true && !config.formats[fmt]) {
       return { ok: false, reason: `${key}: the shipped config has ${fmt} off; turning it on remotely would add a feature after review. Ship it in an app update instead.` };
     }
-    if (key === 'monetization_enabled' && input.set[k] === 'true' && !config.enabled) return { ok: false, reason: 'monetization_enabled: ads are off in the shipped config; turning them on remotely is not an experiment' };
-    changes.push({ key, from: current[key], to: input.set[k]!, direction: direction(key, current[key], input.set[k]!) });
+    if (key === 'monetization_enabled' && bool(input.set[k]!) === true && !config.enabled) return { ok: false, reason: 'monetization_enabled: ads are off in the shipped config; turning them on remotely is not an experiment' };
+    const dir = direction(key, current[key], input.set[k]!);
+    if ((key === 'new_user_minimum_sessions' || key === 'new_user_minimum_usage_seconds') && dir === 'expand') {
+      return { ok: false, reason: `${key}: lowering new-user protection is not an experiment bum proposes` };
+    }
+    changes.push({ key, from: current[key], to: input.set[k]!, direction: dir });
     next[key] = input.set[k]!;
   }
   const parsed = parseRemoteValues(next);
@@ -145,18 +157,27 @@ export function proposeExperiment(config: MonetizationConfig, input: ExperimentI
     changes,
     requiresOwnerApproval: true,
     applied: false,
-    publisherCheck: { formatsTurnedOn: [], expandsAdLoad: changes.some((c) => c.direction === 'expand') },
+    publisherCheck: { formatsTurnedOn: changes.filter((c) => c.key in FORMAT_KEYS && c.direction === 'expand').map((c) => FORMAT_KEYS[c.key]!), expandsAdLoad: changes.some((c) => c.direction === 'expand') },
   };
 }
 
+export interface ReadbackItem {
+  key: RemoteKey;
+  /** `condition`: the test group's value; `default`: everyone else's. */
+  scope: 'condition' | 'default';
+  expected: string;
+  live: string | null;
+}
+
 export interface ReadbackResult {
-  matches: Array<{ key: RemoteKey; expected: string; live: string | null }>;
-  mismatches: Array<{ key: RemoteKey; expected: string; live: string | null }>;
+  matches: ReadbackItem[];
+  mismatches: ReadbackItem[];
 }
 
 /**
  * Compare a proposal with a Remote Config template exported after publishing (`firebase remoteconfig:get`).
- * Reads the experiment's conditional value (`condition`) for each key, else the default value.
+ * Each changed key must carry the proposed value under the experiment's condition, and its default (everyone
+ * else) must still be the value before the experiment: a change published as the default reached every user.
  */
 export function readbackExperiment(proposal: Pick<ExperimentProposal, 'changes'>, template: unknown, condition: string): ReadbackResult | { error: string } {
   const t = template as { parameters?: Record<string, unknown>; parameterGroups?: Record<string, { parameters?: Record<string, unknown> }> } | null;
@@ -167,9 +188,11 @@ export function readbackExperiment(proposal: Pick<ExperimentProposal, 'changes'>
   const out: ReadbackResult = { matches: [], mismatches: [] };
   for (const c of proposal.changes) {
     const p = params[c.key] as { defaultValue?: { value?: unknown }; conditionalValues?: Record<string, { value?: unknown }> } | undefined;
-    const raw = p?.conditionalValues?.[condition]?.value ?? p?.defaultValue?.value;
-    const live = typeof raw === 'string' ? raw : null;
-    (live === c.to ? out.matches : out.mismatches).push({ key: c.key, expected: c.to, live });
+    const value = (raw: unknown) => (typeof raw === 'string' ? raw : null);
+    const cond: ReadbackItem = { key: c.key, scope: 'condition', expected: c.to, live: value(p?.conditionalValues?.[condition]?.value) };
+    // A key the template leaves out keeps the app's shipped value, which is `from`.
+    const def: ReadbackItem = { key: c.key, scope: 'default', expected: c.from, live: p === undefined || p.defaultValue === undefined ? c.from : value(p.defaultValue.value) };
+    for (const item of [cond, def]) (item.live === item.expected ? out.matches : out.mismatches).push(item);
   }
   return out;
 }

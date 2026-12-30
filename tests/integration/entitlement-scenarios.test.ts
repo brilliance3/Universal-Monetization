@@ -23,9 +23,11 @@ function fakeRevenueCat() {
   const infoFor = (u: string): RevenueCatCustomerInfoLike => {
     const active: Record<string, { identifier: string; isActive: boolean; productIdentifier: string; expirationDate: string | null }> = {};
     for (const [id, exp] of Object.entries(customers.get(u) ?? {})) active[id] = { identifier: id, isActive: true, productIdentifier: `${id}_sku`, expirationDate: exp };
-    return { originalAppUserId: u, entitlements: { active } };
+    return { entitlements: { active } };
   };
-  const call = <T>(v: T) => (down ? Promise.reject(new Error('network')) : Promise.resolve(v));
+  let gate: Promise<void> | null = null;
+  // The answer is computed for the user logged in when the call starts, and can be held back (slow network).
+  const call = <T>(v: T) => (down ? Promise.reject(new Error('network')) : (gate ?? Promise.resolve()).then(() => v));
   const plugin: RevenueCatPluginLike = {
     getCustomerInfo: () => call({ customerInfo: infoFor(user) }),
     restorePurchases: () => call({ customerInfo: infoFor(user) }),
@@ -39,6 +41,8 @@ function fakeRevenueCat() {
     logIn(u: string) { user = u; },
     push(u = user) { listener?.(infoFor(u)); },
     setDown(v: boolean) { down = v; },
+    /** Hold every answer until the returned function is called. */
+    hold() { let release!: () => void; gate = new Promise<void>((r) => { release = r; }); return () => { gate = null; release(); }; },
   };
 }
 
@@ -46,9 +50,9 @@ function setup() {
   const rc = fakeRevenueCat();
   const clock = createManualClock(T0);
   const storage = createMemoryStorage();
-  const make = (online = true, accountKeyFromAppUserId = true) => createMonetization({
+  const make = (online = true) => createMonetization({
     appId: 'ent', preset: 'casual-game', provider: createMockProvider(), clock, storage, initialConsent: CONSENTED, online,
-    entitlementSource: createRevenueCatEntitlementSource({ plugin: rc.plugin, removeAdsEntitlements: 'no_ads', now: () => new Date(clock.now()), accountKeyFromAppUserId }),
+    entitlementSource: createRevenueCatEntitlementSource({ plugin: rc.plugin, removeAdsEntitlements: 'no_ads', now: () => new Date(clock.now()) }),
   });
   return { rc, clock, make };
 }
@@ -143,7 +147,7 @@ describe('entitlement lifecycle (BUM-02, fixture)', () => {
     m.setOnline(false);
     rc.logIn('user-b');
     expect((await m.setAccount('user-b')).adsRemoved).toBe(false);
-    // A late push for A (fired after the switch) names A's account and is ignored.
+    // A late push for A, before the source has answered for B, cannot be attributed and is ignored.
     rc.push('user-a');
     await tick();
     expect(m.getEntitlements()).toMatchObject({ adsRemoved: false, accountKey: 'user-b' });
@@ -160,20 +164,44 @@ describe('entitlement lifecycle (BUM-02, fixture)', () => {
     expect(await m.setAccount('user-a')).toMatchObject({ adsRemoved: true, accountKey: 'user-a' });
   });
 
-  it('without accountKeyFromAppUserId a push cannot be attributed: the app must log RevenueCat in before switching', async () => {
+  it('an answer that started for A and arrives after the switch to B is dropped (fetch and restore)', async () => {
     const { rc, make } = setup();
     rc.grant('user-a', 'no_ads', null);
     rc.logIn('user-a');
-    const m = make(true, false);
-    await m.setAccount('acct-a');
+    const m = make();
+    await m.setAccount('user-a');
     await m.initialize();
-    expect(m.getEntitlements()).toMatchObject({ adsRemoved: true, accountKey: 'acct-a' });
-    rc.logIn('user-b');
-    expect((await m.setAccount('acct-b')).adsRemoved).toBe(false); // RevenueCat already on B: correct
-    rc.push('user-a');
+    const release = rc.hold();
+    const slowRestore = m.restorePurchases(); // started for A
+    const slowSwitch = m.setAccount('user-a2'); // its fetch is in flight when the next switch happens
     await tick();
-    // Documented limitation: an unattributed late push is applied to the current account.
-    expect(m.getEntitlements()).toMatchObject({ adsRemoved: true, accountKey: 'acct-b' });
+    rc.logIn('user-b');
+    const toB = m.setAccount('user-b');
+    release();
+    expect((await slowRestore).status).toBe('failed');
+    await slowSwitch;
+    expect((await toB).adsRemoved).toBe(false);
+    expect(m.getEntitlements()).toMatchObject({ adsRemoved: false, accountKey: 'user-b' });
+  });
+
+  it('setAccount before initialize keeps the same account\'s cache: a paying user starting offline sees no ads (IAP-004)', async () => {
+    const { rc, make } = setup();
+    rc.grant('user-a', 'no_ads', null);
+    rc.logIn('user-a');
+    const first = make();
+    await first.setAccount('user-a');
+    await first.initialize();
+    expect(first.getEntitlements().adsRemoved).toBe(true);
+    const offline = make(false);
+    await offline.setAccount('user-a');
+    await offline.initialize();
+    expect(offline.getEntitlements()).toMatchObject({ adsRemoved: true, accountKey: 'user-a' });
+    // Not awaited, in either order: same result.
+    const racy = make(false);
+    const p = racy.setAccount('user-a');
+    await racy.initialize();
+    await p;
+    expect(racy.getEntitlements().adsRemoved).toBe(true);
   });
 
   it('signed out (null) clears a signed-in account\'s cache; apps that never call setAccount keep device-wide entitlements', async () => {
@@ -186,11 +214,14 @@ describe('entitlement lifecycle (BUM-02, fixture)', () => {
     m.setOnline(false);
     expect((await m.setAccount(null)).adsRemoved).toBe(false);
     expect(m.getEntitlements().accountKey).toBeUndefined();
-    // Signed out, RevenueCat is anonymous again: an anonymous purchase applies, a late push for A does not.
+    // Signed out: a late push for A does not apply; once the source has answered for the signed-out user,
+    // an anonymous purchase does.
     rc.logIn(ANON);
     rc.push('user-a');
     await tick();
     expect(m.getEntitlements().adsRemoved).toBe(false);
+    m.setOnline(true);
+    expect((await m.setAccount(null)).adsRemoved).toBe(false);
     rc.grant(ANON, 'no_ads', null);
     rc.push();
     await tick();

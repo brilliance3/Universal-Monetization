@@ -966,6 +966,7 @@ async function cmdEvidence(argv: string[], io: Io): Promise<number> {
     mode: r.sections.some((s) => s.mode === 'actual') ? 'actual' : 'not-run',
     status: r.status,
     sections: r.sections.map(({ id, status, mode }) => ({ id, status, mode })),
+    platforms: r.platforms,
     evidence: r.inputs,
     limitations: [
       ...limitations,
@@ -1061,9 +1062,10 @@ async function cmdExperiment(argv: string[], io: Io): Promise<number> {
   }
   const root = rootOf(flags, io);
   if (flags['readback']) {
-    const tpl = readJsonFile(join(root, flags['readback'] as string));
+    const at = (rel: string) => (isAbsolute(rel) ? rel : join(root, rel));
+    const tpl = readJsonFile(at(flags['readback'] as string));
     if (!tpl.ok) { io.err(`--readback: ${tpl.reason}`); return EXIT.MISSING_EVIDENCE; }
-    const pr = flags['proposal'] ? readJsonFile(join(root, flags['proposal'] as string)) : null;
+    const pr = flags['proposal'] ? readJsonFile(at(flags['proposal'] as string)) : null;
     if (!pr) throw new UsageError('--readback needs --proposal <experiment report>');
     if (!pr.ok) { io.err(`--proposal: ${pr.reason}`); return EXIT.MISSING_EVIDENCE; }
     const proposal = ((pr.value as { data?: { proposal?: ExperimentProposal } }).data?.proposal) ?? (pr.value as ExperimentProposal);
@@ -1073,7 +1075,7 @@ async function cmdExperiment(argv: string[], io: Io): Promise<number> {
     const r = readbackExperiment(proposal, tpl.value, condition);
     if ('error' in r) { io.err(`--readback: ${r.error}`); return EXIT.MISSING_EVIDENCE; }
     const ok = r.mismatches.length === 0;
-    io.out(flags.format === 'json' ? JSON.stringify({ condition, ...r, status: ok ? 'pass' : 'fail' }) : [`Readback (${condition}): ${ok ? 'MATCHES' : 'DIFFERS'}`, ...r.mismatches.map((m) => `  ${m.key}: expected ${m.expected}, live ${m.live ?? 'missing'}`)].join('\n'));
+    io.out(flags.format === 'json' ? JSON.stringify({ condition, ...r, status: ok ? 'pass' : 'fail' }) : [`Readback (${condition}): ${ok ? 'MATCHES' : 'DIFFERS'}`, ...r.mismatches.map((m) => `  ${m.key} (${m.scope === 'condition' ? 'test group' : 'everyone else'}): expected ${m.expected}, live ${m.live ?? 'missing'}`)].join('\n'));
     return ok ? EXIT.OK : EXIT.VIOLATION;
   }
   const loaded = loadConfig(root, flags);

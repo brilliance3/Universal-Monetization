@@ -15,8 +15,6 @@ export interface RevenueCatEntitlementInfoLike {
 
 /** The parts of RevenueCat's `CustomerInfo` this adapter reads. */
 export interface RevenueCatCustomerInfoLike {
-  /** The RevenueCat app user id this record belongs to. */
-  readonly originalAppUserId?: string;
   readonly entitlements: {
     readonly active: { readonly [key: string]: RevenueCatEntitlementInfoLike };
   };
@@ -35,11 +33,6 @@ export interface RevenueCatMappingOptions {
   removeAdsEntitlements: string | readonly string[];
   /** Clock for `verifiedAt`; tests inject one. */
   now?: () => Date;
-  /**
-   * The app logs RevenueCat in with the same id it passes to `monetization.setAccount()`: stamp each result
-   * with `originalAppUserId` as `accountKey`, so a late update for the previous account is ignored after a switch.
-   */
-  accountKeyFromAppUserId?: boolean;
 }
 
 export interface RevenueCatEntitlementSourceOptions extends RevenueCatMappingOptions {
@@ -112,8 +105,6 @@ export function entitlementsFromCustomerInfo(info: RevenueCatCustomerInfoLike, o
     verifiedAt: (options.now ?? (() => new Date()))().toISOString(),
     ...(Object.keys(expirations).length ? { expirations } : {}),
     ...(adsRemovedExpiresAt ? { adsRemovedExpiresAt } : {}),
-    // Anonymous RevenueCat users ($RCAnonymousID:…) belong to no signed-in account: leave the key out.
-    ...(options.accountKeyFromAppUserId && typeof info.originalAppUserId === 'string' && info.originalAppUserId && !info.originalAppUserId.startsWith('$RCAnonymousID:') ? { accountKey: info.originalAppUserId } : {}),
   };
 }
 
@@ -129,7 +120,7 @@ export function createRevenueCatEntitlementSource(options: RevenueCatEntitlement
   if (!plugin || typeof plugin.getCustomerInfo !== 'function' || typeof plugin.restorePurchases !== 'function') {
     throw new Error('revenuecat: plugin must provide getCustomerInfo() and restorePurchases()');
   }
-  const mapping: RevenueCatMappingOptions = { removeAdsEntitlements: normalizeIds(options.removeAdsEntitlements), now: options.now, accountKeyFromAppUserId: options.accountKeyFromAppUserId };
+  const mapping: RevenueCatMappingOptions = { removeAdsEntitlements: normalizeIds(options.removeAdsEntitlements), now: options.now };
   return {
     id: options.id ?? 'revenuecat',
     async getEntitlements() {

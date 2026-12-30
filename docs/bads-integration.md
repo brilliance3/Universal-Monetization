@@ -116,9 +116,9 @@ Universal Monetization은 BADS(Brilliance App Development System)의 **수익화
 ### 실험 제안 → `bum experiment` ✅ 구현·테스트 (BUM-05)
 
 - 가설·주요 지표·가드레일·중단 조건·대상 비율(≤50%)·기간(7~60일)·비용 상한을 담은 제안서. `requiresOwnerApproval: true`, `applied: false`로 고정. Remote Config에 게시하지 않습니다.
-- 거부: 알 수 없는 키(가격·구독 상품은 스토어 설정이라 대상 아님), 출시 설정에서 꺼진 광고 형식 켜기(심사 뒤 숨은 기능), 신규 사용자 보호 끄기, 안전 한도 밖 값.
+- 거부: 알 수 없는 키(가격·구독 상품은 스토어 설정이라 대상 아님), 출시 설정에서 꺼진 광고 형식 켜기(`true`든 `1`이든, 심사 뒤 숨은 기능), 신규 사용자 보호 끄기·낮추기, 안전 한도 밖 값.
 - 광고 노출을 늘리는 실험은 `publisherCheck.expandsAdLoad: true`로 표시하고 App Publisher 정책 확인과 소유자 승인을 요구합니다.
-- 게시 뒤 `bum experiment --readback remoteconfig.json --proposal … --condition …`로 실제 조건 값과 대조합니다(불일치 종료 코드 1).
+- 게시 뒤 `bum experiment --readback remoteconfig.json --proposal … --condition …`로 테스트 그룹의 조건 값과, 나머지 사용자의 기본값이 실험 전 값 그대로인지 대조합니다(불일치 종료 코드 1).
 
 ## 하지 않은 것
 
