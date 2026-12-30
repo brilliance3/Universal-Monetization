@@ -27,6 +27,18 @@ export const DEVICE_CHECKLIST: readonly CheckItem[] = [
   { id: 'DEV-010', platforms: ['android', 'ios'], title: 'Remove-ads purchase', how: 'After restore/purchase of remove-ads, forced ads stop at once; opt-in rewarded ads behave per the preset.' },
   { id: 'DEV-011', platforms: ['android', 'ios'], title: 'Banner follows the policy', how: 'With banners enabled: the test banner appears only in configured placements, never covers game controls or the safe area, disappears as soon as gameplay, purchase or sign-in starts and comes back afterwards; it is gone after remove-ads.' },
   { id: 'DEV-012', platforms: ['android', 'ios'], title: 'Consent notice at the first ad, not at launch', how: 'Fresh install: no UMP form or ATT prompt at launch and no ad SDK start in the log. The notice (UMP, then ATT on iOS) opens when the player taps a rewarded ad, or instead of the first interstitial that is due (no ad that time); ads follow from the next break. A relaunch does not show the notice again.' },
+  // In-app purchases (sandbox testers only). A payment sheet appearing proves nothing here: each check passes only
+  // when the purchase changes what the app grants. Same ids as docs/verification-checklist.md §4.
+  { id: 'IAP-001', platforms: ['android', 'ios'], title: 'Sandbox purchases only', how: 'Buy with an iOS Sandbox tester / Google Play license tester. The receipt or RevenueCat dashboard shows the sandbox environment; no real card is charged.' },
+  { id: 'IAP-002', platforms: ['android', 'ios'], title: 'Purchase applies the entitlement', how: 'Right after a sandbox purchase of remove-ads (or premium): getEntitlements() reports it, forced ads and banners stop at once, without a restart.' },
+  { id: 'IAP-003', platforms: ['android', 'ios'], title: 'Restore after reinstall', how: 'Reinstall, tap "Restore purchases": the entitlement comes back; with nothing to restore the app says so and grants nothing.' },
+  { id: 'IAP-004', platforms: ['android', 'ios'], title: 'Offline keeps the last entitlement', how: 'Start offline after a purchase: the cached entitlement holds; a store or network error never turns ads back on for a paying user.' },
+  { id: 'IAP-005', platforms: ['android', 'ios'], title: 'Expiry, cancellation and refund', how: 'Sandbox subscription: cancel → still active until expiry, then removed on the next sync (after the offline grace when offline). Refund or revoke → removed on the next sync or live update.' },
+  { id: 'IAP-006', platforms: ['android', 'ios'], title: 'Live entitlement updates', how: 'With the app open, buy, renew or refund on another device (sandbox): the entitlement changes without a restart (addCustomerInfoUpdateListener).' },
+  { id: 'IAP-007', platforms: ['android', 'ios'], title: 'Offline grace after expiry', how: 'Just after a subscription expiry, offline: access holds for the grace period (default 3 days), then ends. Lifetime unlocks never end.' },
+  { id: 'IAP-008', platforms: ['android', 'ios'], title: 'Restore button', how: 'Settings has "Restore purchases" and it calls restorePurchases (no bum audit UM013 warning).' },
+  { id: 'IAP-009', platforms: ['android', 'ios'], title: 'Account switch', how: 'Account A (premium) signs out, account B (free) signs in, online and in airplane mode: B never gets A\'s entitlement; signing back in as A restores it.' },
+  { id: 'IAP-010', platforms: ['android', 'ios'], title: 'Server-side purchase record', how: 'If the app has a backend: the sandbox purchase reaches it through the verified RevenueCat webhook (Authorization header checked) marked SANDBOX, and a replayed webhook is recorded once. Skip with a note if there is no backend.' },
 ];
 
 export interface EvidenceEntry {

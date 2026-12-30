@@ -3,9 +3,9 @@
 게임·일반 앱·교육 앱·AI 서비스·웹 서비스에 공통으로 적용하는 **이용자 경험 우선** 광고·수익화 SDK입니다.
 광고를 많이 보여주는 것이 아니라, **서비스 운영비를 충당하는 최소한의 광고**를 안전하게 운영하는 것이 목표입니다.
 
-> 상태: **v0.5.0, 실험 단계.** 정책 엔진 전체는 Mock Provider와 SDK 가짜 구현(AdMob 플러그인, RevenueCat 등)으로 자동 검증됩니다.
-> - **실제 출시 앱:** 이 SDK v0.5.0(AdMob·RevenueCat 어댑터 포함)을 쓰는 게임(gravity_tetris, marblemaze 등)이 2026-12 TestFlight·Play 내부 테스트 빌드에서 실제 광고와 RevenueCat 결제 시트를 띄웠습니다(소유자 확인, [출시 교훈](docs/release-lessons.md)).
-> - **아직 아닌 것:** 결제 시트는 앱 자체의 구매 흐름이 띄운 것이라, 구매 뒤 이 어댑터가 권한을 반영하는지는 별도 확인이 필요합니다. 실기기 체크리스트(`bum test`, DEV-001~012, IAP-001~008)의 항목별 기록도 아직 없습니다. 구현 현황은 [docs/implementation-plan.md](docs/implementation-plan.md)를 보세요.
+> 상태: **v0.6.0, 실험 단계.** (`v0.6.0` 태그·GitHub 릴리스, npm 미게시. BADS Orchestrator도 0.6.0 / `02029ef`를 고정해 씁니다.) 정책 엔진 전체는 Mock Provider와 SDK 가짜 구현(AdMob 플러그인, RevenueCat 등)으로 자동 검증됩니다.
+> - **실제 출시 앱:** 이 SDK(v0.5.0, 2026-12-22부터 v0.6.0)를 쓰는 게임(gravity_tetris, marblemaze 등)이 2026-12 TestFlight·Play 내부 테스트 빌드에서 실제 광고와 RevenueCat 결제 시트를 띄웠습니다(소유자 확인, [출시 교훈](docs/release-lessons.md)).
+> - **아직 아닌 것:** 결제 시트가 뜬 것은 권한 반영의 증거가 아닙니다. 구매 뒤 이 어댑터가 권한을 반영하는지, 실기기 체크리스트(`bum test`, DEV-001~012, IAP-001~010)의 항목별 기록, 실제 스토어·RevenueCat 계정 검증은 모두 아직 없습니다(`bum evidence`가 not-run으로 표시). 구현 현황은 [docs/implementation-plan.md](docs/implementation-plan.md)를 보세요.
 
 ## 무엇이 다른가
 
@@ -64,6 +64,7 @@ bum report --revenue-file admob.json         # 수익 내보내기 + 운영비 �
 bum optimize --metrics metrics.json          # 감소 방향 Remote Config 제안 (적용하지 않음)
 bum update [--apply]                         # SDK 패키지·설정 스키마·Remote Config 템플릿 점검 (레지스트리 조회 없음)
 bum disable --apply            # 광고 비활성화
+bum evidence                   # 동의·결제 권한·실기기·공급자 증거 → BADS 전달용 보고서 + envelope (미확인은 not-run, 종료 코드 3)
 ```
 
 종료 코드: `0` 정상 · `1` 정책 위반 · `2` 사용법/내부 오류(미구현 명령 포함) · `3` 근거 데이터 없음 — BADS 공통 규약.

@@ -95,6 +95,10 @@ Firebase)으로만 실행됩니다. 아래 항목은 **사람이 실제 기기·
 | IAP-006 | 실시간 갱신(Phase 11) | 앱을 켠 채로 다른 기기에서 구매·샌드박스 갱신·환불 → `addCustomerInfoUpdateListener`로 재시작 없이 권한 반영 |
 | IAP-007 | 만료 후 오프라인 유예(Phase 11) | 구독 만료일 직후 오프라인 → 유예(기본 3일) 동안 권한 유지, 유예가 지나면 해제. 만료일이 없는 평생 권한은 해제되지 않음 |
 | IAP-008 | 복원 버튼(Phase 11) | 설정 화면에 "구매 복원"이 있고 `restorePurchases`가 호출됨(`bum audit` UM013 경고가 없어야 함) |
+| IAP-009 | 계정 전환(BUM-02) | 계정 A(프리미엄) 로그아웃 → 계정 B(무료) 로그인, 온라인과 비행기 모드 모두: B에게 A의 권한이 보이지 않음. A로 다시 로그인하면 복원 |
+| IAP-010 | 서버 기록(BUM-02, 백엔드가 있을 때) | 샌드박스 구매가 인증된 RevenueCat 웹훅으로 서버에 `SANDBOX`로 기록되고, 같은 웹훅을 다시 보내도 한 번만 기록됨. 백엔드가 없으면 메모와 함께 건너뜀 |
+
+IAP 항목도 `bum test --record IAP-002 --platform ios --result pass --by QA`로 기록합니다(0.7.0부터 `bum test` 체크리스트에 포함). **결제 시트가 뜬 것만으로는 어떤 IAP 항목도 통과가 아닙니다.** 구매가 앱이 주는 권한을 바꿔야 합니다. `bum evidence`는 이 기록만 결제 권한 증거로 셉니다.
 
 ## 4b. 스토어 출시 체크리스트 (App Store Connect · Google Play · RevenueCat)
 

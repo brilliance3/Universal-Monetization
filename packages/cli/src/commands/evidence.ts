@@ -1,0 +1,143 @@
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { audit } from './audit.js';
+import { detect } from './detect.js';
+import { EVIDENCE_FILE, evaluateChecklist, readEvidence, type DevicePlatform, type ItemResult } from './device-test.js';
+import { exists } from '../io.js';
+
+/** Section result. `not-run` = nobody checked; `unknown` = partly checked. Neither is a pass. */
+export type SectionStatus = 'pass' | 'fail' | 'unknown' | 'not-run';
+/** `actual` = observed on the real project or a real device; `not-run` = no observation. Fixtures never appear here. */
+export type SectionMode = 'actual' | 'not-run';
+
+export interface EvidenceSection {
+  id: 'policy' | 'consent' | 'entitlement' | 'device' | 'provider';
+  status: SectionStatus;
+  mode: SectionMode;
+  detail: Record<string, unknown>;
+  limitations: string[];
+}
+
+/** Device checks that prove consent behaviour on a device. */
+export const CONSENT_CHECKS = ['DEV-002', 'DEV-003', 'DEV-008', 'DEV-012'] as const;
+/** Device checks that prove the SDK applies a purchase. A store payment sheet alone proves none of them. */
+export const ENTITLEMENT_CHECKS = ['DEV-010', 'IAP-001', 'IAP-002', 'IAP-003', 'IAP-004', 'IAP-005', 'IAP-006', 'IAP-007', 'IAP-008', 'IAP-009', 'IAP-010'] as const;
+
+export interface ArtifactDigest {
+  name: string;
+  sha256: string;
+  size: number;
+  contentType: string;
+}
+
+/**
+ * Schema-versioned handoff envelope for BADS (Orchestrator, App Auditor, App Publisher, AppPilot).
+ * A sidecar: the native `monetization-evidence` report stays the primary artifact.
+ */
+export interface BadsEnvelope {
+  schemaVersion: '1.0';
+  kind: 'bads.report';
+  /** --project-id, else package.json name; null when neither is known. */
+  projectId: string | null;
+  runId: string | null;
+  targetCommit: string | null;
+  dirty: boolean | null;
+  producer: { toolId: 'universal-monetization'; version: string; commit: null };
+  mode: 'actual' | 'not-run';
+  status: SectionStatus;
+  sections: Array<Pick<EvidenceSection, 'id' | 'status' | 'mode'>>;
+  evidence: ArtifactDigest[];
+  limitations: string[];
+  generatedAt: string;
+}
+
+export interface EvidenceResult {
+  status: SectionStatus;
+  sections: EvidenceSection[];
+  inputs: ArtifactDigest[];
+  platforms: DevicePlatform[];
+}
+
+function digest(root: string, rel: string, contentType: string): ArtifactDigest | null {
+  try {
+    const buf = readFileSync(join(root, rel));
+    return { name: rel, sha256: createHash('sha256').update(buf).digest('hex'), size: buf.length, contentType };
+  } catch {
+    return null;
+  }
+}
+
+/** Fold checklist rows into one status: any fail → fail; all pass → pass; none recorded → not-run; else unknown. */
+export function foldChecks(items: ItemResult[]): SectionStatus {
+  if (items.length === 0) return 'not-run';
+  if (items.some((i) => i.status === 'fail')) return 'fail';
+  if (items.every((i) => i.status === 'pass')) return 'pass';
+  return items.some((i) => i.status !== 'missing-evidence') ? 'unknown' : 'not-run';
+}
+
+/** Combine section statuses: fail wins, then unknown/not-run; pass only when every section passed. */
+export function overallStatus(statuses: SectionStatus[]): SectionStatus {
+  if (statuses.includes('fail')) return 'fail';
+  if (statuses.every((s) => s === 'pass')) return 'pass';
+  if (statuses.every((s) => s === 'not-run')) return 'not-run';
+  return 'unknown';
+}
+
+// Only what a reviewer needs: no free-text notes (they may hold personal data) and no tester e-mail (rejected at record time).
+const redact = (i: ItemResult) => ({ id: i.id, platform: i.platform, status: i.status, ...(i.evidence ? { verifiedAt: i.evidence.verifiedAt, verifiedBy: i.evidence.verifiedBy, ...(i.evidence.device ? { device: i.evidence.device } : {}) } : {}) });
+
+function checklistSection(id: 'consent' | 'entitlement' | 'device', ids: readonly string[] | null, all: ItemResult[], platforms: DevicePlatform[], extra: string[]): EvidenceSection {
+  const items = ids ? all.filter((i) => ids.includes(i.id)) : all;
+  const status = platforms.length === 0 ? 'not-run' : foldChecks(items);
+  return {
+    id,
+    status,
+    mode: items.some((i) => i.evidence) ? 'actual' : 'not-run',
+    detail: { checks: items.map(redact) },
+    limitations: [
+      ...(platforms.length === 0 ? ['No android/ or ios/ project found and no --platform given: device checks were not evaluated.'] : []),
+      'Device results come only from people who ran the check and recorded it with `bum test --record`; automated tests do not count.',
+      ...extra,
+    ],
+  };
+}
+
+export function collectEvidence(root: string, platformFlag?: DevicePlatform): EvidenceResult | { error: string } {
+  const ev = readEvidence(root);
+  if (!ev.ok) return { error: `${EVIDENCE_FILE}: ${ev.reason}` };
+  const det = detect(root);
+  const platforms: DevicePlatform[] = platformFlag ? [platformFlag] : (['android', 'ios'] as const).filter((p) => det.platforms[p]);
+  const items = evaluateChecklist(platforms, ev.value.entries);
+
+  const a = audit({ root });
+  const errors = a.findings.filter((f) => f.severity === 'error');
+  const policy: EvidenceSection = {
+    id: 'policy',
+    status: errors.length ? 'fail' : 'pass',
+    mode: 'actual',
+    detail: { audit: { errors: errors.length, warnings: a.findings.filter((f) => f.severity === 'warning').length, rules: [...new Set(a.findings.filter((f) => f.severity !== 'info').map((f) => f.id))] }, configFound: a.configFound },
+    limitations: ['Static audit of this project (bum audit): it does not run the app.'],
+  };
+
+  const provider: EvidenceSection = {
+    id: 'provider',
+    status: 'not-run',
+    mode: 'not-run',
+    detail: { adSdks: det.adSdks, iapSdks: det.iapSdks, consentSdks: det.consentSdks },
+    limitations: ['SDKs are detected from manifests only. No ad network, store or RevenueCat account was contacted: live provider behaviour is not verified.'],
+  };
+
+  const sections = [
+    policy,
+    checklistSection('consent', CONSENT_CHECKS, items, platforms, []),
+    checklistSection('entitlement', ENTITLEMENT_CHECKS, items, platforms, ['A store payment sheet appearing is not entitlement evidence: each check needs the purchase to change what the app grants.', 'Real (non-sandbox) payments are never part of this evidence.']),
+    checklistSection('device', null, items, platforms, []),
+    provider,
+  ];
+  const inputs = [
+    exists(join(root, 'monetization.config.json')) ? digest(root, 'monetization.config.json', 'application/json') : null,
+    exists(join(root, EVIDENCE_FILE)) ? digest(root, EVIDENCE_FILE, 'application/json') : null,
+  ].filter((x): x is ArtifactDigest => x !== null);
+  return { status: overallStatus(sections.map((s) => s.status)), sections, inputs, platforms };
+}
