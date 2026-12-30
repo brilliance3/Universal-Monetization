@@ -10,3 +10,14 @@ export {
 } from './admob.js';
 export { createMemorySsvStore, recordFromCallback, type SsvRecord, type SsvStore } from './store.js';
 export { handleAdMobSsv, verdictFor, type SsvHandlerOptions, type SsvHandlerResult, type Verdict } from './handler.js';
+export {
+  authorizationMatches,
+  createMemoryRevenueCatEventStore,
+  handleRevenueCatWebhook,
+  verifyRevenueCatWebhook,
+  type RevenueCatEnvironment,
+  type RevenueCatEventRecord,
+  type RevenueCatEventStore,
+  type RevenueCatVerifyResult,
+  type RevenueCatWebhookResult,
+} from './revenuecat.js';

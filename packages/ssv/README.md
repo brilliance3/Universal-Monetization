@@ -25,8 +25,27 @@ const verdict = await verdictFor(store, ref); // { verified: true, rewardItem, r
 The client links a reward to its callback through `custom_data`: the AdMob adapter (`ssv: {}` option) puts a random
 `verificationRef` there and `showRewarded()` returns it. Do not put personal data in `user_id` or `custom_data`.
 
+## RevenueCat webhooks
+
+```ts
+import { handleRevenueCatWebhook } from '@brilliance/monetization-ssv';
+// authorization: the value set in the RevenueCat dashboard, read from a secret store (never in the client bundle).
+const { status, outcome } = await handleRevenueCatWebhook(req.headers.authorization, rawBody, { authorization, store });
+```
+
+| Step | Behaviour |
+| --- | --- |
+| Authentication | The `Authorization` header must equal the configured value (constant-time compare). RevenueCat does not sign webhooks. |
+| Validation | `event.id`, `event.type`, `event.environment` (`SANDBOX` or `PRODUCTION`) required, else 400 |
+| Duplicates | `RevenueCatEventStore.putIfAbsent` per `event.id`: a retried delivery is `duplicate` |
+| Responses | 200 recorded / duplicate, 401 bad Authorization, 400 malformed, 503 store unavailable (RevenueCat retries) |
+
+The stored records (`event` kept as sent) feed `bum revenue-export`. Entitlements in the app still come from RevenueCat
+(`getCustomerInfo`), not from this record. Field names follow RevenueCat's webhook documentation; checked with fixtures only.
+
 ## Status
 
 - ✅ Unit-tested with locally generated P-256 keys and an end-to-end test through the SDK core.
+- 🟡 RevenueCat webhook handling is tested with fixtures only; no live webhook delivery was received.
 - 🟡 The callback format and key file format follow Google's documentation as recalled; they were **not** checked against
   live AdMob callbacks or the live key file (no network access to Google in the development environment, no AdMob account).

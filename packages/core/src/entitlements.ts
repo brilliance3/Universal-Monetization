@@ -23,6 +23,8 @@ export interface EntitlementStoreOptions {
 export class EntitlementStore {
   private current: Entitlements = { ...DEFAULT_ENTITLEMENTS };
   private unsubscribe: (() => void) | null = null;
+  /** Signed-in account; `undefined` = the app never called setAccount (entitlements are device-wide). */
+  private account: string | null | undefined = undefined;
 
   constructor(private readonly o: EntitlementStoreOptions) {}
 
@@ -74,6 +76,16 @@ export class EntitlementStore {
     return this.get();
   }
 
+  /**
+   * Bind entitlements to the signed-in account (`null` = signed out). A cached entitlement of another
+   * account stops applying at once, online or offline. Apps that never call this keep device-wide entitlements.
+   */
+  async setAccount(key: string | null): Promise<void> {
+    if (this.account === key) return;
+    this.account = key;
+    if (this.owner(this.current) !== key) await this.store({ ...DEFAULT_ENTITLEMENTS, products: [] });
+  }
+
   async restore(): Promise<{ status: 'restored' | 'unsupported' | 'failed'; entitlements: Entitlements }> {
     const src = this.o.source;
     if (!src?.restore) return { status: 'unsupported', entitlements: this.get() };
@@ -85,8 +97,13 @@ export class EntitlementStore {
     }
   }
 
+  private owner(e: Entitlements): string | null {
+    return e.accountKey ?? null;
+  }
+
   private effective(): Entitlements {
     const c = this.current;
+    if (this.account !== undefined && this.owner(c) !== this.account) return { ...DEFAULT_ENTITLEMENTS, products: [] };
     if (!c.expirations && !c.adsRemovedExpiresAt) return c;
     const cutoff = this.o.clock.now() - (this.o.graceMs ?? DEFAULT_ENTITLEMENT_GRACE_MS);
     // An unreadable date never takes away what the user paid for.
@@ -101,7 +118,14 @@ export class EntitlementStore {
   }
 
   private async store(e: Entitlements): Promise<void> {
-    this.current = { ...e, products: [...e.products], ...(e.expirations ? { expirations: { ...e.expirations } } : {}) };
+    // An update that names another account (a late push for the previous user) is ignored.
+    if (this.account !== undefined && e.accountKey !== undefined && e.accountKey !== this.account) return;
+    const next: Entitlements = { ...e, products: [...e.products], ...(e.expirations ? { expirations: { ...e.expirations } } : {}) };
+    if (this.account !== undefined) {
+      if (this.account === null) delete next.accountKey;
+      else next.accountKey = this.account;
+    }
+    this.current = next;
     this.o.onChange();
     await this.o.persisted.saveEntitlements(this.current);
   }

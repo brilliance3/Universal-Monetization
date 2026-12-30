@@ -345,6 +345,19 @@ export class Monetization {
     return this.ents.set(patch);
   }
 
+  /**
+   * Tell the SDK which account is signed in (an opaque id or hash, never an e-mail; `null` when signed out).
+   * Entitlements cached for another account stop applying at once, also offline; then the source is asked
+   * again. Call it before `initialize()` and on every sign-in/sign-out. Never rejects.
+   */
+  async setAccount(key: string | null): Promise<Entitlements> {
+    try {
+      await this.ents.setAccount(key);
+      await this.ents.refresh(this.online);
+    } catch { /* keep the cleared state */ }
+    return this.ents.get();
+  }
+
   /** Restore purchases through the configured entitlement source. Never rejects. */
   restorePurchases(): Promise<{ status: 'restored' | 'unsupported' | 'failed'; entitlements: Entitlements }> {
     return this.ents.restore();
