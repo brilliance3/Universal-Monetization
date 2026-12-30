@@ -50,7 +50,7 @@ describe('bum — general', () => {
     for (const cmd of ['report', 'economics', 'optimize', 'update']) expect(help).toMatch(new RegExp(`^  ${cmd} `, 'm'));
   });
 
-  it.each(['detect', 'init', 'validate', 'audit', 'doctor', 'simulate', 'integrate', 'migrate', 'test', 'remote-config', 'report', 'economics', 'optimize', 'update', 'disable', 'evidence'])('%s --help', async (cmd) => {
+  it.each(['detect', 'init', 'validate', 'audit', 'doctor', 'simulate', 'integrate', 'migrate', 'test', 'remote-config', 'report', 'economics', 'optimize', 'update', 'disable', 'evidence', 'revenue-export', 'experiment'])('%s --help', async (cmd) => {
     const r = await bum(tmpdir(), cmd, '--help');
     expect(r.code).toBe(EXIT.OK);
     expect(r.stdout).toMatch(new RegExp(`bum ${cmd}`));

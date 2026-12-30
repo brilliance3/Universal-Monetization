@@ -62,6 +62,8 @@ bum test --list                # 실기기 검증 체크리스트 (증거 없으
 bum remote-config              # Firebase Remote Config 템플릿 생성 (게시하지 않음)
 bum report --revenue-file admob.json         # 수익 내보내기 + 운영비 → 충당률 보고서 (API 호출 없음)
 bum optimize --metrics metrics.json          # 감소 방향 Remote Config 제안 (적용하지 않음)
+bum revenue-export --events rc-events.json   # RevenueCat 웹훅 이벤트 → 검증된 인앱 결제 수익(중복 제거, SANDBOX 제외, actual/estimate/unknown)
+bum experiment --id … --set key=value       # 실험 제안서(가드레일·중단 조건, 적용 안 함) / --readback으로 게시 값 대조
 bum update [--apply]                         # SDK 패키지·설정 스키마·Remote Config 템플릿 점검 (레지스트리 조회 없음)
 bum disable --apply            # 광고 비활성화
 bum evidence                   # 동의·결제 권한·실기기·공급자 증거 → BADS 전달용 보고서 + envelope (미확인은 not-run, 종료 코드 3)

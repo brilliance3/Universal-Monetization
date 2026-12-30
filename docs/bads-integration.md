@@ -105,6 +105,21 @@ Universal Monetization은 BADS(Brilliance App Development System)의 **수익화
 - 기기 기록의 자유 메모(`notes`)는 개인정보가 들어갈 수 있어 내보내지 않습니다. 로컬 절대 경로도 넣지 않습니다.
 - Orchestrator의 lock은 아직 `audit`만 허용하므로 이 보고서를 읽는 소비자는 없습니다. 연결은 Orchestrator 쪽 PR에서 합니다.
 
+### 인앱 결제 수익 → `bum revenue-export` ✅ 구현·픽스처 테스트, 실데이터 미확인 (BUM-04)
+
+- 입력: `@brilliance/monetization-ssv`의 `handleRevenueCatWebhook`이 기록한 이벤트(또는 RevenueCat 웹훅 본문 배열·JSON Lines). API 호출 없음.
+- 같은 `event.id`의 재전송과 같은 `transaction_id`의 중복 청구·환불은 한 번만 셉니다. `SANDBOX`는 수익에서 빠지고 개수만 보고합니다.
+- 통화별 gross/refunded는 `actual`(스토어 청구가, RevenueCat 보고값, 세금 포함 가능), 스토어 수수료·net·USD 환산은 `estimate`, 정산(payout)은 언제나 `unknown`. 값이 없으면 0이 아니라 `null`/`unknown`.
+- 국가·월별 분해. `bum simulate`의 모의 수익은 여기에 들어오지 않습니다.
+- 보고서: `monetization-revenue-export`. AppPilot은 아직 이 보고서를 읽지 않습니다(BO 쪽 변경은 별도 PR).
+
+### 실험 제안 → `bum experiment` ✅ 구현·테스트 (BUM-05)
+
+- 가설·주요 지표·가드레일·중단 조건·대상 비율(≤50%)·기간(7~60일)·비용 상한을 담은 제안서. `requiresOwnerApproval: true`, `applied: false`로 고정. Remote Config에 게시하지 않습니다.
+- 거부: 알 수 없는 키(가격·구독 상품은 스토어 설정이라 대상 아님), 출시 설정에서 꺼진 광고 형식 켜기(심사 뒤 숨은 기능), 신규 사용자 보호 끄기, 안전 한도 밖 값.
+- 광고 노출을 늘리는 실험은 `publisherCheck.expandsAdLoad: true`로 표시하고 App Publisher 정책 확인과 소유자 승인을 요구합니다.
+- 게시 뒤 `bum experiment --readback remoteconfig.json --proposal … --condition …`로 실제 조건 값과 대조합니다(불일치 종료 코드 1).
+
 ## 하지 않은 것
 
 - 어떤 BADS 저장소에도 커밋·PR을 만들지 않았습니다.

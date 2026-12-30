@@ -272,3 +272,14 @@ export {
   type UnitEconomicsRecommendation,
   type UnitEconomicsResult,
 } from './unit-economics.js';
+
+export {
+  parseRevenueCatEvents,
+  summarizeTransactions,
+  type CurrencyTotals,
+  type Figure,
+  type FigureBasis,
+  type ParsedTransactions,
+  type PurchaseTransaction,
+  type TransactionSummary,
+} from './transactions.js';

@@ -31,7 +31,9 @@
         "monetization-optimization",
         "monetization-update",
         "monetization-unit-economics",
-        "monetization-evidence"
+        "monetization-evidence",
+        "monetization-revenue-export",
+        "monetization-experiment"
       ]
     },
     "tool": {

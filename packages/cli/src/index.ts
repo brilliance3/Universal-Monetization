@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { isAbsolute, join, resolve } from 'node:path';
 import { PRESET_IDS, getPreset, resolveConfig, validateConfig, type PresetId } from '@brilliance/monetization-config-schema';
 import {
@@ -7,8 +8,10 @@ import {
   computeUnitEconomics,
   parseAppPilotMetrics,
   parseCostOptimizerReport,
+  parseRevenueCatEvents,
   parseRevenueFile,
   recommendPolicy,
+  summarizeTransactions,
   summarizeRevenue,
   type AppPilotMetrics,
   type ExternalAiCost,
@@ -32,6 +35,7 @@ import { remoteConfigTemplate } from './commands/remote-config.js';
 import { proposeOptimization } from './commands/optimize.js';
 import { checkForUpdates } from './commands/update.js';
 import { collectEvidence, type BadsEnvelope } from './commands/evidence.js';
+import { proposeExperiment, readbackExperiment, type ExperimentProposal } from './commands/experiment.js';
 import { gitClean as gitState } from './commands/integrate.js';
 
 export { audit, detect, makeReport, type Report, type Finding, type Io };
@@ -57,6 +61,8 @@ Implemented:
   optimize               Rule-based policy proposal from a revenue report (reductions only; never applied)
   update                 Compare SDK packages, config schema and Remote Config template with this CLI; --apply migrates the config
   disable                Turn ads off in monetization.config.json (dry run unless --apply)
+  revenue-export         IAP revenue from RevenueCat webhook events (dedupe, sandbox excluded, actual/estimate/unknown) → reports/revenue-export.json
+  experiment             Experiment proposal with guardrails (never applied); --readback compares a published Remote Config template
   evidence               Consent/entitlement/device/provider evidence for BADS → reports/monetization-evidence.json (+ .bads.json envelope)
 
 Common options:
@@ -83,7 +89,7 @@ export async function run(argv: string[], io: Io = defaultIo): Promise<number> {
     io.err(`bum ${cmd}: not implemented yet — planned for ${PLANNED[cmd]}. See docs/implementation-plan.md.`);
     return EXIT.ERROR;
   }
-  const commands: Record<string, Command> = { detect: cmdDetect, init: cmdInit, validate: cmdValidate, audit: cmdAudit, doctor: cmdDoctor, simulate: cmdSimulate, integrate: cmdIntegrate, migrate: cmdMigrate, test: cmdTest, 'remote-config': cmdRemoteConfig, report: cmdReport, economics: cmdEconomics, optimize: cmdOptimize, update: cmdUpdate, disable: cmdDisable, evidence: cmdEvidence };
+  const commands: Record<string, Command> = { detect: cmdDetect, init: cmdInit, validate: cmdValidate, audit: cmdAudit, doctor: cmdDoctor, simulate: cmdSimulate, integrate: cmdIntegrate, migrate: cmdMigrate, test: cmdTest, 'remote-config': cmdRemoteConfig, report: cmdReport, economics: cmdEconomics, optimize: cmdOptimize, update: cmdUpdate, disable: cmdDisable, evidence: cmdEvidence, 'revenue-export': cmdRevenueExport, experiment: cmdExperiment };
   const command = commands[cmd];
   if (!command) { io.err(`bum: unknown command "${cmd}"\n\n${HELP}`); return EXIT.ERROR; }
   try {
@@ -980,5 +986,126 @@ async function cmdEvidence(argv: string[], io: Io): Promise<number> {
   savedNote(io, flags, saved, root);
   if (r.status === 'fail') return EXIT.VIOLATION;
   if (r.status !== 'pass') return EXIT.MISSING_EVIDENCE;
+  return EXIT.OK;
+}
+
+async function cmdRevenueExport(argv: string[], io: Io): Promise<number> {
+  const { flags } = parse(argv, { events: { type: 'string' } }, io.cwd);
+  if (flags.help) {
+    io.out([
+      'bum revenue-export --events events.json|events.jsonl [--format text|json|md] [--out reports] [--no-save]',
+      'Reads RevenueCat webhook events (bodies, stored records or bare events; JSON array or JSON Lines), e.g. what',
+      '@brilliance/monetization-ssv handleRevenueCatWebhook stored. No API is called. SANDBOX events are never revenue.',
+      'Figures are labelled actual (store price as reported), estimate (USD conversion, store fee) or unknown (null, never 0).',
+    ].join('\n'));
+    return EXIT.OK;
+  }
+  const root = rootOf(flags, io);
+  const rel = flags['events'] as string | undefined;
+  if (!rel) throw new UsageError('--events <file> is required');
+  let text: string;
+  try { text = readFileSync(isAbsolute(rel) ? rel : join(root, rel), 'utf8'); } catch { io.err(`--events: cannot read ${rel}`); return EXIT.MISSING_EVIDENCE; }
+  let input: unknown = text;
+  if (/^\s*\[/.test(text)) {
+    try { input = JSON.parse(text); } catch { io.err('--events: invalid JSON'); return EXIT.MISSING_EVIDENCE; }
+  }
+  const parsed = parseRevenueCatEvents(input);
+  if (!parsed.ok) { io.err(`--events: ${parsed.reason}`); return EXIT.MISSING_EVIDENCE; }
+  const s = summarizeTransactions(parsed.value);
+  const noRevenue = s.byCurrency.length === 0;
+  const limitations = [
+    'Reads a local export of RevenueCat webhook events; no RevenueCat, App Store or Google Play API was called.',
+    '"actual" is the price the store charged as RevenueCat reported it, which may include sales tax/VAT. USD conversion and store fees (take-home share) are estimates; the store payout is unknown.',
+    'SANDBOX (test) purchases are excluded from every figure. Simulated revenue (bum simulate) is never part of this export.',
+    'Only events present in the file are counted: missed webhook deliveries make the totals low.',
+    ...(parsed.value.invalid ? [`${parsed.value.invalid} item(s) were not RevenueCat events and were skipped.`] : []),
+  ];
+  const report = makeReport(io, root, 'monetization-revenue-export', {
+    status: noRevenue ? 'unknown' : 'pass',
+    summary: {
+      productionEvents: s.production, sandboxExcluded: s.sandboxExcluded, nonRevenueEvents: s.nonRevenueEvents,
+      duplicateEvents: parsed.value.duplicateEvents, duplicateTransactions: parsed.value.duplicateTransactions, invalid: parsed.value.invalid,
+      from: s.from, to: s.to, monthlyNetUsd: s.monthlyNetUsd.value, monthlyNetUsdBasis: s.monthlyNetUsd.basis,
+    },
+    data: { byCurrency: s.byCurrency, usd: s.usd, byCountry: s.byCountry, byMonth: s.byMonth, payout: s.payout },
+    limitations,
+  });
+  const md = reportMarkdown(report, 'IAP revenue export');
+  const saved = flags.save ? saveReport(root, flags.out, 'revenue-export', report, md) : [];
+  const f = (x: { value: number | null; basis: string }) => (x.value === null ? 'unknown' : `${x.value} (${x.basis})`);
+  const out = [
+    `IAP revenue export: ${s.production} production event(s), ${s.sandboxExcluded} sandbox excluded, ${parsed.value.duplicateEvents + parsed.value.duplicateTransactions} duplicate(s) dropped`,
+    ...s.byCurrency.map((c) => `  ${c.currency}: gross ${f(c.gross)}, refunded ${f(c.refunded)}, store fee ${f(c.storeFee)}, net ${f(c.net)}`),
+    `  USD net ${f(s.usd.net)}; per month ${f(s.monthlyNetUsd)}; payout unknown`,
+  ].join('\n');
+  emit(io, flags, report, out, md);
+  savedNote(io, flags, saved, root);
+  if (noRevenue) { io.err('bum revenue-export: no production purchase or refund in the file (sandbox events are not revenue).'); return EXIT.MISSING_EVIDENCE; }
+  return EXIT.OK;
+}
+
+async function cmdExperiment(argv: string[], io: Io): Promise<number> {
+  const { flags } = parse(argv, {
+    id: { type: 'string' }, hypothesis: { type: 'string' }, metric: { type: 'string' }, share: { type: 'string' }, days: { type: 'string' }, 'cost-cap': { type: 'string' },
+    set: { type: 'string', multiple: true }, config: { type: 'string' }, readback: { type: 'string' }, proposal: { type: 'string' }, condition: { type: 'string' },
+  }, io.cwd);
+  if (flags.help) {
+    io.out([
+      'bum experiment --id fewer-interstitials --hypothesis "..." --metric "D7 retention" --set interstitial_max_per_day=2 [--set k=v …] [--share 10] [--days 14] [--cost-cap 0]',
+      'bum experiment --readback remoteconfig.json --proposal reports/experiment-<id>.json --condition <condition name>',
+      'Writes a proposal for the owner (requiresOwnerApproval, applied: false). Nothing is published or applied.',
+      'Refused: unknown keys (prices/subscriptions are store settings), turning on a format the shipped config has off,',
+      'turning off new-user protection, values below the safety floor, test groups over 50 %.',
+    ].join('\n'));
+    return EXIT.OK;
+  }
+  const root = rootOf(flags, io);
+  if (flags['readback']) {
+    const tpl = readJsonFile(join(root, flags['readback'] as string));
+    if (!tpl.ok) { io.err(`--readback: ${tpl.reason}`); return EXIT.MISSING_EVIDENCE; }
+    const pr = flags['proposal'] ? readJsonFile(join(root, flags['proposal'] as string)) : null;
+    if (!pr) throw new UsageError('--readback needs --proposal <experiment report>');
+    if (!pr.ok) { io.err(`--proposal: ${pr.reason}`); return EXIT.MISSING_EVIDENCE; }
+    const proposal = ((pr.value as { data?: { proposal?: ExperimentProposal } }).data?.proposal) ?? (pr.value as ExperimentProposal);
+    if (!Array.isArray(proposal?.changes)) { io.err('--proposal: not an experiment proposal'); return EXIT.MISSING_EVIDENCE; }
+    const condition = flags['condition'] as string | undefined;
+    if (!condition) throw new UsageError('--readback needs --condition <the experiment condition name in Remote Config>');
+    const r = readbackExperiment(proposal, tpl.value, condition);
+    if ('error' in r) { io.err(`--readback: ${r.error}`); return EXIT.MISSING_EVIDENCE; }
+    const ok = r.mismatches.length === 0;
+    io.out(flags.format === 'json' ? JSON.stringify({ condition, ...r, status: ok ? 'pass' : 'fail' }) : [`Readback (${condition}): ${ok ? 'MATCHES' : 'DIFFERS'}`, ...r.mismatches.map((m) => `  ${m.key}: expected ${m.expected}, live ${m.live ?? 'missing'}`)].join('\n'));
+    return ok ? EXIT.OK : EXIT.VIOLATION;
+  }
+  const loaded = loadConfig(root, flags);
+  if (!loaded.result.ok) { io.err(`${loaded.path}: ${loaded.result.reason}`); return EXIT.MISSING_EVIDENCE; }
+  const v = validateConfig(stripSchema(loaded.result.value));
+  if (!v.ok || !v.config) { io.err(`${loaded.path}: invalid config (run bum validate)`); return EXIT.VIOLATION; }
+  const set: Record<string, string> = {};
+  for (const kv of (flags['set'] as string[] | undefined) ?? []) {
+    const i = kv.indexOf('=');
+    if (i <= 0) throw new UsageError(`--set ${kv}: use key=value`);
+    set[kv.slice(0, i)] = kv.slice(i + 1);
+  }
+  const p = proposeExperiment(v.config, {
+    id: (flags['id'] as string | undefined) ?? '', hypothesis: (flags['hypothesis'] as string | undefined) ?? '', primaryMetric: (flags['metric'] as string | undefined) ?? '',
+    sharePercent: num(flags, 'share') ?? 10, durationDays: num(flags, 'days') ?? 14, costCap: num(flags, 'cost-cap') ?? 0, set,
+  });
+  if ('ok' in p) { io.err(`bum experiment: refused — ${p.reason}`); return EXIT.VIOLATION; }
+  const report = makeReport(io, root, 'monetization-experiment', {
+    status: 'pass',
+    summary: { id: p.id, changes: p.changes.length, expandsAdLoad: p.publisherCheck.expandsAdLoad, requiresOwnerApproval: true, applied: false },
+    data: { proposal: p },
+    decision: { releaseBlocked: false, requiresReview: true },
+    limitations: [
+      'A proposal only: nothing was published to Remote Config and no user was assigned to a group.',
+      'The owner approves, sets up the Remote Config condition for the test group, and runs a readback (bum experiment --readback) after publishing.',
+      ...(p.publisherCheck.expandsAdLoad ? ['This experiment increases ad load for the test group: App Publisher policy check and explicit owner approval are required before it starts.'] : []),
+      'Results must be read from measured data for the same period; bum does not judge an experiment from simulated figures.',
+    ],
+  });
+  const md = reportMarkdown(report, `Experiment proposal ${p.id}`);
+  const saved = flags.save ? saveReport(root, flags.out, `experiment-${p.id}`, report, md) : [];
+  emit(io, flags, report, [`Experiment ${p.id}: proposal (not applied, owner approval required)`, ...p.changes.map((c) => `  ${c.key}: ${c.from} → ${c.to} (${c.direction})`), `  ${p.sharePercent}% of users, ${p.durationDays} days, cost cap ${p.costCap}`].join('\n'), md);
+  savedNote(io, flags, saved, root);
   return EXIT.OK;
 }

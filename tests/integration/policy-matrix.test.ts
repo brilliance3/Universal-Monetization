@@ -19,7 +19,7 @@ async function ready(o: { consent?: ConsentState; age?: AgeSignal; adsRemoved?: 
   const config = {
     ...base,
     formats: { ...base.formats, interstitial: true, banner: true, appOpen: true },
-    placements: { ...base.placements, banner: ['home'], appOpen: ['home'] },
+    placements: { ...base.placements, banner: ['home'] as AppContext[], appOpen: ['home'] as AppContext[] },
     privacy: { ...base.privacy, ...(o.audience ? { audience: o.audience } : {}) },
     frequency: { ...base.frequency, minimumCompletedSessions: 0, minimumUsageSeconds: 0 },
   };
@@ -80,7 +80,7 @@ describe('policy matrix (BUM-03)', () => {
     expect(await m.preload('interstitial')).toBe(false);
     const r = await m.showRewarded({ reward: { type: 'hint', amount: 1 }, onReward: () => { throw new Error('no reward offline'); } });
     expect(r.status).not.toBe('shown');
-    expect(provider.calls.some((c) => c.method === 'load')).toBe(false);
+    expect(provider.calls.filter((c) => c.method === 'preload' || c.method === 'show')).toEqual([]);
   });
 
   it('protected contexts block every format even for a consenting adult', async () => {
