@@ -449,7 +449,9 @@ describe('bum test (device checklist)', () => {
     const dir = project({ 'package.json': pkg({}) });
     expect((await bum(dir, 'test')).code).toBe(EXIT.MISSING_EVIDENCE);
     expect((await bum(dir, 'test', '--platform', 'ios', '--no-save', '--format', 'json')).json().summary.platforms).toBe('ios');
-    expect((await bum(dir, 'test', '--platform', 'web')).code).toBe(EXIT.ERROR);
+    expect((await bum(dir, 'test', '--platform', 'windows')).code).toBe(EXIT.ERROR);
+    expect((await bum(dir, 'test', '--record', 'IAP-002', '--platform', 'web', '--result', 'pass', '--by', 'QA')).code).toBe(EXIT.ERROR); // store checks are not web checks
+    expect((await bum(dir, 'test', '--record', 'WEB-IAP-002', '--platform', 'ios', '--result', 'pass', '--by', 'QA')).code).toBe(EXIT.ERROR);
     expect((await bum(dir, 'test', '--record', 'DEV-999', '--platform', 'ios', '--result', 'pass', '--by', 'QA')).code).toBe(EXIT.ERROR);
     expect((await bum(dir, 'test', '--record', 'DEV-009', '--platform', 'ios', '--result', 'pass', '--by', 'QA')).code).toBe(EXIT.ERROR);
     expect((await bum(dir, 'test', '--record', 'DEV-001', '--platform', 'ios', '--result', 'ok', '--by', 'QA')).code).toBe(EXIT.ERROR);
@@ -458,9 +460,11 @@ describe('bum test (device checklist)', () => {
     expect(existsSync(join(dir, 'monetization.device-evidence.json'))).toBe(false);
     expect((await bum(dir, 'test', '--list')).stdout).toMatch(/DEV-008/);
     const list = JSON.parse((await bum(dir, 'test', '--list', '--format', 'json')).stdout) as { id: string; platforms: string[] }[];
-    expect(list).toHaveLength(23);
+    expect(list).toHaveLength(27);
     expect(list.filter((i) => i.id.startsWith('IAP-')).map((i) => i.id)).toEqual(['IAP-001', 'IAP-002', 'IAP-003', 'IAP-004', 'IAP-005', 'IAP-006', 'IAP-007', 'IAP-008', 'IAP-009', 'IAP-010', 'IAP-011']);
     expect(list.find((i) => i.id === 'DEV-012')).toMatchObject({ platforms: ['android', 'ios'] });
+    expect(list.filter((i) => i.platforms.includes('web')).map((i) => i.id)).toEqual(['WEB-IAP-001', 'WEB-IAP-002', 'WEB-IAP-003', 'WEB-IAP-004']);
+    expect(list.filter((i) => i.id.startsWith('WEB-')).every((i) => i.platforms.length === 1)).toBe(true);
     writeFileSync(join(dir, 'monetization.device-evidence.json'), '{"entries": 3}');
     expect((await bum(dir, 'test', '--platform', 'ios')).code).toBe(EXIT.ERROR);
   });

@@ -29,7 +29,7 @@ import { audit, stripSchema } from './commands/audit.js';
 import { detect, detectText } from './commands/detect.js';
 import { gitClean, planIntegrationChanges } from './commands/integrate.js';
 import { applyMigration, planMigration } from './commands/migrate.js';
-import { DEVICE_CHECKLIST, EVIDENCE_FILE, evaluateChecklist, readEvidence, writeEvidence, type DevicePlatform } from './commands/device-test.js';
+import { DEVICE_CHECKLIST, EVIDENCE_FILE, detectedPlatforms, evaluateChecklist, parsePlatform, readEvidence, writeEvidence, type DevicePlatform } from './commands/device-test.js';
 import { unifiedDiff } from './diff.js';
 import { remoteConfigTemplate } from './commands/remote-config.js';
 import { proposeOptimization } from './commands/optimize.js';
@@ -431,7 +431,7 @@ async function cmdTest(argv: string[], io: Io): Promise<number> {
   }, io.cwd);
   if (flags.help) {
     io.out([
-      'bum test [--platform android|ios] [--format text|json|md] [--no-save]   Evaluate the device checklist',
+      'bum test [--platform android|ios|web] [--format text|json|md] [--no-save]   Evaluate the device checklist',
       'bum test --list                                                     Show the checks and how to run them',
       `bum test --record DEV-001 --platform android --result pass|fail --by <initials> [--device "Pixel 8, Android 16"] [--notes ...]`,
       `Evidence is stored in ${EVIDENCE_FILE}. Unverified checks exit 3 (missing evidence).`,
@@ -439,8 +439,8 @@ async function cmdTest(argv: string[], io: Io): Promise<number> {
     return EXIT.OK;
   }
   const root = rootOf(flags, io);
-  const platformFlag = flags['platform'] as string | undefined;
-  if (platformFlag !== undefined && platformFlag !== 'android' && platformFlag !== 'ios') throw new UsageError('--platform must be android or ios');
+  const platformFlag = parsePlatform(flags['platform'] as string | undefined);
+  if (platformFlag === null) throw new UsageError('--platform must be android, ios or web');
   if (flags['list']) {
     io.out(flags.format === 'json' ? JSON.stringify(DEVICE_CHECKLIST, null, 2) : DEVICE_CHECKLIST.map((c) => `${c.id} [${c.platforms.join(', ')}] ${c.title}\n    ${c.how}`).join('\n'));
     return EXIT.OK;
@@ -466,8 +466,8 @@ async function cmdTest(argv: string[], io: Io): Promise<number> {
   }
 
   const d = detect(root);
-  const platforms: DevicePlatform[] = platformFlag ? [platformFlag] : (['android', 'ios'] as const).filter((p) => d.platforms[p]);
-  if (platforms.length === 0) { io.err('bum test: no android/ or ios/ project found — pass --platform to evaluate the checklist anyway.'); return EXIT.MISSING_EVIDENCE; }
+  const platforms: DevicePlatform[] = platformFlag ? [platformFlag] : detectedPlatforms(d);
+  if (platforms.length === 0) { io.err('bum test: no android/ or ios/ project and no RevenueCat Web Billing found — pass --platform to evaluate the checklist anyway.'); return EXIT.MISSING_EVIDENCE; }
   const items = evaluateChecklist(platforms, ev.value.entries);
   const n = (s: string) => items.filter((i) => i.status === s).length;
   const status = n('fail') ? 'fail' : n('missing-evidence') ? 'unknown' : 'pass';
@@ -1003,7 +1003,7 @@ async function cmdEvidence(argv: string[], io: Io): Promise<number> {
   const { flags } = parse(argv, { platform: { type: 'string' }, 'run-id': { type: 'string' }, 'project-id': { type: 'string' } }, io.cwd);
   if (flags.help) {
     io.out([
-      'bum evidence [--platform android|ios] [--project-id id] [--run-id id] [--format text|json|md] [--out reports] [--no-save]',
+      'bum evidence [--platform android|ios|web] [--project-id id] [--run-id id] [--format text|json|md] [--out reports] [--no-save]',
       'Collects what is actually known: static policy audit, device checks recorded with `bum test --record`, detected SDKs.',
       'Nothing is run on a device or against a provider; unrecorded checks are not-run (exit 3), never pass.',
       'Writes reports/monetization-evidence.{json,md} and a BADS envelope reports/monetization-evidence.bads.json.',
@@ -1011,9 +1011,9 @@ async function cmdEvidence(argv: string[], io: Io): Promise<number> {
     return EXIT.OK;
   }
   const root = rootOf(flags, io);
-  const platformFlag = flags['platform'] as string | undefined;
-  if (platformFlag !== undefined && platformFlag !== 'android' && platformFlag !== 'ios') throw new UsageError('--platform must be android or ios');
-  const r = collectEvidence(root, platformFlag as DevicePlatform | undefined);
+  const platformFlag = parsePlatform(flags['platform'] as string | undefined);
+  if (platformFlag === null) throw new UsageError('--platform must be android, ios or web');
+  const r = collectEvidence(root, platformFlag);
   if ('error' in r) { io.err(r.error); return EXIT.ERROR; }
   const limitations = [
     'Aggregates local evidence only: no ad network, store, RevenueCat or Firebase API was called and no device was driven.',

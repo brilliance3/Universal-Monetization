@@ -55,7 +55,7 @@ describe('bum evidence (BUM-06 handoff)', () => {
     const r = await bum(project({ 'package.json': '{"name":"web"}' }), 'evidence', '--format', 'json', '--no-save');
     expect(r.code).toBe(EXIT.MISSING_EVIDENCE);
     expect(section(r.json(), 'device').status).toBe('not-run');
-    expect((await bum(project({}), 'evidence', '--platform', 'web')).code).toBe(EXIT.ERROR);
+    expect((await bum(project({}), 'evidence', '--platform', 'windows')).code).toBe(EXIT.ERROR);
   });
 
   it('a payment sheet is not entitlement evidence: only the recorded entitlement checks count', async () => {
@@ -74,6 +74,55 @@ describe('bum evidence (BUM-06 handoff)', () => {
     expect(section(rep, 'provider').status).toBe('not-run');
     expect(rep.status).toBe('unknown');
     expect(r.code).toBe(EXIT.MISSING_EVIDENCE);
+  });
+
+  it('web purchases (RevenueCat Web Billing): WEB-IAP checks are recorded with --platform web and counted', async () => {
+    const webApp = { 'package.json': '{"name":"web-app","dependencies":{"react":"19.0.0","vite":"7.0.0","@revenuecat/purchases-js":"1.85.0"}}', 'monetization.config.json': JSON.stringify(getPreset('casual-game')) };
+    const dir = project(webApp);
+    const webRecord = (id: string, result: 'pass' | 'fail') => bum(dir, 'test', '--record', id, '--platform', 'web', '--result', result, '--by', 'QA', '--device', 'Chrome 140');
+    let r = await bum(dir, 'evidence', '--format', 'json', '--no-save');
+    expect(r.code).toBe(EXIT.MISSING_EVIDENCE);
+    expect(r.json().data.platforms).toEqual(['web']);
+    expect(section(r.json(), 'entitlement')).toMatchObject({ status: 'not-run', mode: 'not-run' });
+
+    // The web sheet alone is not the entitlement.
+    expect((await webRecord('WEB-IAP-001', 'pass')).code).toBe(EXIT.OK);
+    expect(section((await bum(dir, 'evidence', '--format', 'json', '--no-save')).json(), 'entitlement')).toMatchObject({ status: 'unknown', mode: 'actual' });
+    for (const id of ['WEB-IAP-002', 'WEB-IAP-003', 'WEB-IAP-004']) expect((await webRecord(id, 'pass')).code).toBe(EXIT.OK);
+    r = await bum(dir, 'evidence', '--format', 'json', '--no-save');
+    const rep = r.json();
+    expect(reportSchema(rep)).toBe(true);
+    for (const id of ['policy', 'entitlement', 'device']) expect(section(rep, id).status).toBe('pass');
+    // No web consent check exists, and the provider is never contacted: still not a pass.
+    expect(section(rep, 'consent').status).toBe('not-run');
+    expect(rep.data.sections.find((x: { id: string }) => x.id === 'consent').limitations.join(' ')).toMatch(/web consent stays not-run/);
+    expect(rep.status).toBe('unknown');
+    expect(r.code).toBe(EXIT.MISSING_EVIDENCE);
+    const t = await bum(dir, 'test', '--format', 'json', '--no-save');
+    expect(t.json().summary).toMatchObject({ platforms: 'web', checks: 4, pass: 4 });
+    expect(t.code).toBe(EXIT.OK);
+
+    // A failed web entitlement fails the section.
+    await webRecord('WEB-IAP-002', 'fail');
+    expect(section((await bum(dir, 'evidence', '--format', 'json', '--no-save')).json(), 'entitlement').status).toBe('fail');
+  });
+
+  it('web is evaluated only with web purchases: a plain web app and a native app keep their platforms', async () => {
+    const plain = await bum(project({ 'package.json': '{"name":"site","dependencies":{"react":"19.0.0","vite":"7.0.0"}}' }), 'evidence', '--format', 'json', '--no-save');
+    expect(plain.json().data.platforms).toEqual([]);
+    expect((await bum(project(ios), 'evidence', '--format', 'json', '--no-save')).json().data.platforms).toEqual(['ios']);
+
+    // A native app that also sells on the web: web checks are part of the entitlement section.
+    const both = project({ ...ios, 'package.json': '{"name":"ev-app","dependencies":{"@revenuecat/purchases-capacitor":"10.0.0","@revenuecat/purchases-js":"1.85.0"}}' });
+    const list = (await bum(both, 'test', '--list', '--format', 'json')).json() as Array<{ id: string; platforms: string[] }>;
+    for (const c of list.filter((x) => x.platforms.includes('ios'))) await record(both, c.id, 'pass');
+    let rep = (await bum(both, 'evidence', '--format', 'json', '--no-save')).json();
+    expect(rep.data.platforms).toEqual(['ios', 'web']);
+    expect(section(rep, 'entitlement').status).toBe('unknown');
+    // --platform ios scopes to iOS and says that web was left out.
+    rep = (await bum(both, 'evidence', '--platform', 'ios', '--format', 'json', '--no-save')).json();
+    expect(section(rep, 'entitlement').status).toBe('pass');
+    expect(rep.data.sections.find((x: { id: string }) => x.id === 'entitlement').limitations.join(' ')).toMatch(/also has web, which was not evaluated/);
   });
 
   it('a recorded failure fails the section and the run (exit 1); free-text notes are not exported', async () => {

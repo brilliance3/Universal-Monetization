@@ -101,16 +101,18 @@ Firebase)으로만 실행됩니다. 아래 항목은 **사람이 실제 기기·
 
 IAP 항목도 `bum test --record IAP-002 --platform ios --result pass --by QA`로 기록합니다(0.7.0부터 `bum test` 체크리스트에 포함). **결제 시트가 뜬 것만으로는 어떤 IAP 항목도 통과가 아닙니다.** 구매가 앱이 주는 권한을 바꿔야 합니다. `bum evidence`는 이 기록만 결제 권한 증거로 셉니다.
 
-## 4c. 웹 결제 (RevenueCat Web Billing, 수동 확인)
+## 4c. 웹 결제 (RevenueCat Web Billing)
 
-`bum test --record`는 Android·iOS만 받습니다. 웹은 아래 항목을 사람이 확인하고 결과를 PR이나 출시 기록에 남깁니다. 자동 테스트(가짜 `getCustomerInfo`)는 이 항목들을 대신하지 않습니다.
+브라우저에서 사람이 확인하고 `bum test --record WEB-IAP-002 --platform web --result pass --by QA --device "Chrome 140"`처럼 기록합니다(0.8.0 다음 버전부터, 그 전에는 PR이나 출시 기록에 남김). 자동 테스트(가짜 `getCustomerInfo`)는 이 항목들을 대신하지 않습니다.
+
+`@revenuecat/purchases-js`를 쓰는 프로젝트는 `bum test`·`bum evidence`가 `web`을 자동으로 평가합니다. 다른 프로젝트는 `--platform web`을 줘야 합니다. `bum evidence`의 결제 권한(entitlement) 영역에 들어가며, WEB-IAP-001(결제 화면)만으로는 통과가 아니고 WEB-IAP-002(권한 반영)가 있어야 합니다. 웹 동의(CMP)는 기기 점검 항목이 없어 consent 영역이 not-run으로 남습니다.
 
 | 항목 | 확인 내용 |
 | --- | --- |
-| WEB-IAP-1 | RevenueCat 샌드박스(테스트 모드) 웹 결제 화면이 현재 offering의 상품명·가격으로 열리고, 취소하면 권한이 생기지 않음 |
-| WEB-IAP-2 | 테스트 카드로 결제한 직후 `getEntitlements().adsRemoved`가 참이고 강제 광고(AdSense·GPT 전면)가 멈춤 |
-| WEB-IAP-3 | 같은 앱 사용자 id로 모바일 앱에 로그인하면 같은 권한이 보임(교차 플랫폼) |
-| WEB-IAP-4 | 다른 사용자로 `changeUser` + `setAccount` 하면 이전 사용자의 권한이 보이지 않음 |
+| WEB-IAP-001 | RevenueCat 샌드박스(테스트 모드) 웹 결제 화면이 현재 offering의 상품명·가격으로 열리고, 취소하면 권한이 생기지 않음 |
+| WEB-IAP-002 | 테스트 카드로 결제한 직후 `getEntitlements().adsRemoved`가 참이고 강제 광고(AdSense·GPT 전면)가 멈춤 |
+| WEB-IAP-003 | 같은 앱 사용자 id로 모바일 앱에 로그인하면 같은 권한이 보임(교차 플랫폼) |
+| WEB-IAP-004 | 다른 사용자로 `changeUser` + `setAccount` 하면 이전 사용자의 권한이 보이지 않음 |
 
 ## 4b. 스토어 출시 체크리스트 (App Store Connect · Google Play · RevenueCat)
 

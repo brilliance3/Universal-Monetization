@@ -20,6 +20,7 @@ export const AD_SDKS: Record<string, string> = {
 export const IAP_SDKS: Record<string, string> = {
   'cordova-plugin-purchase': 'cordova-plugin-purchase',
   '@revenuecat/purchases-capacitor': 'RevenueCat (Capacitor)',
+  '@revenuecat/purchases-js': 'RevenueCat (Web)',
   'react-native-purchases': 'RevenueCat (React Native)',
   'react-native-iap': 'react-native-iap',
   'expo-in-app-purchases': 'expo-in-app-purchases',

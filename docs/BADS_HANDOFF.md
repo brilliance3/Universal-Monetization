@@ -125,7 +125,7 @@ BO가 지금 잠근 0.7.0과 비교한 변경입니다.
 
 **not-run (통과로 보지 않음)**
 
-- 실기기 DEV-001~012, IAP-001~011. 웹 결제 WEB-IAP-1~4.
+- 실기기 DEV-001~012, IAP-001~011. 웹 결제 WEB-IAP-001~004.
 - 실제 App Store/Play 샌드박스 결제, RevenueCat 실계정(모바일·웹), 실제 웹훅 데이터로 `--iap-export` 확인.
 - 실제 광고 요청: 자동 테스트는 Mock Provider·가짜 플러그인만 사용.
 - BO GitHub Actions: 예산 초과로 작업이 시작되지 않음. BO 쪽 검증은 모두 로컬 실행.
@@ -182,7 +182,7 @@ node scripts/candidate.mjs universal-monetization <clone> --tools <잠긴 도구
 2. ~~BO 잠금 PR~~ 완료(BO #9 병합).
 3. **BO 설치본 갱신:** BO를 쓰는 곳에서 `bads tools sync --allow-install`.
 4. **BO CI 복구:** GitHub Actions 예산을 올리거나 self-hosted runner를 연결합니다.
-5. **실기기·샌드박스 검증:** IAP-001~011, DEV-001~012를 `bum test --record`로 기록하고, 웹 WEB-IAP-1~4를 확인합니다.
+5. **실기기·샌드박스 검증:** IAP-001~011, DEV-001~012를 `bum test --record`로 기록하고, 웹 WEB-IAP-001~004를 확인합니다(`main`의 다음 버전부터 `--platform web`으로 기록).
 6. **웹 결제를 쓸 경우:** RevenueCat 웹 프로젝트와 공개 웹 API 키를 설정합니다(비밀 키는 클라이언트에 넣지 않음).
 7. **npm 게시:** 승인과 npm 인증이 필요합니다.
 
@@ -202,7 +202,7 @@ node scripts/candidate.mjs universal-monetization <clone> --tools <잠긴 도구
 ## 12. 미해결 기술부채와 향후 과제
 
 - **실기기 증거 없음:** BUM-02·03·06이 부분 판정인 가장 큰 이유입니다.
-- **웹 결제 기록 경로 없음:** `bum test --record`가 Android·iOS만 받습니다. 웹 체크리스트(WEB-IAP)는 수동 확인입니다. `DevicePlatform`에 `web`을 더하려면 증거 파일 형식 변경(필드 추가)과 evidence 영역 정의가 필요합니다.
+- **웹 결제 기록 경로:** 0.8.0의 `bum test --record`는 Android·iOS만 받습니다. `main`(미릴리스)에서 `--platform web`과 WEB-IAP-001~004를 추가했습니다. evidence 출력 형태는 같고, `platforms`에 `web`이 들어갈 수 있습니다. 릴리스 뒤 BO 후보 검사로 다시 확인해야 합니다. 웹 동의(CMP) 기기 점검은 아직 없습니다.
 - **RevenueCat 외 결제 공급자 없음:** StoreKit·Play Billing을 직접 쓰는 앱용 `EntitlementSource`가 없습니다.
 - **Dart·C# 포트는 권한을 저장하지 않음:** Flutter·Unity 앱은 `setAdsRemoved`로 직접 넘깁니다. 계정 전환·웹훅 경로도 TS에만 있습니다.
 - **`--iap-export` 통화:** 보고서 통화와 다른 통화가 섞이면 거부합니다(USD만 RevenueCat 환산 사용). 환율 정책을 정하면 개선할 수 있습니다.
