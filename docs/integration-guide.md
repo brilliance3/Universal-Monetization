@@ -123,7 +123,7 @@ const monetization = createMonetization({
 
 - 웹 구매는 기기가 아니라 앱 사용자 id에 묶입니다. 그래서 `restorePurchases()`는 RevenueCat에서 고객 정보를 다시 읽습니다.
 - Web SDK에는 변경 알림이 없습니다. 시작할 때와 복원할 때만 다시 읽습니다.
-- 웹 결제는 [검증 체크리스트](verification-checklist.md) 4c(WEB-IAP-001~004)를 브라우저에서 확인하고 `bum test --record <id> --platform web`으로 기록합니다(0.8.0 다음 버전부터). `@revenuecat/purchases-js`가 있으면 `bum test`·`bum evidence`가 웹을 자동으로 평가합니다.
+- 웹 결제는 [검증 체크리스트](verification-checklist.md) 4c(WEB-IAP-001~004)를 브라우저에서 확인하고 `bum test --record <id> --platform web`으로 기록합니다(0.9.0부터). 웹 동의는 3a(WEB-CMP-001~007)를 실제 CMP로 확인해 같은 방법으로 기록합니다(0.9.0 다음 버전부터). `@revenuecat/purchases-js`가 있으면 `bum test`·`bum evidence`가 웹을 자동으로 평가하고, 웹 광고만 쓰는 사이트는 `--platform web`을 줍니다(이때 WEB-IAP 항목도 평가 대상이 됨).
 
 - 서버가 있으면 RevenueCat 웹훅을 `@brilliance/monetization-ssv`의 `handleRevenueCatWebhook`으로 받으세요(Authorization 헤더 확인, 같은 이벤트는 한 번만 기록, `SANDBOX`는 수익이 아님). Dart·C# 포트에는 아직 없습니다.
 

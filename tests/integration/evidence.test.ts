@@ -92,15 +92,31 @@ describe('bum evidence (BUM-06 handoff)', () => {
     r = await bum(dir, 'evidence', '--format', 'json', '--no-save');
     const rep = r.json();
     expect(reportSchema(rep)).toBe(true);
-    for (const id of ['policy', 'entitlement', 'device']) expect(section(rep, id).status).toBe('pass');
-    // No web consent check exists, and the provider is never contacted: still not a pass.
+    for (const id of ['policy', 'entitlement']) expect(section(rep, id).status).toBe('pass');
+    // Web consent needs the real-CMP checks: without them consent is not-run and the run is not a pass.
     expect(section(rep, 'consent').status).toBe('not-run');
-    expect(rep.data.sections.find((x: { id: string }) => x.id === 'consent').limitations.join(' ')).toMatch(/web consent stays not-run/);
+    expect(section(rep, 'device').status).toBe('unknown');
+    expect(rep.data.sections.find((x: { id: string }) => x.id === 'consent').limitations.join(' ')).toMatch(/real CMP \(WEB-CMP-001\.\.007\)/);
     expect(rep.status).toBe('unknown');
     expect(r.code).toBe(EXIT.MISSING_EVIDENCE);
-    const t = await bum(dir, 'test', '--format', 'json', '--no-save');
-    expect(t.json().summary).toMatchObject({ platforms: 'web', checks: 4, pass: 4 });
+    let t = await bum(dir, 'test', '--format', 'json', '--no-save');
+    expect(t.json().summary).toMatchObject({ platforms: 'web', checks: 11, pass: 4 });
+    expect(t.code).toBe(EXIT.MISSING_EVIDENCE);
+
+    // Part of the CMP checks is not enough; all seven pass the consent section.
+    expect((await webRecord('WEB-CMP-001', 'pass')).code).toBe(EXIT.OK);
+    expect(section((await bum(dir, 'evidence', '--format', 'json', '--no-save')).json(), 'consent')).toMatchObject({ status: 'unknown', mode: 'actual' });
+    for (const id of ['WEB-CMP-002', 'WEB-CMP-003', 'WEB-CMP-004', 'WEB-CMP-005', 'WEB-CMP-006', 'WEB-CMP-007']) expect((await webRecord(id, 'pass')).code).toBe(EXIT.OK);
+    const full = (await bum(dir, 'evidence', '--format', 'json', '--no-save')).json();
+    for (const id of ['policy', 'consent', 'entitlement', 'device']) expect(section(full, id).status).toBe('pass');
+    t = await bum(dir, 'test', '--format', 'json', '--no-save');
+    expect(t.json().summary).toMatchObject({ platforms: 'web', checks: 11, pass: 11 });
     expect(t.code).toBe(EXIT.OK);
+
+    // A real TCData mismatch fails consent.
+    await webRecord('WEB-CMP-007', 'fail');
+    expect(section((await bum(dir, 'evidence', '--format', 'json', '--no-save')).json(), 'consent').status).toBe('fail');
+    await webRecord('WEB-CMP-007', 'pass');
 
     // A failed web entitlement fails the section.
     await webRecord('WEB-IAP-002', 'fail');

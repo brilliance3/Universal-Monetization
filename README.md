@@ -7,7 +7,7 @@
 > - **실제 출시 앱:** 이 SDK(v0.5.0, 2026-12-22부터 v0.6.0)를 쓰는 게임(gravity_tetris, marblemaze 등)이 2026-12 TestFlight·Play 내부 테스트 빌드에서 실제 광고와 RevenueCat 결제 시트를 띄웠습니다(소유자 확인, [출시 교훈](docs/release-lessons.md)).
 > - **0.9.0에서 추가:** 웹 결제 점검 기록(`bum test --record <id> --platform web`, WEB-IAP-001~004). `bum evidence`가 결제 권한 영역에 셈.
 > - **0.8.0에서 추가:** 웹 결제 권한(RevenueCat Web SDK), `bum report --iap-export`(환불 뒤 실제 IAP 수익을 Cost Optimizer·AppPilot 보고서로), 결제 시트 표시(IAP-011)와 권한 반영(IAP-002)의 분리 기록.
-> - **아직 아닌 것:** 결제 시트가 뜬 것은 권한 반영의 증거가 아닙니다. 구매 뒤 이 어댑터가 권한을 반영하는지, 실기기 체크리스트(`bum test`, DEV-001~012, IAP-001~011, 웹 WEB-IAP-001~004)의 항목별 기록, 실제 스토어·RevenueCat 계정 검증은 모두 아직 없습니다(`bum evidence`가 not-run으로 표시). 구현 현황은 [docs/implementation-plan.md](docs/implementation-plan.md)를 보세요.
+> - **아직 아닌 것:** 결제 시트가 뜬 것은 권한 반영의 증거가 아닙니다. 구매 뒤 이 어댑터가 권한을 반영하는지, 실기기 체크리스트(`bum test`, DEV-001~012, IAP-001~011, 웹 WEB-IAP-001~004·WEB-CMP-001~007)의 항목별 기록, 실제 스토어·RevenueCat 계정 검증은 모두 아직 없습니다(`bum evidence`가 not-run으로 표시). 구현 현황은 [docs/implementation-plan.md](docs/implementation-plan.md)를 보세요.
 
 ## 무엇이 다른가
 

@@ -48,6 +48,15 @@ export const DEVICE_CHECKLIST: readonly CheckItem[] = [
   { id: 'WEB-IAP-002', platforms: ['web'], title: 'Web purchase applies the entitlement', how: 'Pay with a test card in sandbox mode: right after, getEntitlements() reports adsRemoved (or premium) and forced web ads (AdSense or GPT interstitials) stop at once, without a reload.' },
   { id: 'WEB-IAP-003', platforms: ['web'], title: 'Same entitlement in the mobile app', how: 'Sign in to the mobile app with the same app user id as the web purchase: the app shows the same entitlement (cross-platform). Skip with a note if the app has no mobile version.' },
   { id: 'WEB-IAP-004', platforms: ['web'], title: 'Web account switch', how: 'Switch to another user (purchases.changeUser, then setAccount): the previous user\'s entitlement is not shown; switching back restores it.' },
+  // Web consent (IAB TCF v2.2 CMP read by adapter-tcf). Checked in a browser with the real CMP and Google's scripts;
+  // the fake CMP of the unit tests never counts.
+  { id: 'WEB-CMP-001', platforms: ['web'], title: 'No ad request before the CMP decision', how: 'First visit from the EEA (or with the CMP forced to show): the CMP message appears, and the network tab shows no ad script (adsbygoogle, gpt.js) and no ad request until the visitor decides.' },
+  { id: 'WEB-CMP-002', platforms: ['web'], title: 'Accept all', how: 'After accepting all, getDiagnostics().consent is obtained and ads are personalised only where the preset allows it.' },
+  { id: 'WEB-CMP-003', platforms: ['web'], title: 'Reject all', how: 'After rejecting all, consent is denied: no ad script, no ad request, and the reward button is hidden.' },
+  { id: 'WEB-CMP-004', platforms: ['web'], title: 'Partial consent', how: 'Consent to purposes 1, 2, 7, 9 and 10 and Google (vendor 755) only: non-personalised ads. Purpose 1 refused: no third-party ads (limited ads are not used).' },
+  { id: 'WEB-CMP-005', platforms: ['web'], title: 'Withdrawal', how: 'Withdraw consent from the privacy options link: ads stop from the next one on, without a reload (onChange passes the new state to setConsent).' },
+  { id: 'WEB-CMP-006', platforms: ['web'], title: 'Outside the EEA', how: 'A visit where the CMP reports gdprApplies: false: consent is not_required and ads are non-personalised.' },
+  { id: 'WEB-CMP-007', platforms: ['web'], title: 'Real TCData matches the adapter', how: 'Log the real CMP\'s TCData once: the field names and values the adapter reads (eventStatus, cmpStatus, purpose.consents, purpose.legitimateInterests, vendor.consents, vendor.legitimateInterests) are present as the adapter expects. Record a difference as fail with a note.' },
 ];
 
 export interface EvidenceEntry {
