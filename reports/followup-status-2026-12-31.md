@@ -6,7 +6,7 @@
 
 | 요청 항목 | 상태 | 근거 | 남은 것 |
 | --- | --- | --- | --- |
-| iOS·Android·Web 공통 권한 관리 | 🟡 | iOS·Android: `createRevenueCatEntitlementSource`(Capacitor). Web: 이번에 추가한 `createRevenueCatWebEntitlementSource`(purchases-js). 둘 다 같은 매핑을 쓰고, 날짜 형식 차이(문자열/`Date`)는 테스트로 같은 결과를 확인. 실제 purchases-js 타입으로 컴파일 계약 테스트 | 실제 RevenueCat 프로젝트에서 교차 플랫폼 확인(체크리스트 4c WEB-IAP-3) |
+| iOS·Android·Web 공통 권한 관리 | 🟡 | iOS·Android: `createRevenueCatEntitlementSource`(Capacitor). Web: 이번에 추가한 `createRevenueCatWebEntitlementSource`(purchases-js). 둘 다 같은 매핑을 쓰고, 날짜 형식 차이(문자열/`Date`)는 테스트로 같은 결과를 확인. 실제 purchases-js 타입으로 컴파일 계약 테스트 | 실제 RevenueCat 프로젝트에서 교차 플랫폼 확인(체크리스트 4c WEB-IAP-003(옛 표기 WEB-IAP-3)) |
 | RevenueCat 및 지원 결제 공급자 | 🟡 | 지원: RevenueCat(Capacitor 15, Web 1.x), 서버 웹훅 `handleRevenueCatWebhook`. Dart·C# 포트는 권한을 저장하지 않고 앱이 `setAdsRemoved`로 넘김 | 다른 결제 공급자(직접 StoreKit/Play Billing)는 미지원. 필요할 때 `EntitlementSource` 구현 추가 |
 | 구매·구독·복원·해지·환불·만료·계정 전환 | 🟡 | `entitlement-scenarios` 10건(가짜 RevenueCat), 웹훅 4건, 환불 판정(`CUSTOMER_SUPPORT` 취소 포함) | 실기기 IAP-001~011 기록 전부 not-run |
 | 유료 사용자 광고 제거 보장 | ✅ | 정책 엔진 3단계: `adsRemoved`면 강제 광고 전부 차단(보상형·하우스 광고는 preset 설정). 오프라인·스토어 오류 때 캐시 유지 | 실기기 DEV-010·IAP-002 |

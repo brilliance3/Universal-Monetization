@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { audit } from './audit.js';
 import { detect } from './detect.js';
-import { EVIDENCE_FILE, evaluateChecklist, readEvidence, type DevicePlatform, type ItemResult } from './device-test.js';
+import { EVIDENCE_FILE, detectedPlatforms, evaluateChecklist, readEvidence, type DevicePlatform, type ItemResult } from './device-test.js';
 import { exists } from '../io.js';
 
 /** Section result. `not-run` = nobody checked; `unknown` = partly checked. Neither is a pass. */
@@ -24,8 +24,9 @@ export const CONSENT_CHECKS = ['DEV-002', 'DEV-003', 'DEV-008', 'DEV-012'] as co
 /**
  * Device checks for purchases. IAP-011 (the store sheet opens with the right product) is recorded apart from
  * IAP-002 (the purchase applies the entitlement): the sheet alone proves no entitlement, and the section passes only with both.
+ * On the web WEB-IAP-001 (sheet) and WEB-IAP-002 (entitlement) are split the same way.
  */
-export const ENTITLEMENT_CHECKS = ['DEV-010', 'IAP-001', 'IAP-002', 'IAP-003', 'IAP-004', 'IAP-005', 'IAP-006', 'IAP-007', 'IAP-008', 'IAP-009', 'IAP-010', 'IAP-011'] as const;
+export const ENTITLEMENT_CHECKS = ['DEV-010', 'IAP-001', 'IAP-002', 'IAP-003', 'IAP-004', 'IAP-005', 'IAP-006', 'IAP-007', 'IAP-008', 'IAP-009', 'IAP-010', 'IAP-011', 'WEB-IAP-001', 'WEB-IAP-002', 'WEB-IAP-003', 'WEB-IAP-004'] as const;
 
 export interface ArtifactDigest {
   name: string;
@@ -104,7 +105,7 @@ function checklistSection(id: 'consent' | 'entitlement' | 'device', ids: readonl
     mode: items.some((i) => i.evidence) ? 'actual' : 'not-run',
     detail: { checks: items.map(redact) },
     limitations: [
-      ...(platforms.length === 0 ? ['No android/ or ios/ project found and no --platform given: device checks were not evaluated.'] : []),
+      ...(platforms.length === 0 ? ['No android/ or ios/ project, no RevenueCat Web Billing and no --platform given: device checks were not evaluated.'] : []),
       'Device results come only from people who ran the check and recorded it with `bum test --record`; automated tests do not count.',
       ...extra,
     ],
@@ -115,9 +116,10 @@ export function collectEvidence(root: string, platformFlag?: DevicePlatform): Ev
   const ev = readEvidence(root);
   if (!ev.ok) return { error: `${EVIDENCE_FILE}: ${ev.reason}` };
   const det = detect(root);
-  const platforms: DevicePlatform[] = platformFlag ? [platformFlag] : (['android', 'ios'] as const).filter((p) => det.platforms[p]);
+  const found = detectedPlatforms(det);
+  const platforms: DevicePlatform[] = platformFlag ? [platformFlag] : found;
   const items = evaluateChecklist(platforms, ev.value.entries);
-  const unscoped = (['android', 'ios'] as const).filter((p) => det.platforms[p] && !platforms.includes(p));
+  const unscoped = found.filter((p) => !platforms.includes(p));
 
   const a = audit({ root });
   const errors = a.findings.filter((f) => f.severity === 'error');
@@ -141,8 +143,8 @@ export function collectEvidence(root: string, platformFlag?: DevicePlatform): Ev
   const scope = unscoped.length ? [`Scoped to ${platforms.join(', ')} by --platform; the project also has ${unscoped.join(', ')}, which was not evaluated.`] : [];
   const sections = [
     policy,
-    checklistSection('consent', CONSENT_CHECKS, items, platforms, scope),
-    checklistSection('entitlement', ENTITLEMENT_CHECKS, items, platforms, [...scope, 'A store payment sheet appearing is not entitlement evidence: each check needs the purchase to change what the app grants.', 'Real (non-sandbox) payments are never part of this evidence.']),
+    checklistSection('consent', CONSENT_CHECKS, items, platforms, [...scope, ...(platforms.includes('web') ? ['The web has no consent device check (CMP): web consent stays not-run here.'] : [])]),
+    checklistSection('entitlement', ENTITLEMENT_CHECKS, items, platforms, [...scope, 'A store or web payment sheet appearing is not entitlement evidence: each check needs the purchase to change what the app grants.', 'Real (non-sandbox) payments are never part of this evidence.']),
     checklistSection('device', null, items, platforms, scope),
     provider,
   ];

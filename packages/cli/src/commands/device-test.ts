@@ -1,7 +1,9 @@
 import { join } from 'node:path';
 import { readJsonFile, writeText } from '../io.js';
+import { IAP_SDKS, type Detection } from './detect.js';
 
-export type DevicePlatform = 'android' | 'ios';
+export type DevicePlatform = 'android' | 'ios' | 'web';
+export const DEVICE_PLATFORMS: readonly DevicePlatform[] = ['android', 'ios', 'web'];
 
 export interface CheckItem {
   id: string;
@@ -40,6 +42,12 @@ export const DEVICE_CHECKLIST: readonly CheckItem[] = [
   { id: 'IAP-009', platforms: ['android', 'ios'], title: 'Account switch', how: 'Account A (premium) signs out, account B (free) signs in, online and in airplane mode: B never gets A\'s entitlement; signing back in as A restores it.' },
   { id: 'IAP-010', platforms: ['android', 'ios'], title: 'Server-side purchase record', how: 'If the app has a backend: the sandbox purchase reaches it through the verified RevenueCat webhook (Authorization header checked) marked SANDBOX, and a replayed webhook is recorded once. Skip with a note if there is no backend.' },
   { id: 'IAP-011', platforms: ['android', 'ios'], title: 'Payment sheet shows the right product', how: 'Tap the remove-ads (or premium) button as a sandbox tester: the App Store / Google Play sheet opens with the product name and the localized price of the current offering. Cancel it: nothing is granted and no error is shown. Recorded apart from IAP-002: the sheet appearing never counts as the entitlement being applied.' },
+  // Web purchases (RevenueCat Web Billing). Checked in a browser in RevenueCat's sandbox (test) mode with a test card;
+  // the automated fake getCustomerInfo never counts. WEB-IAP-001 (the sheet) is recorded apart from WEB-IAP-002 (the entitlement).
+  { id: 'WEB-IAP-001', platforms: ['web'], title: 'Web payment sheet shows the right product', how: 'In RevenueCat sandbox (test) mode, tap remove-ads (or premium) in the browser: the RevenueCat Web Billing sheet opens with the product name and price of the current offering. Close it: nothing is granted and no error is shown. The sheet appearing never counts as the entitlement being applied.' },
+  { id: 'WEB-IAP-002', platforms: ['web'], title: 'Web purchase applies the entitlement', how: 'Pay with a test card in sandbox mode: right after, getEntitlements() reports adsRemoved (or premium) and forced web ads (AdSense or GPT interstitials) stop at once, without a reload.' },
+  { id: 'WEB-IAP-003', platforms: ['web'], title: 'Same entitlement in the mobile app', how: 'Sign in to the mobile app with the same app user id as the web purchase: the app shows the same entitlement (cross-platform). Skip with a note if the app has no mobile version.' },
+  { id: 'WEB-IAP-004', platforms: ['web'], title: 'Web account switch', how: 'Switch to another user (purchases.changeUser, then setAccount): the previous user\'s entitlement is not shown; switching back restores it.' },
 ];
 
 export interface EvidenceEntry {
@@ -66,7 +74,7 @@ export function readEvidence(root: string): { ok: true; value: EvidenceFile } | 
   const v = f.value as Partial<EvidenceFile>;
   if (!Array.isArray(v.entries)) return { ok: false, reason: 'missing "entries" array' };
   const entries = v.entries.filter((e): e is EvidenceEntry =>
-    typeof e === 'object' && e !== null && typeof e.id === 'string' && (e.platform === 'android' || e.platform === 'ios') && (e.result === 'pass' || e.result === 'fail') && typeof e.verifiedBy === 'string' && e.verifiedBy.trim() !== '' && typeof e.verifiedAt === 'string');
+    typeof e === 'object' && e !== null && typeof e.id === 'string' && DEVICE_PLATFORMS.includes(e.platform) && (e.result === 'pass' || e.result === 'fail') && typeof e.verifiedBy === 'string' && e.verifiedBy.trim() !== '' && typeof e.verifiedAt === 'string');
   return { ok: true, value: { schemaVersion: '1.0.0', entries } };
 }
 
@@ -83,6 +91,21 @@ export interface ItemResult {
   status: ItemStatus;
   how: string;
   evidence: EvidenceEntry | null;
+}
+
+/**
+ * Platforms evaluated when no --platform is given: android/ and ios/ folders as before, and web only when the
+ * project uses RevenueCat Web Billing (`@revenuecat/purchases-js`). A web app without web purchases adds nothing,
+ * so the result of native projects does not change.
+ */
+export function detectedPlatforms(d: Pick<Detection, 'platforms' | 'iapSdks'>): DevicePlatform[] {
+  const web = d.iapSdks.includes(IAP_SDKS['@revenuecat/purchases-js']!);
+  return DEVICE_PLATFORMS.filter((p) => (p === 'web' ? web : d.platforms[p]));
+}
+
+export function parsePlatform(v: string | undefined): DevicePlatform | undefined | null {
+  if (v === undefined) return undefined;
+  return (DEVICE_PLATFORMS as readonly string[]).includes(v) ? (v as DevicePlatform) : null;
 }
 
 /** The latest evidence per (id, platform) decides; anything without evidence stays missing. */
