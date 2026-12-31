@@ -1,0 +1,203 @@
+# BADS Handoff — universal-monetization 0.8.0
+
+BADS Orchestrator(BO)가 이 레포를 잠그고 호출할 때 읽는 문서입니다. 아래 `bads-handoff` JSON 블록은 기계가 읽는 부분입니다. 이 레포의 `tests/contract/bads-handoff.test.ts`가 블록의 버전, 명령, 보고서 종류, 종료 코드를 실제 코드와 대조합니다. 커밋과 해시는 BO의 `scripts/candidate.mjs`·`scripts/lock.mjs`가 다시 계산해야 하며, 손으로 옮겨 적지 않습니다.
+
+- 작성: 2026-12-31(UTC)
+- 표기:
+  - **실행함** — 이 문서를 쓰며 실제로 돌린 것
+  - **not-run** — 돌리지 않았거나 돌릴 수 없었던 것
+  - **fixture** — 가짜 플러그인·Mock Provider·픽스처로만 확인한 것
+
+```json bads-handoff
+{
+  "schemaVersion": "1.0",
+  "toolId": "universal-monetization",
+  "repo": "https://github.com/brilliance3/universal-monetization",
+  "version": "0.8.0",
+  "releaseCommit": "d088e1f6ca402b380b7bdd25b3a5911986c122ce",
+  "tag": null,
+  "tagNote": "v0.8.0 is not created yet; the owner creates it on releaseCommit. Until then the lock entry has tag null.",
+  "command": "bum",
+  "entry": "packages/cli/dist/bin.js",
+  "setup": [
+    ["pnpm", "install", "--frozen-lockfile", "--ignore-scripts"],
+    ["pnpm", "-r", "--filter", "./packages/**", "run", "build"]
+  ],
+  "candidateCheck": {
+    "orchestratorCommit": "51a09b08579dc902a08c29a5fffbcd7bed2ca774",
+    "presentLock": { "version": "0.7.0", "commit": "ad896cb5d734d1837109c006c244acf30e7a42bc", "passed": 24, "failed": 0, "skipped": 0 },
+    "candidate": { "passed": 24, "failed": 0, "skipped": 0 },
+    "verdict": "compatible",
+    "entrySha256": "24531c5ebf628d92656c8e365fa543257bfe720481638d26d905e6771f546228",
+    "builtDigest": "cbed6a97e3f44357be9cfdf03051eea8ff5c2a4f2e1288aa15f22083389e40b1",
+    "builtPaths": 20
+  },
+  "allowedCommands": ["audit", "evidence"],
+  "steps": [
+    { "name": "audit", "args": ["audit", "--root", ".", "--format", "json", "--no-save"], "expect": [0, 1], "reportType": "monetization-audit", "decides": true },
+    { "name": "evidence", "args": ["evidence", "--root", ".", "--format", "json", "--no-save"], "expect": [0, 1, 3], "reportType": "monetization-evidence", "decides": false }
+  ],
+  "fileReports": [
+    { "reportType": "monetization-revenue-report", "producedBy": "bum report", "readBy": "BO packages/apppilot (AppPilot portfolio)", "summaryFields": ["monthlyNetRevenue", "currency", "revenueBasis", "revenueSource", "monthlyCost", "costBasis"] },
+    { "reportType": "monetization-revenue-export", "producedBy": "bum revenue-export", "readBy": "bum report --iap-export (not read by BO)", "summaryFields": ["monthlyNetUsd", "monthlyNetUsdBasis", "sandboxExcluded"] }
+  ],
+  "exitCodes": { "ok": 0, "violation": 1, "error": 2, "missingEvidence": 3 },
+  "notAPass": ["not-run", "unknown"]
+}
+```
+
+## 1. 최종 버전
+
+**0.8.0.** linked 릴리스라 바뀐 패키지만 버전이 올라갔습니다.
+
+| 패키지 | 버전 |
+| --- | --- |
+| `@brilliance/monetization-cli`(`bum`) | 0.8.0 |
+| `@brilliance/monetization-adapter-revenuecat` | 0.8.0 |
+| `@brilliance/monetization-revenue-engine` | 0.8.0 |
+| 나머지 17개 | 0.7.0 그대로 |
+
+`bum --version`은 `0.8.0`입니다(실행함). npm에는 게시하지 않았습니다.
+
+## 2. 저장소와 브랜치
+
+| | |
+| --- | --- |
+| 저장소 | https://github.com/brilliance3/universal-monetization |
+| 기본 브랜치 | `main` |
+| 이번 작업 브랜치 | `claude/bum-web-iap-report`(기능, PR #26), `changeset-release/main`(버전, PR #25), `claude/bads-handoff`(이 문서) |
+| BO 저장소 | https://github.com/brilliance3/BADS-Orchestrator, 기본 브랜치 `claude/pensive-fermat-jpqf9r` |
+
+## 3. 최종 commit
+
+- **잠글 커밋(릴리스):** `d088e1f6ca402b380b7bdd25b3a5911986c122ce`. 버전 PR #25의 병합 커밋이며, `bum` 0.8.0 코드가 모두 여기 있습니다.
+- 이 문서를 넣는 PR은 그 뒤 커밋이지만 `packages/*` 빌드 결과를 바꾸지 않습니다. 그래서 `entrySha256`·`builtDigest`는 같습니다(문서·테스트만 변경).
+
+## 4. PR과 병합 상태
+
+| PR | 내용 | 상태 |
+| --- | --- | --- |
+| universal-monetization #21 | BUM-01~06 구현 | 병합 |
+| universal-monetization #22 | 0.7.0 릴리스 | 병합, 태그 `v0.7.0` |
+| universal-monetization #23 | BO 잠금 절차 문서 | 병합 |
+| universal-monetization #24 | `bum economics`가 실제 cost-optimizer 보고서를 읽음(다른 세션) | 병합 |
+| universal-monetization #26 | 웹 권한, `--iap-export`, IAP-011 | 병합 `5885c42` |
+| universal-monetization #25 | 0.8.0 버전 | 병합 `d088e1f` |
+| universal-monetization (이 문서) | BADS_HANDOFF, README·CHANGELOG | PR 참고 |
+| BO #2 | 잠금 0.6.0 → 0.7.0 | 병합 `9f8aa82` |
+| BO #5 | `bum evidence`를 경고 전용 단계로 | 병합 `51a09b0` |
+| BO (0.8.0 잠금) | — | **아직 없음.** 태그 `v0.8.0` 뒤 BO에서 만듦(아래 7·8) |
+
+## 5. 기존 버전 대비 변경
+
+BO가 지금 잠근 0.7.0과 비교한 변경입니다.
+
+| 영역 | 변경 | BO 영향 |
+| --- | --- | --- |
+| `bum report` | `--iap-export <revenue-export 보고서>`: 환불 뒤 IAP 월 순수익을 넣음(스토어 수수료는 추정). 요약에 `iapRevenueSource`·`iapRevenueBasis`·`monthlyIapRefunded`, 본문에 `data.iap`(국가·월별) 추가. 통화 환산 안 함. 빈 내보내기는 "모름"(종료 3). 합계 `revenueBasis`는 `estimated`보다 강해지지 않음 | 필드 추가만. AppPilot이 읽는 6개 필드는 그대로 |
+| `bum test` / `bum evidence` | IAP-011(결제 시트 표시)을 IAP-002(권한 반영)와 따로 기록. evidence의 `entitlement` 영역은 둘 다 있어야 pass | 기록이 없으면 지금처럼 not-run. 출력 형태는 같음 |
+| `bum economics` | 실제 cost-optimizer 보고서(`cost.simulation`)를 읽고, 모든 AI 비용 줄을 셈 | 없음(BO는 부르지 않음) |
+| adapter-revenuecat | `createRevenueCatWebEntitlementSource`(RevenueCat Web SDK). `expirationDate`가 `Date`여도 됨 | 없음(앱 라이브러리) |
+
+0.6.0 → 0.7.0 차이는 [bads-integration.md](bads-integration.md#bo-잠금-현황과-버전-차이-2026-12-31-확인)에 있습니다.
+
+## 6. 실제 테스트 결과와 미검증 항목
+
+**실행함**
+
+| 검증 | 결과 |
+| --- | --- |
+| `pnpm verify` | 릴리스 head `1555f68`: 48개 파일, 777개 테스트 통과. 이 문서 브랜치(핸드오프 계약 테스트 포함): 49개 파일, 783개 테스트 통과. 커버리지 임계값 통과 |
+| `pnpm pack:check` | 20개 패키지 통과 |
+| main CI (`d088e1f`) | Verify, E2E(React 예제, Mock 광고), CodeQL, Policy ports(Dart·C#), Flutter, 의존성 감사, bum audit 스캔, 버전 PR 모두 통과. Publish는 건너뜀 |
+| BO `scripts/candidate.mjs`, BO `51a09b0`, 잠긴 도구 전부 설치, bubblewrap 샌드박스 | 현재 잠금 0.7.0: 24 pass / 0 fail / 0 skipped. 후보 0.8.0: 24 pass / 0 fail / 0 skipped. **compatible** |
+| BO의 monetization 어댑터(`51a09b0`)에 `bum` 0.8.0 실제 출력을 넣어 정규화 | react 예제: audit 0, evidence 3 → **pass**, evidence `unknown` 경고. capacitor 예제: 같음. 광고 SDK를 직접 부른 복사본: audit 1 → **fail**, UM001 차단 |
+| 이 레포 계약 테스트 `tests/contract/bads-consumers.test.ts` | BO가 읽는 `audit`·`evidence`·`report` 필드와 종료 코드 고정, 통과 |
+| BO PR #5 로컬 검사(`e410eaf`) | lint·typecheck·validate·번들 통과. test 258, contract 32, coverage 253, e2e 5, consumer 4개 통과, 실패·건너뜀 0 |
+
+**not-run (통과로 보지 않음)**
+
+- 실기기 DEV-001~012, IAP-001~011. 웹 결제 WEB-IAP-1~4.
+- 실제 App Store/Play 샌드박스 결제, RevenueCat 실계정(모바일·웹), 실제 웹훅 데이터로 `--iap-export` 확인.
+- 실제 광고 요청: 자동 테스트는 Mock Provider·가짜 플러그인만 사용.
+- BO GitHub Actions: 예산 초과로 작업이 시작되지 않음. BO 쪽 검증은 모두 로컬 실행.
+- App Auditor·App Publisher·AppPilot이 `monetization-evidence`·`data.iap`을 읽는 것: 소비자 코드가 없음.
+- 태그 `v0.8.0`이 있는 상태의 BO 잠금 생성: 태그가 아직 없음.
+
+## 7. Orchestrator에서 바꿔야 하는 연동 설정
+
+1. **잠금 갱신(필수, 별도 PR):** `bads.tools.lock.json`의 `universal-monetization`를 0.8.0으로 올립니다. 절차는 BO `docs/INTEGRATION.md` "도구 버전 올리기"와 같습니다. 필요한 값은 8절에 있습니다. `allowedCommands`·`capabilities`는 `["audit","evidence"]` 그대로이고 어댑터 코드는 바꾸지 않아도 됩니다(후보 검사로 확인).
+2. **문서(선택):** BO `docs/INTEGRATION.md` 버전 표를 0.8.0으로 고칩니다. BO `docs/SPECIFICATION.md`의 "v0.5.0 experimental" 표기는 오래됐습니다.
+3. **AppPilot(선택):** IAP 환불·국가별 수익을 보이려면 `monetization-revenue-report`의 `summary.monthlyIapRefunded`·`summary.iapRevenueBasis`와 `data.iap`을 읽습니다. 지금 읽는 6개 필드는 바뀌지 않았으므로 하지 않아도 깨지지 않습니다.
+4. **하지 말 것:** `revenue-export`·`experiment`·`test`를 `allowedCommands`에 넣지 마세요. `experiment`는 소유자 승인용 제안서이고, `test --record`는 사람이 기기에서 확인한 기록입니다.
+
+## 8. 잠금 파일 갱신에 필요한 정보
+
+BO에서 다음을 실행합니다.
+
+```bash
+# universal-monetization 클론을 릴리스 커밋(또는 태그 v0.8.0)으로
+git -C <clone> checkout d088e1f6ca402b380b7bdd25b3a5911986c122ce
+(cd <clone> && pnpm install --frozen-lockfile --ignore-scripts && pnpm -r --filter ./packages/** run build)
+node scripts/candidate.mjs universal-monetization <clone> --tools <잠긴 도구 디렉터리>
+# compatible이면 보고서의 entry를 bads.tools.lock.json에 넣고 node scripts/build.mjs, 별도 PR
+```
+
+| 필드 | 값(2026-12-31 후보 검사 결과) |
+| --- | --- |
+| `version` | `0.8.0` |
+| `commit` | `d088e1f6ca402b380b7bdd25b3a5911986c122ce` |
+| `tag` | `v0.8.0`(만든 뒤). 없으면 `null` |
+| `entry` | `packages/cli/dist/bin.js` |
+| `entrySha256` | `24531c5ebf628d92656c8e365fa543257bfe720481638d26d905e6771f546228` |
+| `builtDigest` | `cbed6a97e3f44357be9cfdf03051eea8ff5c2a4f2e1288aa15f22083389e40b1`(20개 `packages/*/dist`) |
+| `setup` | `pnpm install --frozen-lockfile --ignore-scripts`, `pnpm -r --filter ./packages/** run build` |
+| `allowedCommands` / `capabilities` | `["audit","evidence"]` |
+| `license` | MIT |
+
+해시 값은 참고용입니다. BO 스크립트가 다시 계산한 값을 씁니다.
+
+## 9. 기존 인터페이스 호환성
+
+| 인터페이스 | 0.7.0 → 0.8.0 | 확인 |
+| --- | --- | --- |
+| `bum audit` 출력·종료 코드(0/1) | 같음 | 계약 테스트, BO 후보 검사, BO 어댑터 실출력(실행함) |
+| `bum evidence` 출력·종료 코드(0/1/3) | 같은 형태. `entitlement` 판정에 IAP-011이 더해져 더 엄격해짐 | 계약 테스트, BO 어댑터 실출력(실행함) |
+| `monetization-revenue-report` 요약 6개 필드 | 같음. 필드만 추가 | 계약 테스트(실행함) |
+| `schemas/report.schema.json` 보고서 종류 | 추가 없음, 삭제 없음 | 계약 테스트 |
+| 설정 스키마(`monetization.schema.json`)·저장 상태 | 변경 없음 | `pnpm verify` |
+| SDK 공개 API | 추가만(`createRevenueCatWebEntitlementSource`, `RevenueCatWebPurchasesLike`) | typecheck·단위 테스트 |
+| CLI 종료 코드 규약(0/1/2/3), `--format json`은 stdout에 JSON만 | 같음 | 통합 테스트 |
+
+## 10. 사용자가 할 일
+
+1. **태그·릴리스 `v0.8.0` 만들기:** 커밋 `d088e1f`에 만듭니다. 이 세션은 릴리스를 만들 수 없습니다.
+2. **BO 잠금 PR 승인:** 태그가 생긴 뒤 BO에서 0.8.0 잠금 PR을 만들고 머지를 승인합니다(7·8절).
+3. **BO CI 복구:** GitHub Actions 예산을 올리거나 self-hosted runner를 연결합니다.
+4. **실기기·샌드박스 검증:** IAP-001~011, DEV-001~012를 `bum test --record`로 기록하고, 웹 WEB-IAP-1~4를 확인합니다.
+5. **웹 결제를 쓸 경우:** RevenueCat 웹 프로젝트와 공개 웹 API 키를 설정합니다(비밀 키는 클라이언트에 넣지 않음).
+6. **npm 게시:** 승인과 npm 인증이 필요합니다.
+
+가격 변경, 운영 광고 설정, 결제 환경 변경, Remote Config 게시는 이번 작업에서 하지 않았습니다. 별도 승인 대상입니다.
+
+## 11. 기술명세서(11_universal_monetization_BADS_Integration_Upgrade_Spec) 요구사항별 완료 여부
+
+| 요구 | 판정 | 근거 | 남은 것 |
+| --- | --- | --- | --- |
+| BUM-01 버전·BO 계약 | **완료** | BO 잠금 0.7.0, 후보 0.8.0 compatible, 계약 테스트 | 0.8.0 잠금 PR(BO) |
+| BUM-02 권한 E2E | **부분(fixture)** | 계정 전환·환불·만료·오프라인 시나리오, 웹훅, 웹 권한 소스, IAP-011 분리 | 실기기·실계정 IAP-001~011 not-run |
+| BUM-03 동의·UX 정책 | **부분(fixture)** | policy matrix, 동의 시점, 아동·교육 preset, 유료 사용자 광고 차단 | 실기기 DEV-002/005/007/010/012 not-run |
+| BUM-04 검증 수익 내보내기 | **부분(fixture)** | `revenue-export`, `report --iap-export`로 Cost Optimizer·AppPilot 경로 | 실제 웹훅 데이터, 스토어 정산 대조 not-run |
+| BUM-05 실험 제안 | **완료** | 제안·거부 규칙·readback | 실제 Remote Config 게시는 소유자 몫 |
+| BUM-06 BADS 증거 전달 | **부분** | `evidence` + envelope, BO가 경고 전용으로 실행(BO #5) | App Auditor·App Publisher 소비자 없음, 실기기 기록 없음 |
+
+## 12. 미해결 기술부채와 향후 과제
+
+- **실기기 증거 없음:** BUM-02·03·06이 부분 판정인 가장 큰 이유입니다.
+- **웹 결제 기록 경로 없음:** `bum test --record`가 Android·iOS만 받습니다. 웹 체크리스트(WEB-IAP)는 수동 확인입니다. `DevicePlatform`에 `web`을 더하려면 증거 파일 형식 변경(필드 추가)과 evidence 영역 정의가 필요합니다.
+- **RevenueCat 외 결제 공급자 없음:** StoreKit·Play Billing을 직접 쓰는 앱용 `EntitlementSource`가 없습니다.
+- **Dart·C# 포트는 권한을 저장하지 않음:** Flutter·Unity 앱은 `setAdsRemoved`로 직접 넘깁니다. 계정 전환·웹훅 경로도 TS에만 있습니다.
+- **`--iap-export` 통화:** 보고서 통화와 다른 통화가 섞이면 거부합니다(USD만 RevenueCat 환산 사용). 환율 정책을 정하면 개선할 수 있습니다.
+- **`evidence` envelope 소비자 없음:** App Auditor·App Publisher·AppPilot이 아직 읽지 않습니다. 소비자가 생기면 이 문서의 `fileReports`와 계약 테스트에 더합니다.
+- **`producer.commit`가 `null`:** 설치된 `bum`은 자기 git 커밋을 모릅니다. 잠금의 `commit`·`builtDigest`로 식별합니다.
+- **npm 미게시:** 앱은 git·로컬 경로로 씁니다.

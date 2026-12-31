@@ -2,6 +2,26 @@
 
 이 프로젝트는 [Semantic Versioning](https://semver.org/)과 [Changesets](https://github.com/changesets/changesets)를 사용합니다.
 
+## 0.8.0 — 2026-12-31
+
+Packages: cli, adapter-revenuecat and revenue-engine at 0.8.0; the rest stay at 0.7.0 (linked). Release commit `d088e1f`. Package changelogs have the details.
+
+### Added
+- `createRevenueCatWebEntitlementSource` for the RevenueCat Web SDK (`@revenuecat/purchases-js`, optional peer), with the same entitlement mapping as iOS and Android.
+- `bum report --iap-export`: IAP revenue from a saved `bum revenue-export` report. It adds the monthly net after refunds (store fee estimated), plus refunds, countries and months. No currency conversion; an empty export is unknown, never 0.
+- Device check IAP-011 (store payment sheet), recorded apart from IAP-002 (entitlement applied).
+- `docs/BADS_HANDOFF.md` with a machine-readable `bads-handoff` block for the BADS Orchestrator, checked by `tests/contract/bads-handoff.test.ts`.
+
+### Fixed
+- `bum economics --cost-report` reads real cost-optimizer reports (`cost.simulation`) and counts every AI cost line.
+
+### BADS
+- BADS Orchestrator candidate check: 0.7.0 and 0.8.0 both 24/24, `compatible`. The Orchestrator lock is still at 0.7.0 until its own PR.
+
+## 0.7.0 — 2026-12-30
+
+- BUM-01–06: `bum evidence` (+ `bads.report` envelope), `bum revenue-export`, `bum experiment`, `setAccount` for account switches, RevenueCat webhook handler, IAP-001–010 device checks, and consumer contract tests for the BADS Orchestrator. Tag `v0.7.0` (`ad896cb`). The Orchestrator locks this version (BO PR #2) and runs `audit` and `evidence` (BO PR #5).
+
 ## Unreleased — Phase 14 (lessons from six shipped apps)
 
 ### Changed
