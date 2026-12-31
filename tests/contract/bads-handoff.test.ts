@@ -3,6 +3,10 @@
  * This test keeps the block true to the code: version, command, entry, the steps the Orchestrator runs
  * (their real exit codes and report types), the report types it reads from files, and the exit code convention.
  * Commit and digests are not checked here: the Orchestrator's own scripts recompute them.
+ *
+ * The block names the release the Orchestrator locks, which can be older than the code on `main`: a version PR
+ * bumps the packages before anyone touches this document. So the block's version must be a released version
+ * (a heading in the cli changelog) no newer than the code, and the steps are checked against the code as it is.
  */
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -39,9 +43,15 @@ describe('docs/BADS_HANDOFF.md bads-handoff block', () => {
   const cli = JSON.parse(readFileSync(join(root, 'packages/cli/package.json'), 'utf8')) as { version: string; bin: Record<string, string> };
   const schema = JSON.parse(readFileSync(join(root, 'schemas/report.schema.json'), 'utf8')) as { properties: { reportType: { enum: string[] } } };
 
-  it('names this release: version, command and entry', () => {
-    expect(h).toMatchObject({ schemaVersion: '1.0', toolId: 'universal-monetization', version: cli.version, command: 'bum' });
-    expect(readFileSync(join(root, 'packages/cli/src/version.generated.ts'), 'utf8')).toContain(`TOOL_VERSION = "${h.version}"`);
+  const semver = (v: string) => v.split('.').map(Number) as [number, number, number];
+  const notNewer = (a: string, b: string) => { const [x, y] = [semver(a), semver(b)]; for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i]! < y[i]!; return true; };
+
+  it('names a released version no newer than the code, the command and the entry', () => {
+    expect(h).toMatchObject({ schemaVersion: '1.0', toolId: 'universal-monetization', command: 'bum' });
+    expect(h.version).toMatch(/^\d+\.\d+\.\d+$/);
+    expect(notNewer(h.version, cli.version), `${h.version} is newer than the cli ${cli.version}`).toBe(true);
+    expect(readFileSync(join(root, 'packages/cli/CHANGELOG.md'), 'utf8').split('\n')).toContain(`## ${h.version}`);
+    expect(readFileSync(join(root, 'packages/cli/src/version.generated.ts'), 'utf8')).toContain(`TOOL_VERSION = "${cli.version}"`);
     expect(`packages/cli/${cli.bin['bum']!.replace(/^\.\//, '')}`).toBe(h.entry);
     expect(h.releaseCommit).toMatch(/^[0-9a-f]{40}$/);
     expect(h.tag === null || h.tag === `v${h.version}`).toBe(true);
@@ -73,7 +83,7 @@ describe('docs/BADS_HANDOFF.md bads-handoff block', () => {
       expect(s.expect, s.name).toContain(r.code);
       const j = JSON.parse(r.stdout) as { reportType: string; tool: { version: string } };
       expect(j.reportType).toBe(s.reportType);
-      expect(j.tool.version).toBe(h.version);
+      expect(j.tool.version).toBe(cli.version);
     }
   });
 });

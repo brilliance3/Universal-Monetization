@@ -1,6 +1,6 @@
 # BADS Handoff — universal-monetization 0.8.0
 
-BADS Orchestrator(BO)가 이 레포를 잠그고 호출할 때 읽는 문서입니다. **BO는 0.8.0 / `d088e1f` / 태그 `v0.8.0`을 잠갔습니다(BO PR #9, 병합 `d57800c`).** 아래 `bads-handoff` JSON 블록은 기계가 읽는 부분입니다. 이 레포의 `tests/contract/bads-handoff.test.ts`가 블록의 버전, 명령, 보고서 종류, 종료 코드를 실제 코드와 대조합니다. 커밋과 해시는 BO의 `scripts/candidate.mjs`·`scripts/lock.mjs`가 다시 계산해야 하며, 손으로 옮겨 적지 않습니다.
+BADS Orchestrator(BO)가 이 레포를 잠그고 호출할 때 읽는 문서입니다. **BO는 0.8.0 / `d088e1f` / 태그 `v0.8.0`을 잠갔습니다(BO PR #9, 병합 `d57800c`).** 아래 `bads-handoff` JSON 블록은 기계가 읽는 부분입니다. 이 레포의 `tests/contract/bads-handoff.test.ts`가 블록의 명령, 보고서 종류, 종료 코드를 실제 코드와 대조합니다. 블록의 버전은 BO가 잠근 릴리스라 `main`의 코드보다 오래될 수 있으므로, 릴리스된 버전(cli 변경 기록에 있음)이고 코드 버전보다 새롭지 않은지만 확인합니다. 커밋과 해시는 BO의 `scripts/candidate.mjs`·`scripts/lock.mjs`가 다시 계산해야 하며, 손으로 옮겨 적지 않습니다.
 
 - 작성: 2026-12-31(UTC)
 - 표기:
