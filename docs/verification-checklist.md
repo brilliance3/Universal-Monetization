@@ -73,7 +73,7 @@ Firebase)으로만 실행됩니다. 아래 항목은 **사람이 실제 기기·
 
 ### 3a. 웹 CMP 동의 (IAB TCF v2.2, `adapter-tcf`)
 
-실제 CMP와 Google 스크립트가 있는 브라우저에서 확인하고 `bum test --record WEB-CMP-001 --platform web --result pass --by QA --device "Chrome 140"`처럼 기록합니다(0.9.0 다음 버전부터). 자동 테스트의 가짜 CMP는 이 항목들을 대신하지 않습니다. `bum evidence`의 동의(consent) 영역에 들어가며, 웹이 평가 대상이면 7개가 모두 pass여야 통과합니다.
+실제 CMP와 Google 스크립트가 있는 브라우저에서 확인하고 `bum test --record WEB-CMP-001 --platform web --result pass --by QA --device "Chrome 140"`처럼 기록합니다(0.10.0부터). 자동 테스트의 가짜 CMP는 이 항목들을 대신하지 않습니다. `bum evidence`의 동의(consent) 영역에 들어가며, 웹이 평가 대상이면 7개가 모두 pass여야 통과합니다.
 
 | ID | 확인 | 기대 결과 |
 | --- | --- | --- |
