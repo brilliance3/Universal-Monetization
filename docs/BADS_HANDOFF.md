@@ -222,7 +222,8 @@ node scripts/candidate.mjs universal-monetization <clone> --tools <잠긴 도구
 ## 12. 미해결 기술부채와 향후 과제
 
 - **실기기 증거 없음:** BUM-02·03·06이 부분 판정인 가장 큰 이유입니다.
-- **웹 동의(CMP) 점검 없음:** 0.9.0에서 웹 결제 기록(WEB-IAP-001~004)은 생겼지만, 웹 동의 화면을 확인하는 점검 항목은 아직 없습니다. 웹만 있는 프로젝트의 `evidence` consent 영역은 not-run으로 남습니다.
+- **웹 동의(CMP) 점검:** 0.9.0에는 웹 동의 점검 항목이 없어, 웹만 있는 프로젝트의 `evidence` consent 영역이 not-run으로 남습니다. `main`(미릴리스)에서 WEB-CMP-001~007을 `bum test --record … --platform web`으로 기록하고 consent 영역에 세도록 했습니다. 출력 형태는 같습니다. 릴리스 뒤 BO 후보 검사로 다시 확인해야 합니다. 실제 CMP로 확인한 기록은 아직 없습니다.
+- **웹 광고만 쓰는 사이트:** 웹은 `@revenuecat/purchases-js`가 있거나 `--platform web`일 때만 평가합니다. `--platform web`을 주면 WEB-IAP 항목도 함께 평가되어, 웹 결제가 없는 사이트는 entitlement 영역이 pass가 되기 어렵습니다.
 - **RevenueCat 외 결제 공급자 없음:** StoreKit·Play Billing을 직접 쓰는 앱용 `EntitlementSource`가 없습니다.
 - **Dart·C# 포트는 권한을 저장하지 않음:** Flutter·Unity 앱은 `setAdsRemoved`로 직접 넘깁니다. 계정 전환·웹훅 경로도 TS에만 있습니다.
 - **`--iap-export` 통화:** 보고서 통화와 다른 통화가 섞이면 거부합니다(USD만 RevenueCat 환산 사용). 환율 정책을 정하면 개선할 수 있습니다.

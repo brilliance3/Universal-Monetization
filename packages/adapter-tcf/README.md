@@ -53,4 +53,5 @@ purpose 1 consent there are no third-party ads.
 specification describes, and through the core (no ad request before consent, withdrawal stops ads).
 The TCData fields and Google's purpose requirements follow the IAB and Google documentation as
 remembered at the time of writing. **Not run against a real CMP or Google's ad scripts.** See
-`docs/verification-checklist.md` (WEB-CMP).
+`docs/verification-checklist.md` (WEB-CMP-001..007), recorded with
+`bum test --record WEB-CMP-001 --platform web …` and counted by `bum evidence` in the consent section.

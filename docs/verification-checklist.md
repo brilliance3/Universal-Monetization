@@ -73,6 +73,8 @@ Firebase)으로만 실행됩니다. 아래 항목은 **사람이 실제 기기·
 
 ### 3a. 웹 CMP 동의 (IAB TCF v2.2, `adapter-tcf`)
 
+실제 CMP와 Google 스크립트가 있는 브라우저에서 확인하고 `bum test --record WEB-CMP-001 --platform web --result pass --by QA --device "Chrome 140"`처럼 기록합니다(0.9.0 다음 버전부터). 자동 테스트의 가짜 CMP는 이 항목들을 대신하지 않습니다. `bum evidence`의 동의(consent) 영역에 들어가며, 웹이 평가 대상이면 7개가 모두 pass여야 통과합니다.
+
 | ID | 확인 | 기대 결과 |
 | --- | --- | --- |
 | WEB-CMP-001 | 결정 전 | EEA 지역(또는 CMP 강제 표시)에서 첫 방문 시 CMP 메시지 표시, 결정 전 광고 스크립트·광고 요청 없음 |
@@ -103,9 +105,9 @@ IAP 항목도 `bum test --record IAP-002 --platform ios --result pass --by QA`�
 
 ## 4c. 웹 결제 (RevenueCat Web Billing)
 
-브라우저에서 사람이 확인하고 `bum test --record WEB-IAP-002 --platform web --result pass --by QA --device "Chrome 140"`처럼 기록합니다(0.8.0 다음 버전부터, 그 전에는 PR이나 출시 기록에 남김). 자동 테스트(가짜 `getCustomerInfo`)는 이 항목들을 대신하지 않습니다.
+브라우저에서 사람이 확인하고 `bum test --record WEB-IAP-002 --platform web --result pass --by QA --device "Chrome 140"`처럼 기록합니다(0.9.0부터, 그 전에는 PR이나 출시 기록에 남김). 자동 테스트(가짜 `getCustomerInfo`)는 이 항목들을 대신하지 않습니다.
 
-`@revenuecat/purchases-js`를 쓰는 프로젝트는 `bum test`·`bum evidence`가 `web`을 자동으로 평가합니다. 다른 프로젝트는 `--platform web`을 줘야 합니다. `bum evidence`의 결제 권한(entitlement) 영역에 들어가며, WEB-IAP-001(결제 화면)만으로는 통과가 아니고 WEB-IAP-002(권한 반영)가 있어야 합니다. 웹 동의(CMP)는 기기 점검 항목이 없어 consent 영역이 not-run으로 남습니다.
+`@revenuecat/purchases-js`를 쓰는 프로젝트는 `bum test`·`bum evidence`가 `web`을 자동으로 평가합니다. 다른 프로젝트는 `--platform web`을 줘야 합니다. `bum evidence`의 결제 권한(entitlement) 영역에 들어가며, WEB-IAP-001(결제 화면)만으로는 통과가 아니고 WEB-IAP-002(권한 반영)가 있어야 합니다. 웹 동의는 3a의 WEB-CMP-001~007이 consent 영역에 들어갑니다.
 
 | 항목 | 확인 내용 |
 | --- | --- |

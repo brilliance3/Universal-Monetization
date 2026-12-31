@@ -19,8 +19,8 @@ export interface EvidenceSection {
   limitations: string[];
 }
 
-/** Device checks that prove consent behaviour on a device. */
-export const CONSENT_CHECKS = ['DEV-002', 'DEV-003', 'DEV-008', 'DEV-012'] as const;
+/** Device checks that prove consent behaviour on a device; on the web, WEB-CMP-001..007 with the real CMP. */
+export const CONSENT_CHECKS = ['DEV-002', 'DEV-003', 'DEV-008', 'DEV-012', 'WEB-CMP-001', 'WEB-CMP-002', 'WEB-CMP-003', 'WEB-CMP-004', 'WEB-CMP-005', 'WEB-CMP-006', 'WEB-CMP-007'] as const;
 /**
  * Device checks for purchases. IAP-011 (the store sheet opens with the right product) is recorded apart from
  * IAP-002 (the purchase applies the entitlement): the sheet alone proves no entitlement, and the section passes only with both.
@@ -143,7 +143,7 @@ export function collectEvidence(root: string, platformFlag?: DevicePlatform): Ev
   const scope = unscoped.length ? [`Scoped to ${platforms.join(', ')} by --platform; the project also has ${unscoped.join(', ')}, which was not evaluated.`] : [];
   const sections = [
     policy,
-    checklistSection('consent', CONSENT_CHECKS, items, platforms, [...scope, ...(platforms.includes('web') ? ['The web has no consent device check (CMP): web consent stays not-run here.'] : [])]),
+    checklistSection('consent', CONSENT_CHECKS, items, platforms, [...scope, ...(platforms.includes('web') ? ['Web consent is checked with the real CMP (WEB-CMP-001..007); the fake CMP of the automated tests never counts.'] : [])]),
     checklistSection('entitlement', ENTITLEMENT_CHECKS, items, platforms, [...scope, 'A store or web payment sheet appearing is not entitlement evidence: each check needs the purchase to change what the app grants.', 'Real (non-sandbox) payments are never part of this evidence.']),
     checklistSection('device', null, items, platforms, scope),
     provider,
