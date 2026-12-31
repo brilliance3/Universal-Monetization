@@ -1,5 +1,11 @@
 # @brilliance/monetization-revenue-engine
 
+## 0.7.0
+
+### Minor Changes
+
+- 347bf59: `bum revenue-export`: IAP revenue from RevenueCat webhook events — deduped by event and transaction id, SANDBOX excluded, every figure labelled actual/estimate/unknown (missing values stay null, never 0). `bum experiment`: experiment proposals with guardrails and stop conditions that are never applied; refuses price keys, turning on formats the shipped config has off, and values outside the safety limits; `--readback` compares a published Remote Config template.
+
 ## 0.5.0
 
 ### Minor Changes

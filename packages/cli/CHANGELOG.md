@@ -1,5 +1,19 @@
 # @brilliance/monetization-cli
 
+## 0.7.0
+
+### Minor Changes
+
+- 3cc34a3: `bum evidence`: consent, entitlement, device and provider evidence for BADS (native `monetization-evidence` report plus a `bads.report` envelope with input SHA-256). Unrecorded checks are not-run (exit 3), never a pass. The `bum test` checklist now includes IAP-001…IAP-010; a payment sheet alone passes none of them. Consumer contract tests pin what the BADS Orchestrator and AppPilot read from `bum audit` and `bum report`.
+- 347bf59: `bum revenue-export`: IAP revenue from RevenueCat webhook events — deduped by event and transaction id, SANDBOX excluded, every figure labelled actual/estimate/unknown (missing values stay null, never 0). `bum experiment`: experiment proposals with guardrails and stop conditions that are never applied; refuses price keys, turning on formats the shipped config has off, and values outside the safety limits; `--readback` compares a published Remote Config template.
+
+### Patch Changes
+
+- Updated dependencies [0b2ea50]
+- Updated dependencies [347bf59]
+  - @brilliance/monetization-config-schema@0.7.0
+  - @brilliance/monetization-revenue-engine@0.7.0
+
 ## 0.6.0
 
 ### Minor Changes
