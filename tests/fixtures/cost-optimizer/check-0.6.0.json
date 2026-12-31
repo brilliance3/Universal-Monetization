@@ -1,0 +1,695 @@
+{
+  "schemaVersion": "1.0.0",
+  "tool": {
+    "name": "brilliance-cost-optimizer",
+    "version": "0.6.0"
+  },
+  "generatedAt": "2026-12-31T06:37:12.042Z",
+  "project": {
+    "name": "x",
+    "profiles": [
+      "general-app"
+    ],
+    "commit": null,
+    "path": "."
+  },
+  "mode": "standard",
+  "status": "not-applicable",
+  "verification": {
+    "staticAnalysis": "not-applicable",
+    "runtimeMeasurement": "not-run",
+    "pricing": "completed",
+    "guard": "not-run"
+  },
+  "coverage": {
+    "filesScanned": 0,
+    "filesSkipped": 0,
+    "suppressed": 0,
+    "rulesRun": [
+      "FS-001",
+      "FS-002",
+      "FS-003",
+      "FS-004",
+      "FS-005",
+      "FS-006",
+      "FS-007",
+      "FS-008",
+      "FS-009",
+      "FS-010",
+      "FS-011",
+      "FS-012",
+      "FS-013",
+      "FS-014",
+      "FS-015",
+      "FS-016",
+      "FS-017",
+      "AI-001",
+      "AI-002",
+      "AI-003",
+      "AI-004",
+      "AI-005",
+      "AI-006",
+      "AI-007",
+      "AI-008",
+      "AI-009",
+      "AI-010",
+      "AI-011",
+      "AI-012",
+      "AI-013",
+      "AI-014",
+      "ST-001",
+      "ST-002",
+      "ST-003",
+      "ST-004",
+      "ST-005",
+      "ST-006",
+      "ST-007",
+      "ST-008",
+      "ST-009",
+      "ST-010",
+      "NET-001",
+      "NET-002",
+      "NET-003",
+      "NET-004",
+      "NET-005",
+      "NET-006",
+      "NET-007",
+      "NET-008"
+    ],
+    "rulesPlanned": [],
+    "parseErrors": []
+  },
+  "summary": {
+    "critical": 0,
+    "high": 0,
+    "medium": 0,
+    "low": 0,
+    "info": 0,
+    "unknown": 0
+  },
+  "cost": {
+    "currency": "USD",
+    "basis": "assumed",
+    "monthlyCurrent": 528.49,
+    "monthlyOptimized": 370.9165,
+    "monthlySavings": 157.5735,
+    "savingPercentage": 29.82,
+    "pricingDatasetVersion": "anthropic-2026-12-05+google-cloud-2026-12-05+google-cloud-ai-media-2026-12-16+google-cloud-asia-2026-12-07+google-cloud-identity-platform-2026-12-22",
+    "simulation": {
+      "basis": "assumed",
+      "pricingDatasetVersion": "anthropic-2026-12-05+google-cloud-2026-12-05+google-cloud-ai-media-2026-12-16+google-cloud-asia-2026-12-07+google-cloud-identity-platform-2026-12-22",
+      "isFixturePricing": false,
+      "currency": "USD",
+      "daysPerMonth": 30,
+      "scenarios": [
+        {
+          "dau": 300,
+          "levels": {
+            "base": {
+              "current": {
+                "total": 528.49,
+                "knownTotal": 528.49,
+                "lines": [
+                  {
+                    "label": "Feed reads",
+                    "variant": "standard",
+                    "category": "firebase",
+                    "modality": "database",
+                    "group": null,
+                    "priceRef": "firebase/firestore/document-read",
+                    "priceId": "firebase.firestore.standard.asia-northeast3.document-read",
+                    "unitPrice": "0.038",
+                    "unitQuantity": 100000,
+                    "regionAssumed": false,
+                    "monthlyQuantity": "720000",
+                    "billableQuantity": "0",
+                    "cost": 0,
+                    "status": "priced",
+                    "notes": [
+                      "free quota 50000/day (project-free-database) applied assuming uniform daily usage"
+                    ]
+                  },
+                  {
+                    "label": "Post and progress writes",
+                    "variant": "standard",
+                    "category": "firebase",
+                    "modality": "database",
+                    "group": null,
+                    "priceRef": "firebase/firestore/document-write",
+                    "priceId": "firebase.firestore.standard.asia-northeast3.document-write",
+                    "unitPrice": "0.115",
+                    "unitQuantity": 100000,
+                    "regionAssumed": false,
+                    "monthlyQuantity": "72000",
+                    "billableQuantity": "0",
+                    "cost": 0,
+                    "status": "priced",
+                    "notes": [
+                      "free quota 20000/day (project-free-database) applied assuming uniform daily usage"
+                    ]
+                  },
+                  {
+                    "label": "Tutor answers (input tokens)",
+                    "variant": "standard",
+                    "category": "ai",
+                    "modality": "text",
+                    "group": "Tutor answers",
+                    "priceRef": "anthropic/messages/claude-haiku-5-5/input-token",
+                    "priceId": "anthropic.claude-haiku-5-5.input-token",
+                    "unitPrice": "0.1",
+                    "unitQuantity": 1000000,
+                    "regionAssumed": false,
+                    "monthlyQuantity": "121500000",
+                    "billableQuantity": "121500000",
+                    "cost": 12.15,
+                    "status": "priced",
+                    "notes": []
+                  },
+                  {
+                    "label": "Tutor answers (output tokens)",
+                    "variant": "standard",
+                    "category": "ai",
+                    "modality": "text",
+                    "group": "Tutor answers",
+                    "priceRef": "anthropic/messages/claude-haiku-5-5/output-token",
+                    "priceId": "anthropic.claude-haiku-5-5.output-token",
+                    "unitPrice": "0.5",
+                    "unitQuantity": 1000000,
+                    "regionAssumed": false,
+                    "monthlyQuantity": "16200000",
+                    "billableQuantity": "16200000",
+                    "cost": 8.1,
+                    "status": "priced",
+                    "notes": []
+                  },
+                  {
+                    "label": "Daily lesson summary (input tokens)",
+                    "variant": "standard",
+                    "category": "ai",
+                    "modality": "text",
+                    "group": "Daily lesson summary",
+                    "priceRef": "anthropic/messages/claude-sonnet-5-5/input-token",
+                    "priceId": "anthropic.claude-sonnet-5-5.input-token",
+                    "unitPrice": "2",
+                    "unitQuantity": 1000000,
+                    "regionAssumed": false,
+                    "monthlyQuantity": "18000000",
+                    "billableQuantity": "18000000",
+                    "cost": 36,
+                    "status": "priced",
+                    "notes": []
+                  },
+                  {
+                    "label": "Daily lesson summary (output tokens)",
+                    "variant": "standard",
+                    "category": "ai",
+                    "modality": "text",
+                    "group": "Daily lesson summary",
+                    "priceRef": "anthropic/messages/claude-sonnet-5-5/output-token",
+                    "priceId": "anthropic.claude-sonnet-5-5.output-token",
+                    "unitPrice": "10",
+                    "unitQuantity": 1000000,
+                    "regionAssumed": false,
+                    "monthlyQuantity": "5400000",
+                    "billableQuantity": "5400000",
+                    "cost": 54,
+                    "status": "priced",
+                    "notes": []
+                  },
+                  {
+                    "label": "Speaking practice (speech recognition) (audio-minute)",
+                    "variant": "standard",
+                    "category": "ai",
+                    "modality": "audio",
+                    "group": "Speaking practice (speech recognition)",
+                    "priceRef": "gcp/speech-to-text/standard/audio-minute",
+                    "priceId": "gcp.speech-to-text.v2.standard.audio-minute",
+                    "unitPrice": "0.016",
+                    "unitQuantity": 1,
+                    "regionAssumed": false,
+                    "monthlyQuantity": "13500",
+                    "billableQuantity": "13500",
+                    "cost": 216,
+                    "status": "priced",
+                    "notes": []
+                  },
+                  {
+                    "label": "Uploaded video labels (video-minute)",
+                    "variant": "standard",
+                    "category": "ai",
+                    "modality": "video",
+                    "group": "Uploaded video labels",
+                    "priceRef": "gcp/video-intelligence/label-detection/video-minute",
+                    "priceId": "gcp.video-intelligence.label-detection.video-minute",
+                    "unitPrice": "0.10",
+                    "unitQuantity": 1,
+                    "regionAssumed": false,
+                    "monthlyQuantity": "1800",
+                    "billableQuantity": "800",
+                    "cost": 80,
+                    "status": "priced",
+                    "notes": [
+                      "free quota 1000/month (account)"
+                    ]
+                  },
+                  {
+                    "label": "Read-aloud voice (character)",
+                    "variant": "standard",
+                    "category": "ai",
+                    "modality": "audio",
+                    "group": "Read-aloud voice",
+                    "priceRef": "gcp/text-to-speech/neural2/character",
+                    "priceId": "gcp.text-to-speech.neural2.character",
+                    "unitPrice": "16",
+                    "unitQuantity": 1000000,
+                    "regionAssumed": false,
+                    "monthlyQuantity": "8640000",
+                    "billableQuantity": "7640000",
+                    "cost": 122.24,
+                    "status": "priced",
+                    "notes": [
+                      "free quota 1000000/month (account)"
+                    ]
+                  }
+                ],
+                "breakdown": {
+                  "byCategory": {
+                    "firebase": {
+                      "total": 0,
+                      "knownTotal": 0
+                    },
+                    "ai": {
+                      "total": 528.49,
+                      "knownTotal": 528.49
+                    }
+                  },
+                  "aiByModality": {
+                    "text": {
+                      "total": 110.25,
+                      "knownTotal": 110.25
+                    },
+                    "audio": {
+                      "total": 338.24,
+                      "knownTotal": 338.24
+                    },
+                    "video": {
+                      "total": 80,
+                      "knownTotal": 80
+                    }
+                  },
+                  "aiByGroup": {
+                    "Tutor answers": {
+                      "total": 20.25,
+                      "knownTotal": 20.25
+                    },
+                    "Daily lesson summary": {
+                      "total": 90,
+                      "knownTotal": 90
+                    },
+                    "Speaking practice (speech recognition)": {
+                      "total": 216,
+                      "knownTotal": 216
+                    },
+                    "Uploaded video labels": {
+                      "total": 80,
+                      "knownTotal": 80
+                    },
+                    "Read-aloud voice": {
+                      "total": 122.24,
+                      "knownTotal": 122.24
+                    }
+                  }
+                }
+              },
+              "optimized": {
+                "total": 370.9165,
+                "knownTotal": 370.9165,
+                "lines": [
+                  {
+                    "label": "Feed reads",
+                    "variant": "standard",
+                    "category": "firebase",
+                    "modality": "database",
+                    "group": null,
+                    "priceRef": "firebase/firestore/document-read",
+                    "priceId": "firebase.firestore.standard.asia-northeast3.document-read",
+                    "unitPrice": "0.038",
+                    "unitQuantity": 100000,
+                    "regionAssumed": false,
+                    "monthlyQuantity": "504000",
+                    "billableQuantity": "0",
+                    "cost": 0,
+                    "status": "priced",
+                    "notes": [
+                      "free quota 50000/day (project-free-database) applied assuming uniform daily usage"
+                    ]
+                  },
+                  {
+                    "label": "Post and progress writes",
+                    "variant": "standard",
+                    "category": "firebase",
+                    "modality": "database",
+                    "group": null,
+                    "priceRef": "firebase/firestore/document-write",
+                    "priceId": "firebase.firestore.standard.asia-northeast3.document-write",
+                    "unitPrice": "0.115",
+                    "unitQuantity": 100000,
+                    "regionAssumed": false,
+                    "monthlyQuantity": "72000",
+                    "billableQuantity": "0",
+                    "cost": 0,
+                    "status": "priced",
+                    "notes": [
+                      "free quota 20000/day (project-free-database) applied assuming uniform daily usage"
+                    ]
+                  },
+                  {
+                    "label": "Tutor answers (input tokens)",
+                    "variant": "standard",
+                    "category": "ai",
+                    "modality": "text",
+                    "group": "Tutor answers",
+                    "priceRef": "anthropic/messages/claude-haiku-5-5/input-token",
+                    "priceId": "anthropic.claude-haiku-5-5.input-token",
+                    "unitPrice": "0.1",
+                    "unitQuantity": 1000000,
+                    "regionAssumed": false,
+                    "monthlyQuantity": "28350000",
+                    "billableQuantity": "28350000",
+                    "cost": 2.835,
+                    "status": "priced",
+                    "notes": []
+                  },
+                  {
+                    "label": "Tutor answers (cached input tokens)",
+                    "variant": "cached",
+                    "category": "ai",
+                    "modality": "text",
+                    "group": "Tutor answers",
+                    "priceRef": "anthropic/messages/claude-haiku-5-5/input-token",
+                    "priceId": "anthropic.claude-haiku-5-5.input-token",
+                    "unitPrice": "0.1",
+                    "unitQuantity": 1000000,
+                    "regionAssumed": false,
+                    "monthlyQuantity": "66150000",
+                    "billableQuantity": "66150000",
+                    "cost": 0.6615,
+                    "status": "priced",
+                    "notes": []
+                  },
+                  {
+                    "label": "Tutor answers (output tokens)",
+                    "variant": "standard",
+                    "category": "ai",
+                    "modality": "text",
+                    "group": "Tutor answers",
+                    "priceRef": "anthropic/messages/claude-haiku-5-5/output-token",
+                    "priceId": "anthropic.claude-haiku-5-5.output-token",
+                    "unitPrice": "0.5",
+                    "unitQuantity": 1000000,
+                    "regionAssumed": false,
+                    "monthlyQuantity": "12600000",
+                    "billableQuantity": "12600000",
+                    "cost": 6.3,
+                    "status": "priced",
+                    "notes": []
+                  },
+                  {
+                    "label": "Daily lesson summary (input tokens)",
+                    "variant": "standard",
+                    "category": "ai",
+                    "modality": "text",
+                    "group": "Daily lesson summary",
+                    "priceRef": "anthropic/messages/claude-sonnet-5-5/input-token",
+                    "priceId": "anthropic.claude-sonnet-5-5.input-token",
+                    "unitPrice": "2",
+                    "unitQuantity": 1000000,
+                    "regionAssumed": false,
+                    "monthlyQuantity": "1800000",
+                    "billableQuantity": "1800000",
+                    "cost": 3.6,
+                    "status": "priced",
+                    "notes": []
+                  },
+                  {
+                    "label": "Daily lesson summary (output tokens)",
+                    "variant": "standard",
+                    "category": "ai",
+                    "modality": "text",
+                    "group": "Daily lesson summary",
+                    "priceRef": "anthropic/messages/claude-sonnet-5-5/output-token",
+                    "priceId": "anthropic.claude-sonnet-5-5.output-token",
+                    "unitPrice": "10",
+                    "unitQuantity": 1000000,
+                    "regionAssumed": false,
+                    "monthlyQuantity": "540000",
+                    "billableQuantity": "540000",
+                    "cost": 5.4,
+                    "status": "priced",
+                    "notes": []
+                  },
+                  {
+                    "label": "Daily lesson summary (pre-generation, input-token)",
+                    "variant": "standard",
+                    "category": "ai",
+                    "modality": "text",
+                    "group": "Daily lesson summary",
+                    "priceRef": "anthropic/messages/claude-sonnet-5-5/input-token",
+                    "priceId": "anthropic.claude-sonnet-5-5.input-token",
+                    "unitPrice": "2",
+                    "unitQuantity": 1000000,
+                    "regionAssumed": false,
+                    "monthlyQuantity": "600000",
+                    "billableQuantity": "600000",
+                    "cost": 1.2,
+                    "status": "priced",
+                    "notes": []
+                  },
+                  {
+                    "label": "Daily lesson summary (pre-generation, output-token)",
+                    "variant": "standard",
+                    "category": "ai",
+                    "modality": "text",
+                    "group": "Daily lesson summary",
+                    "priceRef": "anthropic/messages/claude-sonnet-5-5/output-token",
+                    "priceId": "anthropic.claude-sonnet-5-5.output-token",
+                    "unitPrice": "10",
+                    "unitQuantity": 1000000,
+                    "regionAssumed": false,
+                    "monthlyQuantity": "180000",
+                    "billableQuantity": "180000",
+                    "cost": 1.8,
+                    "status": "priced",
+                    "notes": []
+                  },
+                  {
+                    "label": "Speaking practice (speech recognition) (audio-minute)",
+                    "variant": "standard",
+                    "category": "ai",
+                    "modality": "audio",
+                    "group": "Speaking practice (speech recognition)",
+                    "priceRef": "gcp/speech-to-text/standard/audio-minute",
+                    "priceId": "gcp.speech-to-text.v2.standard.audio-minute",
+                    "unitPrice": "0.016",
+                    "unitQuantity": 1,
+                    "regionAssumed": false,
+                    "monthlyQuantity": "13500",
+                    "billableQuantity": "13500",
+                    "cost": 216,
+                    "status": "priced",
+                    "notes": []
+                  },
+                  {
+                    "label": "Uploaded video labels (video-minute)",
+                    "variant": "standard",
+                    "category": "ai",
+                    "modality": "video",
+                    "group": "Uploaded video labels",
+                    "priceRef": "gcp/video-intelligence/label-detection/video-minute",
+                    "priceId": "gcp.video-intelligence.label-detection.video-minute",
+                    "unitPrice": "0.10",
+                    "unitQuantity": 1,
+                    "regionAssumed": false,
+                    "monthlyQuantity": "1800",
+                    "billableQuantity": "800",
+                    "cost": 80,
+                    "status": "priced",
+                    "notes": [
+                      "free quota 1000/month (account)"
+                    ]
+                  },
+                  {
+                    "label": "Read-aloud voice (character)",
+                    "variant": "standard",
+                    "category": "ai",
+                    "modality": "audio",
+                    "group": "Read-aloud voice",
+                    "priceRef": "gcp/text-to-speech/neural2/character",
+                    "priceId": "gcp.text-to-speech.neural2.character",
+                    "unitPrice": "16",
+                    "unitQuantity": 1000000,
+                    "regionAssumed": false,
+                    "monthlyQuantity": "4320000",
+                    "billableQuantity": "3320000",
+                    "cost": 53.12,
+                    "status": "priced",
+                    "notes": [
+                      "free quota 1000000/month (account)"
+                    ]
+                  }
+                ],
+                "breakdown": {
+                  "byCategory": {
+                    "firebase": {
+                      "total": 0,
+                      "knownTotal": 0
+                    },
+                    "ai": {
+                      "total": 370.9165,
+                      "knownTotal": 370.9165
+                    }
+                  },
+                  "aiByModality": {
+                    "text": {
+                      "total": 21.7965,
+                      "knownTotal": 21.7965
+                    },
+                    "audio": {
+                      "total": 269.12,
+                      "knownTotal": 269.12
+                    },
+                    "video": {
+                      "total": 80,
+                      "knownTotal": 80
+                    }
+                  },
+                  "aiByGroup": {
+                    "Tutor answers": {
+                      "total": 9.7965,
+                      "knownTotal": 9.7965
+                    },
+                    "Daily lesson summary": {
+                      "total": 12,
+                      "knownTotal": 12
+                    },
+                    "Speaking practice (speech recognition)": {
+                      "total": 216,
+                      "knownTotal": 216
+                    },
+                    "Uploaded video labels": {
+                      "total": 80,
+                      "knownTotal": 80
+                    },
+                    "Read-aloud voice": {
+                      "total": 53.12,
+                      "knownTotal": 53.12
+                    }
+                  }
+                }
+              },
+              "savings": 157.5735,
+              "savingPercentage": 29.82
+            }
+          }
+        }
+      ],
+      "unknownPrices": [],
+      "usageCoverage": null,
+      "features": [
+        {
+          "label": "Feed reads",
+          "kind": "item",
+          "required": true,
+          "model": null,
+          "callsPerUserPerDay": null
+        },
+        {
+          "label": "Post and progress writes",
+          "kind": "item",
+          "required": true,
+          "model": null,
+          "callsPerUserPerDay": null
+        },
+        {
+          "label": "Tutor answers",
+          "kind": "ai",
+          "required": true,
+          "model": "anthropic/claude-haiku-5-5",
+          "callsPerUserPerDay": {
+            "low": 2,
+            "base": 5,
+            "high": 10
+          }
+        },
+        {
+          "label": "Daily lesson summary",
+          "kind": "ai",
+          "required": true,
+          "model": "anthropic/claude-sonnet-5-5",
+          "callsPerUserPerDay": {
+            "low": 0.5,
+            "base": 1,
+            "high": 1
+          }
+        },
+        {
+          "label": "Speaking practice (speech recognition)",
+          "kind": "ai",
+          "required": true,
+          "model": "gcp/standard",
+          "callsPerUserPerDay": {
+            "low": 1,
+            "base": 3,
+            "high": 6
+          }
+        },
+        {
+          "label": "Uploaded video labels",
+          "kind": "ai",
+          "required": true,
+          "model": "gcp/label-detection",
+          "callsPerUserPerDay": {
+            "low": 0.05,
+            "base": 0.1,
+            "high": 0.2
+          }
+        },
+        {
+          "label": "Read-aloud voice",
+          "kind": "ai",
+          "required": true,
+          "model": "gcp/neural2",
+          "callsPerUserPerDay": {
+            "low": 1,
+            "base": 2,
+            "high": 4
+          }
+        }
+      ],
+      "quotas": [],
+      "warnings": [
+        "usage is assumed (not measured): results are estimates"
+      ],
+      "uxConstraints": {
+        "preserveRealtimeChat": true,
+        "preserveDataIntegrity": true,
+        "preserveAuthentication": true,
+        "preservePayment": true,
+        "preserveLanguageSupport": true
+      },
+      "priceGate": {
+        "stale": [],
+        "unknown": [],
+        "blocked": false,
+        "reasons": []
+      }
+    }
+  },
+  "findings": [],
+  "decision": {
+    "score": null,
+    "scoreStatus": "not-run",
+    "releaseBlocked": false,
+    "requiresReview": false
+  }
+}

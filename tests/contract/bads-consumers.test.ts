@@ -91,3 +91,26 @@ describe('BADS consumers of bum (BUM-01)', () => {
     expect(j.summary).toMatchObject({ monthlyNetRevenue: 50, currency: 'USD', revenueSource: 'manual', revenueBasis: 'assumed', monthlyCost: 50, costBasis: expect.any(String) });
   });
 });
+
+/**
+ * The other direction: what `bum` reads from cost-optimizer. The fixture is a real report of bco 0.6.0
+ * (`bco check --format json --dau 300` on its examples/usage.media-ai.json), without the price snapshot,
+ * the savings levers and the low/high levels. Replace it with a new real report, never by hand.
+ */
+describe('cost-optimizer report (real bco 0.6.0 output)', () => {
+  const report = readFileSync(join(root, 'tests/fixtures/cost-optimizer/check-0.6.0.json'), 'utf8');
+  const args = ['economics', '--users', '1000', '--ad-revenue', '600', '--cost-report', 'bco.json', '--no-save', '--format', 'json'];
+
+  it('bum economics takes the whole AI cost of the scenario, speech and video included', async () => {
+    const r = await bum(project({ 'bco.json': report }), ...args, '--dau', '300');
+    expect(r.code).toBe(0);
+    const out = JSON.parse(r.stdout) as { summary: Record<string, unknown>; data: { costOptimizer: { monthlyAiCost: number; lines: unknown[] } } };
+    expect(out.summary).toMatchObject({ costSource: 'brilliance-cost-optimizer', costBasis: 'assumed', aiCostPerUser: 0.5285 });
+    expect(out.data.costOptimizer.monthlyAiCost).toBe(528.49); // bco's own total for category "ai"
+    expect(out.data.costOptimizer.lines).toHaveLength(7);
+  });
+
+  it('a scenario the report does not have is missing evidence', async () => {
+    expect((await bum(project({ 'bco.json': report }), ...args, '--dau', '5000')).code).toBe(3);
+  });
+});

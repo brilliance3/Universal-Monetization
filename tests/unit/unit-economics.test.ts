@@ -143,9 +143,34 @@ describe('aiCostFromCostOptimizerSimulation', () => {
     expect(aiCostFromCostOptimizerSimulation(bcoReport(), 500)).toMatchObject({ ok: false, reason: 'no scenario for DAU 500 (have: 100, 1000)' });
     expect(aiCostFromCostOptimizerSimulation(bcoReport({ scenarios: 'x' }), 500)).toMatchObject({ ok: false, reason: /have: none/ });
     expect(aiCostFromCostOptimizerSimulation(bcoReport({ scenarios: [{ dau: 5, levels: {} }] }), 5)).toMatchObject({ ok: false, reason: /no base-level/ });
-    expect(aiCostFromCostOptimizerSimulation(bcoReport(), 100)).toMatchObject({ ok: false, reason: /no AI token lines/ });
+    expect(aiCostFromCostOptimizerSimulation(bcoReport(), 100)).toMatchObject({ ok: false, reason: /no AI lines/ });
     expect(aiCostFromCostOptimizerSimulation(bcoReport({}, [{ label: 'chat (output tokens)', priceRef: 'a/b/c/output-token', cost: null, status: 'unknown-price' }]), 1000))
       .toMatchObject({ ok: false, reason: /no known price/ });
     expect(aiCostFromCostOptimizerSimulation({ ...bcoReport(), tool: { name: 'brilliance-cost-optimizer' } }, 1000)).toMatchObject({ ok: true, value: { sourceVersion: 'unknown' } });
+  });
+
+  it('reads the simulation where a real report keeps it, cost.simulation', () => {
+    const { simulation, ...rest } = bcoReport();
+    const real = { ...rest, cost: { currency: 'USD', basis: 'assumed', monthlyCurrent: 9, simulation } };
+    expect(aiCostFromCostOptimizerSimulation(real, 1000)).toMatchObject({ ok: true, value: { monthlyAiCost: 43.75, dau: 1000 } });
+    expect(aiCostFromCostOptimizerSimulation({ ...real, simulation: { basis: 'fixture' } }, 1000)).toMatchObject({ ok: true, value: { monthlyAiCost: 43.75 } });
+    expect(aiCostFromCostOptimizerSimulation({ ...rest, cost: { simulation: null } }, 1000)).toMatchObject({ ok: false, reason: /no simulation/ });
+  });
+
+  it('counts every line of category "ai", not only tokens, and refuses one without a price', () => {
+    const lines = [
+      { label: 'chat (input tokens)', category: 'ai', priceRef: 'a/b/c/input-token', cost: 10, status: 'priced' },
+      { label: 'speech (audio-minute)', category: 'ai', priceRef: 'gcp/speech-to-text/standard/audio-minute', cost: 216, status: 'priced' },
+      { label: 'reads', category: 'firebase', priceRef: 'firebase/firestore/document-read', cost: 4, status: 'priced' },
+    ];
+    expect(aiCostFromCostOptimizerSimulation(bcoReport({}, lines), 1000)).toMatchObject({ ok: true, value: { monthlyAiCost: 226 } });
+    expect(aiCostFromCostOptimizerSimulation(bcoReport({}, [...lines, { label: 'video', category: 'ai', priceRef: 'x', cost: null, status: 'unknown-price' }]), 1000)).toMatchObject({ ok: false, reason: 'AI line "video" has no known price' });
+  });
+
+  it('refuses measured usage that cost-optimizer marks as incomplete', () => {
+    expect(aiCostFromCostOptimizerSimulation(bcoReport({ basis: 'measured', usageCoverage: { complete: false, missing: ['no Anthropic bill', 'calls without a model'] } }), 1000))
+      .toMatchObject({ ok: false, reason: /incomplete: no Anthropic bill; calls without a model/ });
+    expect(aiCostFromCostOptimizerSimulation(bcoReport({ basis: 'measured', usageCoverage: { complete: false } }), 1000)).toMatchObject({ ok: false, reason: /incomplete/ });
+    expect(aiCostFromCostOptimizerSimulation(bcoReport({ basis: 'measured', usageCoverage: { complete: true, missing: [] } }), 1000)).toMatchObject({ ok: true });
   });
 });
