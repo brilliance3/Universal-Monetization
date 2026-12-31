@@ -125,12 +125,13 @@ Universal Monetization은 BADS(Brilliance App Development System)의 **수익화
 
 | 항목 | 값 |
 | --- | --- |
-| BO가 고정한 버전 | **0.7.0** / `ad896cb5d734d1837109c006c244acf30e7a42bc` / 태그 `v0.7.0` (BO PR #2, 병합 `9f8aa82`) |
-| `entry` / `entrySha256` | `packages/cli/dist/bin.js` / `9cf163c65bb2a89d8ceaccbd85c3ccbb0edf071a5bf0f5b85bb3260b2ce09d0e` |
-| `builtDigest` (20개 `packages/*/dist`) | `af8bf8e10abbad89fdcdfc99899c4b5b4b941f59887645e1f27f5815074ec397` |
+| BO가 고정한 버전 | **0.8.0** / `d088e1f6ca402b380b7bdd25b3a5911986c122ce` / 태그 `v0.8.0` (BO PR #9, 병합 `d57800c`) |
+| `entry` / `entrySha256` | `packages/cli/dist/bin.js` / `24531c5ebf628d92656c8e365fa543257bfe720481638d26d905e6771f546228` |
+| `builtDigest` (20개 `packages/*/dist`) | `cbed6a97e3f44357be9cfdf03051eea8ff5c2a4f2e1288aa15f22083389e40b1` |
+| 이전 고정 | 0.7.0 `ad896cb`(BO #2) → 0.7.0 `5885c42`(BO 다른 세션, 버전 PR 전 커밋) → 0.8.0 `d088e1f`(BO #9) |
 | 설치 단계 | `pnpm install --frozen-lockfile --ignore-scripts`, `pnpm -r --filter ./packages/** run build` |
 | 허용 명령 | `audit evidence` (BO PR #5 병합 `51a09b0`; evidence는 경고만) |
-| 이 레포 최신 버전 | **0.8.0**, 릴리스 커밋 `d088e1f`(태그 `v0.8.0` 대기). 후보 검사 24/24 `compatible`. 잠금 정보는 [BADS_HANDOFF.md](BADS_HANDOFF.md) |
+| 이 레포 최신 버전 | **0.8.0** = BO 고정 버전. 후보 검사(BO `0b7c28c`) 38/38 `compatible`. 상세는 [BADS_HANDOFF.md](BADS_HANDOFF.md) |
 
 BO가 전에 쓰던 0.6.0(`02029ef`)과 0.7.0의 차이:
 
@@ -149,7 +150,7 @@ BO 쪽 후보 검사(`node scripts/candidate.mjs universal-monetization <0.7.0 �
 - `tests/contract/bads-handoff.test.ts`: `docs/BADS_HANDOFF.md`의 기계용 블록(버전·명령·단계·보고서 종류·종료 코드)이 코드와 맞는지.
 - `tests/integration/evidence.test.ts`: `evidence` 영역별 상태와 not-run/unknown 처리.
 
-0.8.0(아래 변경 포함)은 BO `51a09b0`에서 후보 검사를 마쳤습니다(현재 잠금·후보 모두 24 pass, `compatible`). 태그 `v0.8.0`을 만든 뒤 BO 별도 PR로 잠금을 올립니다. 값과 절차는 [BADS_HANDOFF.md](BADS_HANDOFF.md) 7·8절에 있습니다.
+0.8.0(아래 변경 포함)은 BO PR #9로 잠겼습니다(후보 검사 38/38 `compatible`, BO 전체 검사 통과). 값과 절차는 [BADS_HANDOFF.md](BADS_HANDOFF.md) 7·8절에 있습니다.
 
 - `bum report --iap-export`
 - 웹 결제 권한(`createRevenueCatWebEntitlementSource`)

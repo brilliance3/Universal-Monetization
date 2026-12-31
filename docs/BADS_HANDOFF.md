@@ -1,6 +1,6 @@
 # BADS Handoff — universal-monetization 0.8.0
 
-BADS Orchestrator(BO)가 이 레포를 잠그고 호출할 때 읽는 문서입니다. 아래 `bads-handoff` JSON 블록은 기계가 읽는 부분입니다. 이 레포의 `tests/contract/bads-handoff.test.ts`가 블록의 버전, 명령, 보고서 종류, 종료 코드를 실제 코드와 대조합니다. 커밋과 해시는 BO의 `scripts/candidate.mjs`·`scripts/lock.mjs`가 다시 계산해야 하며, 손으로 옮겨 적지 않습니다.
+BADS Orchestrator(BO)가 이 레포를 잠그고 호출할 때 읽는 문서입니다. **BO는 0.8.0 / `d088e1f` / 태그 `v0.8.0`을 잠갔습니다(BO PR #9, 병합 `d57800c`).** 아래 `bads-handoff` JSON 블록은 기계가 읽는 부분입니다. 이 레포의 `tests/contract/bads-handoff.test.ts`가 블록의 버전, 명령, 보고서 종류, 종료 코드를 실제 코드와 대조합니다. 커밋과 해시는 BO의 `scripts/candidate.mjs`·`scripts/lock.mjs`가 다시 계산해야 하며, 손으로 옮겨 적지 않습니다.
 
 - 작성: 2026-12-31(UTC)
 - 표기:
@@ -15,8 +15,13 @@ BADS Orchestrator(BO)가 이 레포를 잠그고 호출할 때 읽는 문서입�
   "repo": "https://github.com/brilliance3/universal-monetization",
   "version": "0.8.0",
   "releaseCommit": "d088e1f6ca402b380b7bdd25b3a5911986c122ce",
-  "tag": null,
-  "tagNote": "v0.8.0 is not created yet; the owner creates it on releaseCommit. Until then the lock entry has tag null.",
+  "tag": "v0.8.0",
+  "orchestratorLock": {
+    "status": "locked",
+    "pullRequest": 9,
+    "mergeCommit": "d57800c3a70f92be6515a662088d119d43621c9a",
+    "previousPin": { "version": "0.7.0", "commit": "5885c42aebae11f9aa688d68617bf2a8d77b697e" }
+  },
   "command": "bum",
   "entry": "packages/cli/dist/bin.js",
   "setup": [
@@ -24,9 +29,9 @@ BADS Orchestrator(BO)가 이 레포를 잠그고 호출할 때 읽는 문서입�
     ["pnpm", "-r", "--filter", "./packages/**", "run", "build"]
   ],
   "candidateCheck": {
-    "orchestratorCommit": "51a09b08579dc902a08c29a5fffbcd7bed2ca774",
-    "presentLock": { "version": "0.7.0", "commit": "ad896cb5d734d1837109c006c244acf30e7a42bc", "passed": 24, "failed": 0, "skipped": 0 },
-    "candidate": { "passed": 24, "failed": 0, "skipped": 0 },
+    "orchestratorCommit": "0b7c28c7fb9de753d48ef913414adbff30091c08",
+    "presentLock": { "version": "0.7.0", "commit": "5885c42aebae11f9aa688d68617bf2a8d77b697e", "passed": 38, "failed": 0, "skipped": 0 },
+    "candidate": { "passed": 38, "failed": 0, "skipped": 0 },
     "verdict": "compatible",
     "entrySha256": "24531c5ebf628d92656c8e365fa543257bfe720481638d26d905e6771f546228",
     "builtDigest": "cbed6a97e3f44357be9cfdf03051eea8ff5c2a4f2e1288aa15f22083389e40b1",
@@ -86,7 +91,9 @@ BADS Orchestrator(BO)가 이 레포를 잠그고 호출할 때 읽는 문서입�
 | universal-monetization (이 문서) | BADS_HANDOFF, README·CHANGELOG | PR 참고 |
 | BO #2 | 잠금 0.6.0 → 0.7.0 | 병합 `9f8aa82` |
 | BO #5 | `bum evidence`를 경고 전용 단계로 | 병합 `51a09b0` |
-| BO (0.8.0 잠금) | — | **아직 없음.** 태그 `v0.8.0` 뒤 BO에서 만듦(아래 7·8) |
+| universal-monetization (태그) | `v0.8.0` 릴리스 | 소유자가 `d088e1f`에 생성 |
+| universal-monetization #28 | 이 문서를 BO 잠금 뒤 상태로 갱신 | PR 참고 |
+| BO #9 | 잠금 0.7.0(`5885c42`) → 0.8.0(`d088e1f`, `v0.8.0`) | 병합 `d57800c` |
 
 ## 5. 기존 버전 대비 변경
 
@@ -110,7 +117,8 @@ BO가 지금 잠근 0.7.0과 비교한 변경입니다.
 | `pnpm verify` | 릴리스 head `1555f68`: 48개 파일, 777개 테스트 통과. 이 문서 브랜치(핸드오프 계약 테스트 포함): 49개 파일, 783개 테스트 통과. 커버리지 임계값 통과 |
 | `pnpm pack:check` | 20개 패키지 통과 |
 | main CI (`d088e1f`) | Verify, E2E(React 예제, Mock 광고), CodeQL, Policy ports(Dart·C#), Flutter, 의존성 감사, bum audit 스캔, 버전 PR 모두 통과. Publish는 건너뜀 |
-| BO `scripts/candidate.mjs`, BO `51a09b0`, 잠긴 도구 전부 설치, bubblewrap 샌드박스 | 현재 잠금 0.7.0: 24 pass / 0 fail / 0 skipped. 후보 0.8.0: 24 pass / 0 fail / 0 skipped. **compatible** |
+| BO `scripts/candidate.mjs`, 잠긴 도구 전부 설치, bubblewrap 샌드박스 | BO `51a09b0`: 현재 잠금 0.7.0(`ad896cb`)·후보 0.8.0 모두 24 pass. BO `0b7c28c`(새 어댑터): 현재 잠금 `5885c42`·후보 `v0.8.0` 모두 38 pass / 0 fail / 0 skipped. **compatible** |
+| BO 전체 검사, 새 잠금(BO PR #9 head `22bd4ce`, PR #8 병합 뒤) | lint·typecheck·validate·번들 최신, test 368, consumer 4, contract 34, coverage 363개 통과, 실패·건너뜀 0 |
 | BO의 monetization 어댑터(`51a09b0`)에 `bum` 0.8.0 실제 출력을 넣어 정규화 | react 예제: audit 0, evidence 3 → **pass**, evidence `unknown` 경고. capacitor 예제: 같음. 광고 SDK를 직접 부른 복사본: audit 1 → **fail**, UM001 차단 |
 | 이 레포 계약 테스트 `tests/contract/bads-consumers.test.ts` | BO가 읽는 `audit`·`evidence`·`report` 필드와 종료 코드 고정, 통과 |
 | BO PR #5 로컬 검사(`e410eaf`) | lint·typecheck·validate·번들 통과. test 258, contract 32, coverage 253, e2e 5, consumer 4개 통과, 실패·건너뜀 0 |
@@ -122,18 +130,17 @@ BO가 지금 잠근 0.7.0과 비교한 변경입니다.
 - 실제 광고 요청: 자동 테스트는 Mock Provider·가짜 플러그인만 사용.
 - BO GitHub Actions: 예산 초과로 작업이 시작되지 않음. BO 쪽 검증은 모두 로컬 실행.
 - App Auditor·App Publisher·AppPilot이 `monetization-evidence`·`data.iap`을 읽는 것: 소비자 코드가 없음.
-- 태그 `v0.8.0`이 있는 상태의 BO 잠금 생성: 태그가 아직 없음.
 
 ## 7. Orchestrator에서 바꿔야 하는 연동 설정
 
-1. **잠금 갱신(필수, 별도 PR):** `bads.tools.lock.json`의 `universal-monetization`를 0.8.0으로 올립니다. 절차는 BO `docs/INTEGRATION.md` "도구 버전 올리기"와 같습니다. 필요한 값은 8절에 있습니다. `allowedCommands`·`capabilities`는 `["audit","evidence"]` 그대로이고 어댑터 코드는 바꾸지 않아도 됩니다(후보 검사로 확인).
-2. **문서(선택):** BO `docs/INTEGRATION.md` 버전 표를 0.8.0으로 고칩니다. BO `docs/SPECIFICATION.md`의 "v0.5.0 experimental" 표기는 오래됐습니다.
+1. **잠금 갱신: 완료.** BO PR #9(병합 `d57800c`)가 0.8.0 / `d088e1f` / `v0.8.0`을 잠갔습니다. `allowedCommands`·`capabilities`는 `["audit","evidence"]` 그대로이고 어댑터는 바꾸지 않았습니다. 이미 설치된 BO는 `bads tools sync --allow-install`을 다시 실행해야 하며, 진행 중인 실행은 새 승인이 필요합니다.
+2. **문서:** BO `docs/INTEGRATION.md` 버전 표와 BO `docs/BADS_HANDOFF.md`는 PR #9에서 0.8.0으로 고쳤습니다.
 3. **AppPilot(선택):** IAP 환불·국가별 수익을 보이려면 `monetization-revenue-report`의 `summary.monthlyIapRefunded`·`summary.iapRevenueBasis`와 `data.iap`을 읽습니다. 지금 읽는 6개 필드는 바뀌지 않았으므로 하지 않아도 깨지지 않습니다.
 4. **하지 말 것:** `revenue-export`·`experiment`·`test`를 `allowedCommands`에 넣지 마세요. `experiment`는 소유자 승인용 제안서이고, `test --record`는 사람이 기기에서 확인한 기록입니다.
 
-## 8. 잠금 파일 갱신에 필요한 정보
+## 8. 잠금 파일 정보
 
-BO에서 다음을 실행합니다.
+BO PR #9가 아래 값을 잠갔습니다. 다음 버전을 올릴 때도 같은 절차를 씁니다.
 
 ```bash
 # universal-monetization 클론을 릴리스 커밋(또는 태그 v0.8.0)으로
@@ -143,11 +150,11 @@ node scripts/candidate.mjs universal-monetization <clone> --tools <잠긴 도구
 # compatible이면 보고서의 entry를 bads.tools.lock.json에 넣고 node scripts/build.mjs, 별도 PR
 ```
 
-| 필드 | 값(2026-12-31 후보 검사 결과) |
+| 필드 | 잠긴 값(BO `d57800c`) |
 | --- | --- |
 | `version` | `0.8.0` |
 | `commit` | `d088e1f6ca402b380b7bdd25b3a5911986c122ce` |
-| `tag` | `v0.8.0`(만든 뒤). 없으면 `null` |
+| `tag` | `v0.8.0` |
 | `entry` | `packages/cli/dist/bin.js` |
 | `entrySha256` | `24531c5ebf628d92656c8e365fa543257bfe720481638d26d905e6771f546228` |
 | `builtDigest` | `cbed6a97e3f44357be9cfdf03051eea8ff5c2a4f2e1288aa15f22083389e40b1`(20개 `packages/*/dist`) |
@@ -171,12 +178,13 @@ node scripts/candidate.mjs universal-monetization <clone> --tools <잠긴 도구
 
 ## 10. 사용자가 할 일
 
-1. **태그·릴리스 `v0.8.0` 만들기:** 커밋 `d088e1f`에 만듭니다. 이 세션은 릴리스를 만들 수 없습니다.
-2. **BO 잠금 PR 승인:** 태그가 생긴 뒤 BO에서 0.8.0 잠금 PR을 만들고 머지를 승인합니다(7·8절).
-3. **BO CI 복구:** GitHub Actions 예산을 올리거나 self-hosted runner를 연결합니다.
-4. **실기기·샌드박스 검증:** IAP-001~011, DEV-001~012를 `bum test --record`로 기록하고, 웹 WEB-IAP-1~4를 확인합니다.
-5. **웹 결제를 쓸 경우:** RevenueCat 웹 프로젝트와 공개 웹 API 키를 설정합니다(비밀 키는 클라이언트에 넣지 않음).
-6. **npm 게시:** 승인과 npm 인증이 필요합니다.
+1. ~~태그·릴리스 `v0.8.0`~~ 완료(소유자, 2026-12-31).
+2. ~~BO 잠금 PR~~ 완료(BO #9 병합).
+3. **BO 설치본 갱신:** BO를 쓰는 곳에서 `bads tools sync --allow-install`.
+4. **BO CI 복구:** GitHub Actions 예산을 올리거나 self-hosted runner를 연결합니다.
+5. **실기기·샌드박스 검증:** IAP-001~011, DEV-001~012를 `bum test --record`로 기록하고, 웹 WEB-IAP-1~4를 확인합니다.
+6. **웹 결제를 쓸 경우:** RevenueCat 웹 프로젝트와 공개 웹 API 키를 설정합니다(비밀 키는 클라이언트에 넣지 않음).
+7. **npm 게시:** 승인과 npm 인증이 필요합니다.
 
 가격 변경, 운영 광고 설정, 결제 환경 변경, Remote Config 게시는 이번 작업에서 하지 않았습니다. 별도 승인 대상입니다.
 
@@ -184,7 +192,7 @@ node scripts/candidate.mjs universal-monetization <clone> --tools <잠긴 도구
 
 | 요구 | 판정 | 근거 | 남은 것 |
 | --- | --- | --- | --- |
-| BUM-01 버전·BO 계약 | **완료** | BO 잠금 0.7.0, 후보 0.8.0 compatible, 계약 테스트 | 0.8.0 잠금 PR(BO) |
+| BUM-01 버전·BO 계약 | **완료** | BO 잠금 0.8.0(`v0.8.0`, BO #9), 후보 검사 compatible, 계약 테스트 | 없음 |
 | BUM-02 권한 E2E | **부분(fixture)** | 계정 전환·환불·만료·오프라인 시나리오, 웹훅, 웹 권한 소스, IAP-011 분리 | 실기기·실계정 IAP-001~011 not-run |
 | BUM-03 동의·UX 정책 | **부분(fixture)** | policy matrix, 동의 시점, 아동·교육 preset, 유료 사용자 광고 차단 | 실기기 DEV-002/005/007/010/012 not-run |
 | BUM-04 검증 수익 내보내기 | **부분(fixture)** | `revenue-export`, `report --iap-export`로 Cost Optimizer·AppPilot 경로 | 실제 웹훅 데이터, 스토어 정산 대조 not-run |
