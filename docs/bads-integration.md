@@ -120,6 +120,15 @@ Universal Monetization은 BADS(Brilliance App Development System)의 **수익화
 - 광고 노출을 늘리는 실험은 `publisherCheck.expandsAdLoad: true`로 표시하고 App Publisher 정책 확인과 소유자 승인을 요구합니다.
 - 게시 뒤 `bum experiment --readback remoteconfig.json --proposal … --condition …`로 테스트 그룹의 조건 값과, 나머지 사용자의 기본값이 실험 전 값 그대로인지 대조합니다(불일치 종료 코드 1).
 
+### BO 잠금 갱신 (v0.7.0)
+
+BO 저장소의 별도 PR로 합니다. 이 레포에서는 하지 않습니다(BO를 고치지 않는다는 원칙).
+
+1. BO의 `scripts/lock.mjs` 표에서 `universal-monetization` 줄을 고칩니다. `audit`만 쓸 거면 그대로 두고, 증거 전달까지 쓸 거면 `allowedCommands`·`capabilities`에 `evidence`를 더합니다. `revenue-export`는 AppPilot 쪽 소비자가 생길 때 더합니다.
+2. `universal-monetization` 클론을 `v0.7.0`(커밋 `ad896cb5d734d1837109c006c244acf30e7a42bc`)으로 체크아웃하고, `pnpm install --frozen-lockfile --ignore-scripts && pnpm -r --filter ./packages/** run build`를 실행합니다.
+3. BO에서 `node scripts/lock.mjs <클론 디렉터리>`로 `bads.tools.lock.json`을 다시 만듭니다. `entrySha256`·`builtDigest`는 스크립트가 계산합니다. 손으로 넣지 않습니다.
+4. BO 계약 테스트를 돌리고 잠금 diff를 검토합니다. `evidence`를 허용했다면 BO 어댑터에 `monetization-evidence` 정규화와 종료 코드 3(=not-run, 통과 아님) 처리가 필요합니다. `audit` 계약은 이 레포의 `tests/contract/bads-consumers.test.ts`가, `evidence` 출력은 `tests/integration/evidence.test.ts`가 고정합니다.
+
 ## 하지 않은 것
 
 - 어떤 BADS 저장소에도 커밋·PR을 만들지 않았습니다.
