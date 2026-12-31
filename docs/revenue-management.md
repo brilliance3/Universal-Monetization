@@ -92,7 +92,7 @@ bum optimize --metrics metrics.json [--template-out remoteconfig.proposal.json]
 - 아무것도 적용·게시하지 않습니다. `--template-out` 파일은 사람이 검토한 뒤 직접 게시합니다.
 - `--metrics`가 없으면 종료 코드 3(지표 없이 정책을 바꾸지 않음).
 
-## 사용자당 AI 원가 대비 수익 (`bum economics`, ✅ 계산 · 🟡 외부 입력은 fixture로만 검증)
+## 사용자당 AI 원가 대비 수익 (`bum economics`, ✅ 계산 · 🟡 cost-optimizer는 실제 0.6.0 보고서로, AppPilot은 fixture로만 검증)
 
 ```bash
 bum economics --apppilot apppilot-metrics.json \
@@ -105,7 +105,7 @@ bum economics --apppilot apppilot-metrics.json \
 | --- | --- |
 | 사용자 수(MAU) | `--users`, 또는 AppPilot `snapshot.values.mau` (null이면 종료 코드 3) |
 | 수익 | `--ad-revenue`·`--revenue-file`(AdMob·BigQuery 내보내기), `--subscription-revenue`, `--other-revenue`, 없으면 AppPilot `revenueUsd` |
-| AI 원가 | `--ai-cost`, 또는 cost-optimizer 보고서 `simulation`에서 `--dau` 시나리오의 AI 토큰 항목 합계, 또는 AppPilot `estimatedCostUsd` |
+| AI 원가 | `--ai-cost`, 또는 cost-optimizer 보고서 `cost.simulation`에서 `--dau` 시나리오의 AI 항목 합계, 또는 AppPilot `estimatedCostUsd` |
 | 단위 원가 | `--cost-per-unit`, 또는 AI 원가 ÷ `--units`(없으면 AppPilot `aiCalls`) |
 | 등급별 | `--tiers` 파일 `[{id, users, monthlyNetRevenue, monthlyUnits?, monthlyAiCost?}]` |
 | 무료 등급 한도 | `monetization.config.json`의 `ai` (쿼터 + 보상형 충전 × 30일) |

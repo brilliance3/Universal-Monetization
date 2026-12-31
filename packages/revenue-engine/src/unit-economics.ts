@@ -275,8 +275,9 @@ const AI_REF_RE = /\/(input|output)-token$/;
 const AI_LABEL_RE = /\((input|output) tokens\)$/;
 
 /**
- * Sum the AI token lines of a cost-optimizer report's simulation for the scenario whose DAU
- * matches. The headline `cost.monthlyCurrent` is for the first scenario only, so the DAU must be
+ * Sum the AI lines (tokens, speech, images, video, …) of a cost-optimizer report's simulation for
+ * the scenario whose DAU matches. Reports keep it in `cost.simulation`; a top-level `simulation` is
+ * read only when that is absent. The headline `cost.monthlyCurrent` is for the first scenario only, so the DAU must be
  * named to get a figure that can be divided by real users.
  */
 export function aiCostFromCostOptimizerSimulation(report: unknown, dau: number): ParseResult<ExternalAiCost> {
@@ -287,11 +288,17 @@ export function aiCostFromCostOptimizerSimulation(report: unknown, dau: number):
   if (typeof r['schemaVersion'] !== 'string' || !/^1\.\d+\.\d+$/.test(r['schemaVersion'])) {
     return { ok: false, reason: `unsupported schemaVersion ${JSON.stringify(r['schemaVersion'])}` };
   }
-  const sim = r['simulation'] as Record<string, unknown> | null | undefined;
-  if (typeof sim !== 'object' || sim === null) return { ok: false, reason: 'the report has no simulation (run bco simulate)' };
+  const sim = ((r['cost'] as Record<string, unknown> | null | undefined)?.['simulation'] ?? r['simulation']) as Record<string, unknown> | null | undefined;
+  if (typeof sim !== 'object' || sim === null) return { ok: false, reason: 'the report has no simulation (run bco check with .cost/usage.json)' };
   if (sim['isFixturePricing'] === true || sim['basis'] === 'fixture') return { ok: false, reason: 'the simulation uses fixture prices, not real ones' };
   const basis: Basis = sim['basis'] === 'measured' ? 'measured' : sim['basis'] === 'assumed' ? 'assumed' : 'unknown';
   if (basis === 'unknown') return { ok: false, reason: 'the simulation basis is unknown' };
+  // bco sets this for measured usage only. A bill known to be partial would understate the cost.
+  const coverage = sim['usageCoverage'] as { complete?: unknown; missing?: unknown } | null | undefined;
+  if (coverage && coverage.complete !== true) {
+    const missingParts = Array.isArray(coverage.missing) ? coverage.missing.filter((m) => typeof m === 'string') : [];
+    return { ok: false, reason: `the measured usage is incomplete: ${missingParts.join('; ') || 'not stated what is missing'}` };
+  }
   const scenarios = Array.isArray(sim['scenarios']) ? (sim['scenarios'] as unknown[]) : [];
   const scenario = scenarios.find((s) => (s as { dau?: unknown } | null)?.dau === dau) as { levels?: Record<string, unknown> } | undefined;
   if (!scenario) {
@@ -303,14 +310,15 @@ export function aiCostFromCostOptimizerSimulation(report: unknown, dau: number):
   if (!rawLines) return { ok: false, reason: 'the scenario has no base-level line items' };
   const lines: AiCostLine[] = [];
   for (const raw of rawLines) {
-    const l = raw as { label?: unknown; priceRef?: unknown; cost?: unknown; status?: unknown } | null;
+    const l = raw as { label?: unknown; category?: unknown; priceRef?: unknown; cost?: unknown; status?: unknown } | null;
     if (!l || typeof l.label !== 'string') continue;
     const ref = typeof l.priceRef === 'string' ? l.priceRef : '';
-    if (!AI_REF_RE.test(ref) && !AI_LABEL_RE.test(l.label)) continue;
+    // Older reports have no category: only token lines can be recognised there.
+    if (typeof l.category === 'string' ? l.category !== 'ai' : !AI_REF_RE.test(ref) && !AI_LABEL_RE.test(l.label)) continue;
     if (typeof l.cost !== 'number' || l.status === 'unknown-price') return { ok: false, reason: `AI line "${l.label}" has no known price` };
     lines.push({ label: l.label, priceRef: ref, cost: l.cost });
   }
-  if (lines.length === 0) return { ok: false, reason: 'the scenario has no AI token lines' };
+  if (lines.length === 0) return { ok: false, reason: 'the scenario has no AI lines' };
   return {
     ok: true,
     value: {

@@ -707,7 +707,7 @@ async function cmdEconomics(argv: string[], io: Io): Promise<number> {
     aiCost = p.value.monthlyAiCost;
     costSource = 'brilliance-cost-optimizer';
     costBasis = p.value.basis;
-    limitations.push(`AI cost from the cost-optimizer ${p.value.sourceVersion} simulation at DAU ${dau} (base level, ${p.value.lines.length} token line(s), basis: ${p.value.basis}).`);
+    limitations.push(`AI cost from the cost-optimizer ${p.value.sourceVersion} simulation at DAU ${dau} (base level, ${p.value.lines.length} AI line(s), basis: ${p.value.basis}).`);
   }
   if (aiCost === undefined && metrics?.values.estimatedCostUsd != null) {
     const err = sameCurrency('USD', 'AppPilot cost');

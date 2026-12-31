@@ -43,10 +43,11 @@ Universal Monetization은 BADS(Brilliance App Development System)의 **수익화
 
 ### cost-optimizer (`bco`) → `bum economics` ✅ 구현·테스트 (Phase 11)
 
-- 같은 보고서의 `simulation`에서 **AI 토큰 항목만** 읽어 사용자당 AI 원가를 계산합니다. 헤드라인 `cost.monthlyCurrent`는 첫 시나리오(기본 DAU 100) 값이라 실제 사용자 수로 나누면 틀리므로, `--dau`로 시나리오를 지정해야 합니다.
-- 읽는 필드: `simulation.{basis, isFixturePricing, currency, scenarios[].dau, scenarios[].levels.base.current.lines[]}`, 각 항목의 `label`·`priceRef`·`cost`·`status`. AI 항목은 `priceRef`가 `/input-token`·`/output-token`으로 끝나거나 label이 `(input tokens)`·`(output tokens)`로 끝나는 것(`cost-optimizer/src/simulator/simulate.ts`, f620cfe).
-- 종료 코드 3: `simulation`이 없음, fixture 가격, basis 미상, 해당 DAU 시나리오 없음, AI 항목 가격 미상.
-- **주의**: `simulation`은 cost-optimizer 보고서 스키마 1.0.0에 정의되지 않은 필드입니다. 형식이 바뀌면 깨질 수 있어 계약 테스트가 아닌 fixture 테스트로만 검증합니다. 스키마에 AI 소계를 넣는 것(예: 1.1.0)은 cost-optimizer 쪽 제안이며 수행하지 않았습니다.
+- 같은 보고서의 `cost.simulation`에서 **AI 항목 전체**(토큰, 음성, 이미지, 영상 등)를 읽어 사용자당 AI 원가를 계산합니다. 헤드라인 `cost.monthlyCurrent`는 첫 시나리오(기본 DAU 100) 값이라 실제 사용자 수로 나누면 틀리므로, `--dau`로 시나리오를 지정해야 합니다. 보고서도 같은 DAU로 만듭니다: `bco check --dau 300`.
+- 읽는 필드: `cost.simulation.{basis, isFixturePricing, currency, usageCoverage, scenarios[].dau, scenarios[].levels.base.current.lines[]}`, 각 항목의 `label`·`category`·`priceRef`·`cost`·`status`. AI 항목은 `category`가 `ai`인 것. `category`가 없는 옛 보고서는 토큰 항목만 알아봅니다(`/input-token`·`/output-token`, `(input tokens)`·`(output tokens)`).
+- 종료 코드 3: `cost.simulation`이 없음, fixture 가격, basis 미상, 해당 DAU 시나리오 없음, AI 항목 가격 미상, bco가 측정 사용량을 불완전하다고 표시함(`usageCoverage.complete`가 true가 아님).
+- 검증: 실제 bco 0.6.0 출력(`tests/fixtures/cost-optimizer/check-0.6.0.json`)으로 `tests/contract/bads-consumers.test.ts`가 확인하고, AI 합계가 bco 자신의 합계와 같습니다.
+- **주의**: cost-optimizer 보고서 스키마 1.0.0은 `cost.simulation`이 있다는 것만 정하고 안의 형식은 정하지 않습니다. 형식이 바뀌면 깨질 수 있습니다. 스키마에 AI 소계를 넣는 것(예: 1.1.0)은 cost-optimizer 쪽 제안이며 수행하지 않았습니다.
 
 ### AppPilot → `bum economics` 🟡 입력 형식 구현·테스트, 교차 실행 안 함 (Phase 11)
 
