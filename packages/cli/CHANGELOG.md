@@ -1,5 +1,17 @@
 # @brilliance/monetization-cli
 
+## 0.8.0
+
+### Minor Changes
+
+- 2972751: Web entitlements: `createRevenueCatWebEntitlementSource` reads the RevenueCat Web SDK (`@revenuecat/purchases-js`, optional peer) with the same entitlement mapping as iOS and Android; `expirationDate` may now be a `Date`. `bum report --iap-export` takes IAP revenue from a saved `bum revenue-export` report: monthly net after refunds (store fee estimated), refunds, countries and months in `data.iap`; never converts currencies and never reads an empty export as 0. New device check IAP-011 records the store payment sheet apart from IAP-002 (entitlement applied); the entitlement evidence section now needs both.
+
+### Patch Changes
+
+- 60d3811: `bum economics --cost-report` reads real cost-optimizer reports. It looked for a top-level `simulation`, but reports keep it in `cost.simulation`, so every real report was refused. It now also counts all AI lines (speech, images, video and other units, not only tokens) and refuses measured usage that cost-optimizer marks as incomplete, instead of understating the AI cost.
+- Updated dependencies [60d3811]
+  - @brilliance/monetization-revenue-engine@0.8.0
+
 ## 0.7.0
 
 ### Minor Changes
