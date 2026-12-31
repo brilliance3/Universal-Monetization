@@ -2,6 +2,16 @@
 
 이 프로젝트는 [Semantic Versioning](https://semver.org/)과 [Changesets](https://github.com/changesets/changesets)를 사용합니다.
 
+## 0.10.0 — 2026-12-31
+
+Packages: cli at 0.10.0; adapter-revenuecat and revenue-engine stay at 0.8.0, the rest at 0.7.0 (linked). Release commit `0125db6`. Package changelogs have the details.
+
+### Added
+- Web consent checks: `bum test --record <id> --platform web` records WEB-CMP-001..007 against the real IAB TCF CMP (no ad request before the decision, accept, reject, partial consent, withdrawal, outside the EEA, real TCData matching the adapter). `bum evidence` counts them in the consent section; it passes only when all seven passed. The fake CMP of the automated tests never counts.
+
+### BADS
+- Tag `v0.10.0` on `0125db6`. The BADS Orchestrator locks 0.10.0 (BO PR #32, merge `b6fc78d`); its candidate check was `compatible` (60/60, present lock 0.9.0 also 60/60).
+
 ## 0.9.0 — 2026-12-31
 
 Packages: cli at 0.9.0; adapter-revenuecat and revenue-engine stay at 0.8.0, the rest at 0.7.0 (linked). Release commit `46c088c`. Package changelogs have the details.
