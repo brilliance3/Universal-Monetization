@@ -92,6 +92,21 @@ UMP 양식과 iOS ATT처럼 사용자에게 창을 띄우는 동의 어댑터(`p
 - 권한은 로컬에 캐시되어 오프라인에서도 프리미엄 사용자가 광고를 보지 않습니다.
 - `EntitlementSource`를 넘기면 `initialize()`와 `restorePurchases()`가 그것을 사용합니다.
 
+### 계정 전환 (BUM-02, 0.7.0)
+
+로그인 계정이 있는 앱은 권한을 계정에 묶으세요. 그렇지 않으면 캐시된 권한이 기기 단위라, 오프라인에서 계정 A의 프리미엄이 계정 B에게 보일 수 있습니다.
+
+```ts
+await Purchases.logIn({ appUserID: userId });  // RevenueCat을 먼저 새 계정으로
+await monetization.setAccount(userId);         // 로그인할 때마다. 로그아웃하면 setAccount(null). 이메일이 아닌 불투명한 id나 해시
+```
+
+- 다른 계정의 캐시 권한은 온라인·오프라인 모두 즉시 적용되지 않고, 이어서 권한 출처(RevenueCat)에 다시 묻습니다. 같은 계정의 캐시는 유지됩니다(`initialize()` 전에 불러도 됨).
+- 전환 전에 시작된 조회·복원의 응답은 버립니다. 전환 뒤 출처가 새 계정에 대해 답하기 전까지는 계정을 알 수 없는 푸시 업데이트도 무시합니다. 그 뒤 도착하는 푸시는 현재 계정 것으로 봅니다. 그래서 RevenueCat 로그인을 `setAccount`보다 먼저 하세요.
+- `setAccount`를 한 번도 부르지 않는 앱은 예전처럼 기기 단위 권한입니다. 처음 `setAccount`를 부를 때 계정 표시가 없는 예전 캐시는 버리고 다시 확인합니다(오프라인이면 다음 온라인까지 무료 상태).
+- 결제 시트가 뜬 것은 권한 반영의 증거가 아닙니다. 실기기 확인은 `bum test`의 IAP-001~010입니다.
+- 서버가 있으면 RevenueCat 웹훅을 `@brilliance/monetization-ssv`의 `handleRevenueCatWebhook`으로 받으세요(Authorization 헤더 확인, 같은 이벤트는 한 번만 기록, `SANDBOX`는 수익이 아님). Dart·C# 포트에는 아직 없습니다.
+
 ## 5. 광고 호출
 
 - 보상형: 버튼은 `check('rewarded').allowed`일 때만 보이세요. 보상은 `onReward`에서만 지급합니다.

@@ -30,7 +30,10 @@
         "monetization-revenue-report",
         "monetization-optimization",
         "monetization-update",
-        "monetization-unit-economics"
+        "monetization-unit-economics",
+        "monetization-evidence",
+        "monetization-revenue-export",
+        "monetization-experiment"
       ]
     },
     "tool": {
@@ -114,7 +117,7 @@
         "properties": {
           "id": {
             "type": "string",
-            "pattern": "^(UM\\d{3}|DEV-\\d{3}|UPD-\\d{3})$",
+            "pattern": "^(UM\\d{3}|DEV-\\d{3}|IAP-\\d{3}|UPD-\\d{3}|EVD-\\d{3})$",
             "description": "UMxxx: audit rules; DEV-xxx: device verification checks (bum test); UPD-xxx: update checks (bum update)"
           },
           "severity": {

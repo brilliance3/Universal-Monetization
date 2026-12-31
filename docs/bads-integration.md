@@ -87,6 +87,39 @@ Universal Monetization은 BADS(Brilliance App Development System)의 **수익화
 - bas는 비즈니스 모델(무료·광고·프리미엄·일회성 구매)이 미정이면 가정으로 기록합니다. 그 결정이 Preset 선택의 입력이 될 수 있지만 현재 기계적 연동은 없습니다.
 - design-system에는 casual-game 프로파일 등 화면 가이드가 있으며, 보상형 버튼·광고 고지 UI 패턴은 앞으로 그쪽 스킬에 추가하는 것이 자연스럽습니다(제안, 미수행).
 
+### BADS Orchestrator → `bum audit` ✅ 소비자 계약 테스트 (BUM-01)
+
+2026-12-30에 BADS-Orchestrator(`claude/pensive-fermat-jpqf9r`, `73330df`)를 읽기 전용으로 확인했습니다. 수정하지 않았습니다.
+
+- **고정 버전:** `bads.tools.lock.json`이 universal-monetization **0.6.0 / `02029ef`(태그 `v0.6.0`)**, 허용 명령 `audit`만 고정합니다. 이 레포의 `main`·태그·`packages/cli/package.json`도 0.6.0이라 버전 차이는 없습니다. README가 v0.5.0으로 적혀 있던 것이 유일한 불일치였고 0.6.0으로 고쳤습니다.
+- **읽는 것:** `bum audit --root . --format json --no-save`, 종료 코드 0·1만 허용, `reportType === "monetization-audit"`, `findings[].{id,severity,title,file,remediation,message}`. `error`는 차단(high), `warning`은 medium입니다.
+- **AppPilot 연결(Orchestrator의 `packages/apppilot`):** `tool.name === "brilliance-universal-monetization"`의 `monetization-revenue-report`에서 `summary.{monthlyNetRevenue,currency,revenueBasis,revenueSource,monthlyCost,costBasis}`를 읽습니다.
+- 위 두 가지를 그대로 옮긴 계약 테스트: `tests/contract/bads-consumers.test.ts`. 실패하면 소비자가 깨진다는 뜻이므로, 테스트를 고치지 말고 새 보고서 종류나 major 버전으로 냅니다.
+- 다음 버전을 Orchestrator가 쓰려면 Orchestrator 쪽에서 lock을 갱신하는 별도 PR이 필요합니다(이 레포에서 하지 않음).
+
+### BADS 전달용 증거 → `bum evidence` ✅ 구현·테스트, 소비자 미연결 (BUM-06)
+
+- `reports/monetization-evidence.json`(native 보고서, `reportType: monetization-evidence`)과 `reports/monetization-evidence.bads.json`(envelope: `schemaVersion "1.0"`, `kind "bads.report"`, `projectId`, `runId`, `targetCommit`, `dirty`, `producer`, `mode`, `status`, `sections`, `evidence[]` SHA-256, `limitations`, `generatedAt`)을 씁니다.
+- 영역: `policy`(정적 감사), `consent`(DEV-002·003·008·012), `entitlement`(DEV-010, IAP-001~010), `device`(전체 체크리스트), `provider`(감지만, 실제 계정은 항상 not-run).
+- 기록되지 않은 항목은 `not-run`, 일부만 기록되면 `unknown`이며 둘 다 통과가 아닙니다(종료 코드 3). 실패 기록이 있으면 `fail`(종료 코드 1).
+- 기기 기록의 자유 메모(`notes`)는 개인정보가 들어갈 수 있어 내보내지 않습니다. 로컬 절대 경로도 넣지 않습니다.
+- Orchestrator의 lock은 아직 `audit`만 허용하므로 이 보고서를 읽는 소비자는 없습니다. 연결은 Orchestrator 쪽 PR에서 합니다.
+
+### 인앱 결제 수익 → `bum revenue-export` ✅ 구현·픽스처 테스트, 실데이터 미확인 (BUM-04)
+
+- 입력: `@brilliance/monetization-ssv`의 `handleRevenueCatWebhook`이 기록한 이벤트(또는 RevenueCat 웹훅 본문 배열·JSON Lines). API 호출 없음.
+- 같은 `event.id`의 재전송과 같은 `transaction_id`의 중복 청구·환불은 한 번만 셉니다. `SANDBOX`는 수익에서 빠지고 개수만 보고합니다.
+- 통화별 gross/refunded는 `actual`(스토어 청구가, RevenueCat 보고값, 세금 포함 가능), 스토어 수수료·net·USD 환산은 `estimate`, 정산(payout)은 언제나 `unknown`. 값이 없으면 0이 아니라 `null`/`unknown`.
+- 국가·월별 분해. `bum simulate`의 모의 수익은 여기에 들어오지 않습니다.
+- 보고서: `monetization-revenue-export`. AppPilot은 아직 이 보고서를 읽지 않습니다(BO 쪽 변경은 별도 PR).
+
+### 실험 제안 → `bum experiment` ✅ 구현·테스트 (BUM-05)
+
+- 가설·주요 지표·가드레일·중단 조건·대상 비율(≤50%)·기간(7~60일)·비용 상한을 담은 제안서. `requiresOwnerApproval: true`, `applied: false`로 고정. Remote Config에 게시하지 않습니다.
+- 거부: 알 수 없는 키(가격·구독 상품은 스토어 설정이라 대상 아님), 출시 설정에서 꺼진 광고 형식 켜기(`true`든 `1`이든, 심사 뒤 숨은 기능), 신규 사용자 보호 끄기·낮추기, 안전 한도 밖 값.
+- 광고 노출을 늘리는 실험은 `publisherCheck.expandsAdLoad: true`로 표시하고 App Publisher 정책 확인과 소유자 승인을 요구합니다.
+- 게시 뒤 `bum experiment --readback remoteconfig.json --proposal … --condition …`로 테스트 그룹의 조건 값과, 나머지 사용자의 기본값이 실험 전 값 그대로인지 대조합니다(불일치 종료 코드 1).
+
 ## 하지 않은 것
 
 - 어떤 BADS 저장소에도 커밋·PR을 만들지 않았습니다.

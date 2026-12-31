@@ -310,6 +310,11 @@ export interface Entitlements {
   expirations?: Record<string, string>;
   /** When "remove ads" ends (ISO). Missing = does not expire. */
   adsRemovedExpiresAt?: string;
+  /**
+   * Opaque key of the account these entitlements belong to (set through `setAccount`). Cached
+   * entitlements of another account are never applied. Use an id or hash, never an e-mail address.
+   */
+  accountKey?: string;
 }
 
 // ---------------------------------------------------------------------------
