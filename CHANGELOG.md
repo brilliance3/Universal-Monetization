@@ -16,7 +16,7 @@ Packages: cli, adapter-revenuecat and revenue-engine at 0.8.0; the rest stay at 
 - `bum economics --cost-report` reads real cost-optimizer reports (`cost.simulation`) and counts every AI cost line.
 
 ### BADS
-- BADS Orchestrator candidate check: 0.7.0 and 0.8.0 both 24/24, `compatible`. The Orchestrator lock is still at 0.7.0 until its own PR.
+- Tag `v0.8.0` on `d088e1f`. The BADS Orchestrator locks 0.8.0 (BO PR #9, merge `d57800c`); its candidate check was `compatible` (38/38 against the Orchestrator's current adapter).
 
 ## 0.7.0 — 2026-12-30
 
