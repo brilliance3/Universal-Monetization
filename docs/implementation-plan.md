@@ -195,12 +195,12 @@ Phase 7은 PR #5로 병합되었고 버전 PR #6으로 모든 패키지가 0.3.0
 
 | 작업 | 상태 | 근거 / 남은 것 |
 | --- | --- | --- |
-| BUM-01 버전·BO 계약 | ✅ | BO 잠금 0.8.0/`d088e1f`/`v0.8.0`(BO #9), 후보 검사 `compatible`. `tests/contract/bads-consumers.test.ts`·`bads-handoff.test.ts` |
+| BUM-01 버전·BO 계약 | ✅ | BO 잠금 0.9.0/`46c088c`/`v0.9.0`(BO #24), 후보 검사 `compatible`(40/40). `tests/contract/bads-consumers.test.ts`·`bads-handoff.test.ts` |
 | BUM-02 권한 E2E | 🟡 | `setAccount`(전환 전 응답·미확인 푸시 무시), 웹훅 기록(`handleRevenueCatWebhook`). 시나리오는 가짜 RevenueCat·픽스처로만 통과. **실제 영수증 검증·실기기(IAP-001~011) 미실행**. Dart·C# 포트는 권한을 저장하지 않고 앱이 `setAdsRemoved`로 넘기므로 계정 전환 시 값을 다시 넘기는 것은 앱의 몫 |
 | BUM-03 동의·연령·구독자·오프라인 정책 | 🟡 | `tests/integration/policy-matrix.test.ts`(Mock Provider). 실기기 DEV-002/005/007/010 미실행 |
 | BUM-04 검증 수익 내보내기 | 🟡 | `bum revenue-export`, `bum report --iap-export`(0.8.0)로 Cost Optimizer·AppPilot 보고서에 환불 뒤 수익. 픽스처로만 검증, 실제 RevenueCat 웹훅 데이터 미확인 |
 | BUM-05 실험 제안 | ✅ | `bum experiment` 제안·거부 규칙·readback. 실제 Remote Config 게시는 하지 않음(소유자 몫) |
-| BUM-06 BADS 증거 전달 | 🟡 | `bum evidence` 보고서 + envelope. BO가 `audit` 다음 단계로 실행해 경고로만 표시(BO #5). BAA·BAP 소비자는 없음. v0.7.0 태그(`ad896cb`); 0.8.0(`v0.8.0`)을 BO가 잠금(BO #9), 잠금 정보는 [BADS_HANDOFF.md](BADS_HANDOFF.md) |
+| BUM-06 BADS 증거 전달 | 🟡 | `bum evidence` 보고서 + envelope. BO가 `audit` 다음 단계로 실행해 경고로만 표시(BO #5). BAA·BAP 소비자는 없음. v0.7.0 태그(`ad896cb`); 0.8.0(`v0.8.0`, BO #9)을 거쳐 0.9.0(`v0.9.0`)을 BO가 잠금(BO #24), 잠금 정보는 [BADS_HANDOFF.md](BADS_HANDOFF.md) |
 
 ## Phase 3–6 개요 (원 계획)
 
