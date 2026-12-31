@@ -98,13 +98,13 @@ Universal Monetization은 BADS(Brilliance App Development System)의 **수익화
 - 위 두 가지를 그대로 옮긴 계약 테스트: `tests/contract/bads-consumers.test.ts`. 실패하면 소비자가 깨진다는 뜻이므로, 테스트를 고치지 말고 새 보고서 종류나 major 버전으로 냅니다.
 - 다음 버전을 Orchestrator가 쓰려면 Orchestrator 쪽에서 lock을 갱신하는 별도 PR이 필요합니다(이 레포에서 하지 않음).
 
-### BADS 전달용 증거 → `bum evidence` ✅ 구현·테스트, BO 연결 PR 대기 (BUM-06)
+### BADS 전달용 증거 → `bum evidence` ✅ 구현·테스트, BO가 경고로 실행 (BUM-06)
 
 - `reports/monetization-evidence.json`(native 보고서, `reportType: monetization-evidence`)과 `reports/monetization-evidence.bads.json`(envelope: `schemaVersion "1.0"`, `kind "bads.report"`, `projectId`, `runId`, `targetCommit`, `dirty`, `producer`, `mode`, `status`, `sections`, `evidence[]` SHA-256, `limitations`, `generatedAt`)을 씁니다.
 - 영역: `policy`(정적 감사), `consent`(DEV-002·003·008·012), `entitlement`(DEV-010, IAP-001~011; 결제 시트 IAP-011과 권한 반영 IAP-002를 따로 기록), `device`(전체 체크리스트), `provider`(감지만, 실제 계정은 항상 not-run).
 - 기록되지 않은 항목은 `not-run`, 일부만 기록되면 `unknown`이며 둘 다 통과가 아닙니다(종료 코드 3). 실패 기록이 있으면 `fail`(종료 코드 1).
 - 기기 기록의 자유 메모(`notes`)는 개인정보가 들어갈 수 있어 내보내지 않습니다. 로컬 절대 경로도 넣지 않습니다.
-- 소비자: BO PR #5(병합 전)가 `audit` 다음 단계로 실행하고 결과를 **경고로만** 보여 줍니다(소유자 결정). 판정은 `audit`만 정하고, not-run/unknown은 그대로 표시되며 통과로 세지 않습니다.
+- 소비자: BO PR #5(병합 `51a09b0`)가 `audit` 다음 단계로 실행하고 결과를 **경고로만** 보여 줍니다(소유자 결정). 판정은 `audit`만 정하고, not-run/unknown은 그대로 표시되며 통과로 세지 않습니다.
 
 ### 인앱 결제 수익 → `bum revenue-export` ✅ 구현·픽스처 테스트, 실데이터 미확인 (BUM-04)
 
@@ -129,8 +129,8 @@ Universal Monetization은 BADS(Brilliance App Development System)의 **수익화
 | `entry` / `entrySha256` | `packages/cli/dist/bin.js` / `9cf163c65bb2a89d8ceaccbd85c3ccbb0edf071a5bf0f5b85bb3260b2ce09d0e` |
 | `builtDigest` (20개 `packages/*/dist`) | `af8bf8e10abbad89fdcdfc99899c4b5b4b941f59887645e1f27f5815074ec397` |
 | 설치 단계 | `pnpm install --frozen-lockfile --ignore-scripts`, `pnpm -r --filter ./packages/** run build` |
-| 허용 명령 | 병합본: `audit`. BO PR #5(병합 전): `audit evidence` |
-| 이 레포 최신 릴리스 | v0.7.0 (`ad896cb`). `main`에는 그 뒤 변경이 있으나 아직 릴리스 전 |
+| 허용 명령 | `audit evidence` (BO PR #5 병합 `51a09b0`; evidence는 경고만) |
+| 이 레포 최신 버전 | **0.8.0**, 릴리스 커밋 `d088e1f`(태그 `v0.8.0` 대기). 후보 검사 24/24 `compatible`. 잠금 정보는 [BADS_HANDOFF.md](BADS_HANDOFF.md) |
 
 BO가 전에 쓰던 0.6.0(`02029ef`)과 0.7.0의 차이:
 
@@ -146,9 +146,10 @@ BO가 전에 쓰던 0.6.0(`02029ef`)과 0.7.0의 차이:
 BO 쪽 후보 검사(`node scripts/candidate.mjs universal-monetization <0.7.0 클론> --tools <잠긴 도구>`)는 현재 잠금과 후보 모두 22 pass / 0 fail / 0 skipped, 판정 `compatible`이었습니다. 이 레포에서 그 계약을 고정하는 테스트:
 
 - `tests/contract/bads-consumers.test.ts`: BO 어댑터가 읽는 `bum audit`·`bum evidence`(PR #5)·`bum report` 필드와 종료 코드.
+- `tests/contract/bads-handoff.test.ts`: `docs/BADS_HANDOFF.md`의 기계용 블록(버전·명령·단계·보고서 종류·종료 코드)이 코드와 맞는지.
 - `tests/integration/evidence.test.ts`: `evidence` 영역별 상태와 not-run/unknown 처리.
 
-다음 버전(0.8.0 예정, 아래 변경 포함)을 BO가 쓰려면 이 레포에서 릴리스한 뒤 BO에서 같은 후보 검사를 거쳐 별도 PR로 잠금을 올립니다.
+0.8.0(아래 변경 포함)은 BO `51a09b0`에서 후보 검사를 마쳤습니다(현재 잠금·후보 모두 24 pass, `compatible`). 태그 `v0.8.0`을 만든 뒤 BO 별도 PR로 잠금을 올립니다. 값과 절차는 [BADS_HANDOFF.md](BADS_HANDOFF.md) 7·8절에 있습니다.
 
 - `bum report --iap-export`
 - 웹 결제 권한(`createRevenueCatWebEntitlementSource`)

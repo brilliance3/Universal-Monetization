@@ -7,7 +7,7 @@
  *   (`bads.tools.lock.json`), runs `bum audit --root . --format json --no-save`, accepts exit 0 or 1,
  *   requires reportType "monetization-audit", reads findings[].{id,severity,title,file,remediation,message}
  *   and maps severity error→high (blocker), warning→medium, other→info.
- * - BADS Orchestrator PR #5 (`claude/monetization-evidence-warning`, not merged yet; lock 0.7.0 / ad896cb): after the audit
+ * - BADS Orchestrator PR #5 (merged 51a09b0; lock 0.7.0 / ad896cb): after the audit
  *   runs `bum evidence --root . --format json --no-save`, accepts exit 0, 1 or 3, requires reportType
  *   "monetization-evidence", reads status, summary (section → status) and findings[].{id,severity,title,message,remediation},
  *   and shows them as warnings only (error→medium, other→low, never a blocker).
