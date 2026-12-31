@@ -50,7 +50,7 @@ describe('docs/BADS_HANDOFF.md bads-handoff block', () => {
     expect(h).toMatchObject({ schemaVersion: '1.0', toolId: 'universal-monetization', command: 'bum' });
     expect(h.version).toMatch(/^\d+\.\d+\.\d+$/);
     expect(notNewer(h.version, cli.version), `${h.version} is newer than the cli ${cli.version}`).toBe(true);
-    expect(readFileSync(join(root, 'packages/cli/CHANGELOG.md'), 'utf8')).toMatch(new RegExp(`^## ${h.version.replace(/\./g, '\\.')}$`, 'm'));
+    expect(readFileSync(join(root, 'packages/cli/CHANGELOG.md'), 'utf8').split('\n')).toContain(`## ${h.version}`);
     expect(readFileSync(join(root, 'packages/cli/src/version.generated.ts'), 'utf8')).toContain(`TOOL_VERSION = "${cli.version}"`);
     expect(`packages/cli/${cli.bin['bum']!.replace(/^\.\//, '')}`).toBe(h.entry);
     expect(h.releaseCommit).toMatch(/^[0-9a-f]{40}$/);
