@@ -2,6 +2,19 @@
 
 이 프로젝트는 [Semantic Versioning](https://semver.org/)과 [Changesets](https://github.com/changesets/changesets)를 사용합니다.
 
+## 0.9.0 — 2026-12-31
+
+Packages: cli at 0.9.0; adapter-revenuecat and revenue-engine stay at 0.8.0, the rest at 0.7.0 (linked). Release commit `46c088c`. Package changelogs have the details.
+
+### Added
+- Web purchase checks: `bum test --record <id> --platform web` records WEB-IAP-001 (web payment sheet) apart from WEB-IAP-002 (entitlement applied), plus WEB-IAP-003 (same entitlement in the mobile app) and WEB-IAP-004 (account switch). `bum evidence` counts them in the entitlement section; the web sheet alone never passes it. Web is evaluated only with `--platform web` or `@revenuecat/purchases-js`.
+
+### Fixed
+- The `docs/BADS_HANDOFF.md` contract test no longer fails the version PR: the block names the locked release, which may be older than the code.
+
+### BADS
+- Tag `v0.9.0` on `46c088c`. The BADS Orchestrator locks 0.9.0 (BO PR #24, merge `d68f9bb`); its candidate check was `compatible` (40/40, present lock 0.8.0 also 40/40).
+
 ## 0.8.0 — 2026-12-31
 
 Packages: cli, adapter-revenuecat and revenue-engine at 0.8.0; the rest stay at 0.7.0 (linked). Release commit `d088e1f`. Package changelogs have the details.

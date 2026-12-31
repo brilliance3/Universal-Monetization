@@ -125,13 +125,13 @@ Universal Monetization은 BADS(Brilliance App Development System)의 **수익화
 
 | 항목 | 값 |
 | --- | --- |
-| BO가 고정한 버전 | **0.8.0** / `d088e1f6ca402b380b7bdd25b3a5911986c122ce` / 태그 `v0.8.0` (BO PR #9, 병합 `d57800c`) |
-| `entry` / `entrySha256` | `packages/cli/dist/bin.js` / `24531c5ebf628d92656c8e365fa543257bfe720481638d26d905e6771f546228` |
-| `builtDigest` (20개 `packages/*/dist`) | `cbed6a97e3f44357be9cfdf03051eea8ff5c2a4f2e1288aa15f22083389e40b1` |
-| 이전 고정 | 0.7.0 `ad896cb`(BO #2) → 0.7.0 `5885c42`(BO 다른 세션, 버전 PR 전 커밋) → 0.8.0 `d088e1f`(BO #9) |
+| BO가 고정한 버전 | **0.9.0** / `46c088c865fa5f93304854e1c979064397557dd6` / 태그 `v0.9.0` (BO PR #24, 병합 `d68f9bb`) |
+| `entry` / `entrySha256` | `packages/cli/dist/bin.js` / `d7536bc96766688ffbd81e6c699bc35e35c1b047922c81c17ab0a31621922c5a` |
+| `builtDigest` (20개 `packages/*/dist`) | `525c0eccb39f30d2832565b4b759308fef23a7ef82a30ae066b3b11b5ce19c40` |
+| 이전 고정 | 0.7.0 `ad896cb`(BO #2) → 0.7.0 `5885c42`(BO 다른 세션, 버전 PR 전 커밋) → 0.8.0 `d088e1f`(BO #9) → 0.9.0 `46c088c`(BO #24) |
 | 설치 단계 | `pnpm install --frozen-lockfile --ignore-scripts`, `pnpm -r --filter ./packages/** run build` |
 | 허용 명령 | `audit evidence` (BO PR #5 병합 `51a09b0`; evidence는 경고만) |
-| 이 레포 최신 버전 | **0.8.0** = BO 고정 버전. 후보 검사(BO `0b7c28c`) 38/38 `compatible`. 상세는 [BADS_HANDOFF.md](BADS_HANDOFF.md) |
+| 이 레포 최신 버전 | **0.9.0** = BO 고정 버전. 후보 검사(BO `de76b09`) 40/40 `compatible`. 상세는 [BADS_HANDOFF.md](BADS_HANDOFF.md) |
 
 BO가 전에 쓰던 0.6.0(`02029ef`)과 0.7.0의 차이:
 
@@ -150,7 +150,7 @@ BO 쪽 후보 검사(`node scripts/candidate.mjs universal-monetization <0.7.0 �
 - `tests/contract/bads-handoff.test.ts`: `docs/BADS_HANDOFF.md`의 기계용 블록(버전·명령·단계·보고서 종류·종료 코드)이 코드와 맞는지.
 - `tests/integration/evidence.test.ts`: `evidence` 영역별 상태와 not-run/unknown 처리.
 
-0.8.0(아래 변경 포함)은 BO PR #9로 잠겼습니다(후보 검사 38/38 `compatible`, BO 전체 검사 통과). 값과 절차는 [BADS_HANDOFF.md](BADS_HANDOFF.md) 7·8절에 있습니다.
+0.8.0(아래 변경 포함)은 BO PR #9로 잠겼습니다(후보 검사 38/38 `compatible`, BO 전체 검사 통과). 그 뒤 0.9.0(웹 결제 기록 WEB-IAP-001~004)이 BO PR #24로 잠겼습니다(40/40 `compatible`). 값과 절차는 [BADS_HANDOFF.md](BADS_HANDOFF.md) 5·7·8절에 있습니다.
 
 - `bum report --iap-export`
 - 웹 결제 권한(`createRevenueCatWebEntitlementSource`)
