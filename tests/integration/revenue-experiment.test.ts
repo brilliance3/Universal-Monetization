@@ -54,6 +54,70 @@ describe('bum revenue-export (BUM-04)', () => {
   });
 });
 
+describe('bum report --iap-export (real IAP revenue and refunds for Cost Optimizer and AppPilot)', () => {
+  const DAY = 86_400_000;
+  const T0 = Date.parse('2026-11-01T00:00:00Z');
+  const ev = (id: string, type: string, at: number, krw: number, usd: number, extra: Record<string, unknown> = {}) => ({ event: {
+    id, type, environment: 'PRODUCTION', transaction_id: `t-${id}`, product_id: 'remove_ads', store: 'PLAY_STORE', event_timestamp_ms: at,
+    currency: 'KRW', price_in_purchased_currency: krw, price: usd, takehome_percentage: 0.7, country_code: 'KR', app_user_id: 'buyer-1', ...extra,
+  } });
+  // 30 days: two 10,000 KRW purchases, one refunded. Net = 20,000 − 10,000 − (6,000 − 3,000) fee = 7,000 KRW.
+  const events = [
+    ev('a', 'INITIAL_PURCHASE', T0, 10000, 7),
+    ev('r', 'CANCELLATION', T0 + 15 * DAY, -10000, -7, { cancel_reason: 'CUSTOMER_SUPPORT' }),
+    ev('b', 'INITIAL_PURCHASE', T0 + 30 * DAY, 10000, 7),
+    { event: { id: 's', type: 'INITIAL_PURCHASE', environment: 'SANDBOX', price: 99, currency: 'KRW', price_in_purchased_currency: 99000 } },
+  ];
+  const exported = async () => {
+    const d = dir();
+    writeFileSync(join(d, 'events.json'), JSON.stringify(events));
+    expect((await bum(d, 'revenue-export', '--events', 'events.json')).code).toBe(EXIT.OK);
+    return d;
+  };
+
+  it('uses the net after refunds and estimated fees, keeps refunds and countries, and never claims more than estimated', async () => {
+    const d = await exported();
+    const r = await bum(d, 'report', '--revenue', '50000', '--currency', 'KRW', '--cost', '40000', '--iap-export', 'reports/revenue-export.json', '--format', 'json', '--no-save');
+    expect(r.code).toBe(EXIT.OK);
+    const rep = r.json();
+    expect(reportSchema(rep), JSON.stringify(reportSchema.errors)).toBe(true);
+    expect(rep.summary).toMatchObject({ currency: 'KRW', monthlyIapRevenue: 7000, monthlyNetRevenue: 57000, monthlyIapRefunded: 10000, iapRevenueSource: 'revenuecat-webhook-export', iapRevenueBasis: 'estimate', revenueBasis: 'assumed' });
+    expect(rep.data.iap).toMatchObject({ basis: 'estimate', sandboxExcluded: 1, payout: { value: null, basis: 'unknown' } });
+    expect(rep.data.iap.byCountry).toEqual([{ country: 'KR', charges: 2, grossUsd: 14 }]);
+    expect(rep.limitations.join(' ')).toMatch(/store payout is unknown/);
+    expect(JSON.stringify(rep)).not.toMatch(/buyer-1|app_user_id/);
+
+    // A confirmed ad figure plus an estimated IAP figure is an estimated total.
+    writeFileSync(join(d, 'ads.json'), JSON.stringify({ basis: 'confirmed', rows: Array.from({ length: 30 }, (_, i) => ({ date: new Date(T0 + i * DAY).toISOString().slice(0, 10), format: 'rewarded', adUnit: 'u', currency: 'KRW', earnings: 1000, impressions: 100 })) }));
+    const c = await bum(d, 'report', '--revenue-file', 'ads.json', '--cost', '40000', '--iap-export', 'reports/revenue-export.json', '--format', 'json', '--no-save');
+    expect(c.code).toBe(EXIT.OK);
+    expect(c.json().summary).toMatchObject({ revenueBasis: 'estimated', monthlyIapRevenue: 7000 });
+  });
+
+  it('uses RevenueCat\'s USD conversion only for a USD report', async () => {
+    const d = await exported();
+    const r = await bum(d, 'report', '--revenue', '50', '--currency', 'USD', '--cost', '30', '--iap-export', 'reports/revenue-export.json', '--format', 'json', '--no-save');
+    expect(r.code).toBe(EXIT.OK);
+    expect(r.json().summary).toMatchObject({ monthlyIapRevenue: 4.9, monthlyIapRefunded: 7, monthlyNetRevenue: 54.9 });
+    expect(r.json().limitations.join(' ')).toMatch(/USD conversion/);
+  });
+
+  it('refuses another currency, an unknown export and both IAP flags; never reads them as 0', async () => {
+    const d = await exported();
+    const eur = await bum(d, 'report', '--revenue', '50', '--currency', 'EUR', '--cost', '30', '--iap-export', 'reports/revenue-export.json', '--no-save');
+    expect(eur.code).toBe(EXIT.MISSING_EVIDENCE);
+    expect(eur.stderr).toMatch(/no conversion is done/);
+    expect((await bum(d, 'report', '--revenue', '1', '--cost', '1', '--iap-revenue', '1', '--iap-export', 'reports/revenue-export.json', '--no-save')).code).toBe(EXIT.ERROR);
+    expect((await bum(d, 'report', '--revenue', '1', '--cost', '1', '--iap-export', 'monetization.config.json', '--no-save')).stderr).toMatch(/not a `bum revenue-export` report/);
+    expect((await bum(d, 'report', '--revenue', '1', '--cost', '1', '--iap-export', 'nope.json', '--no-save')).code).toBe(EXIT.MISSING_EVIDENCE);
+    writeFileSync(join(d, 'sb.jsonl'), JSON.stringify(events[3]) + '\n');
+    expect((await bum(d, 'revenue-export', '--events', 'sb.jsonl')).code).toBe(EXIT.MISSING_EVIDENCE);
+    const unknown = await bum(d, 'report', '--revenue', '1', '--cost', '1', '--iap-export', 'reports/revenue-export.json', '--no-save');
+    expect(unknown.code).toBe(EXIT.MISSING_EVIDENCE);
+    expect(unknown.stderr).toMatch(/unknown, not 0/);
+  });
+});
+
 describe('bum experiment (BUM-05)', () => {
   const base = ['experiment', '--id', 'fewer-int', '--hypothesis', 'Fewer interstitials keep D7 retention', '--metric', 'D7 retention'];
 

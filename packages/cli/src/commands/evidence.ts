@@ -21,8 +21,11 @@ export interface EvidenceSection {
 
 /** Device checks that prove consent behaviour on a device. */
 export const CONSENT_CHECKS = ['DEV-002', 'DEV-003', 'DEV-008', 'DEV-012'] as const;
-/** Device checks that prove the SDK applies a purchase. A store payment sheet alone proves none of them. */
-export const ENTITLEMENT_CHECKS = ['DEV-010', 'IAP-001', 'IAP-002', 'IAP-003', 'IAP-004', 'IAP-005', 'IAP-006', 'IAP-007', 'IAP-008', 'IAP-009', 'IAP-010'] as const;
+/**
+ * Device checks for purchases. IAP-011 (the store sheet opens with the right product) is recorded apart from
+ * IAP-002 (the purchase applies the entitlement): the sheet alone proves no entitlement, and the section passes only with both.
+ */
+export const ENTITLEMENT_CHECKS = ['DEV-010', 'IAP-001', 'IAP-002', 'IAP-003', 'IAP-004', 'IAP-005', 'IAP-006', 'IAP-007', 'IAP-008', 'IAP-009', 'IAP-010', 'IAP-011'] as const;
 
 export interface ArtifactDigest {
   name: string;

@@ -9,8 +9,8 @@ export interface RevenueCatEntitlementInfoLike {
   readonly identifier: string;
   readonly isActive: boolean;
   readonly productIdentifier: string;
-  /** ISO date the entitlement ends; `null` for lifetime purchases. */
-  readonly expirationDate?: string | null;
+  /** When the entitlement ends: an ISO string (Capacitor) or a `Date` (purchases-js on the web); `null` for lifetime purchases. */
+  readonly expirationDate?: string | Date | null;
 }
 
 /** The parts of RevenueCat's `CustomerInfo` this adapter reads. */
@@ -40,6 +40,13 @@ export interface RevenueCatEntitlementSourceOptions extends RevenueCatMappingOpt
   plugin: RevenueCatPluginLike;
   /** Source id reported in telemetry. Default `"revenuecat"`. */
   id?: string;
+}
+
+/** An ISO string or a valid `Date` → ISO string; anything else (including an invalid date) → `null` (no end date known). */
+function isoDate(v: unknown): string | null {
+  if (typeof v === 'string') return Number.isFinite(Date.parse(v)) ? v : null;
+  if (v instanceof Date) return Number.isFinite(v.getTime()) ? v.toISOString() : null;
+  return null;
 }
 
 const ENTITLEMENT_ID_RE = /^[A-Za-z0-9_.:-]{1,100}$/;
@@ -80,7 +87,7 @@ export function entitlementsFromCustomerInfo(info: RevenueCatCustomerInfoLike, o
     if (!e || e.isActive !== true) continue;
     const id = typeof e.identifier === 'string' && e.identifier ? e.identifier : key;
     products.add(id);
-    const date = typeof e.expirationDate === 'string' && Number.isFinite(Date.parse(e.expirationDate)) ? e.expirationDate : null;
+    const date = isoDate(e.expirationDate);
     // Two entries for one id: the longer-lasting one wins (lifetime beats any date).
     const prev = expiry.get(id);
     if (prev === undefined) expiry.set(id, date);
@@ -151,6 +158,38 @@ export function createRevenueCatEntitlementSource(options: RevenueCatEntitlement
       },
     } : {}),
   };
+}
+
+/** The parts of the RevenueCat Web SDK's `Purchases` instance (`@revenuecat/purchases-js`) this adapter calls. */
+export interface RevenueCatWebPurchasesLike {
+  getCustomerInfo(): Promise<RevenueCatCustomerInfoLike>;
+}
+
+export interface RevenueCatWebEntitlementSourceOptions extends RevenueCatMappingOptions {
+  /** `Purchases.getSharedInstance()` (or the value `Purchases.configure(...)` returned), already configured by the app. */
+  purchases: RevenueCatWebPurchasesLike;
+  /** Source id reported in telemetry. Default `"revenuecat-web"`. */
+  id?: string;
+}
+
+/**
+ * An `EntitlementSource` for the web, backed by the RevenueCat Web SDK (`@revenuecat/purchases-js`, Web Billing).
+ *
+ * The same entitlement ids map the same way as on iOS and Android, so one app user id sees one `adsRemoved`
+ * on every platform. On the web purchases belong to the app user id, not to a device or store account:
+ * there is nothing to restore from the browser, so `restore()` reads the customer info again from RevenueCat.
+ * The Web SDK has no update listener, so there is no `subscribe`; the core reads again on start and on restore.
+ * On sign-in or sign-out call `purchases.changeUser(id)` first, then `monetization.setAccount(...)`.
+ * This adapter never starts a purchase and never configures the SDK: the app owns its paywall and API key.
+ */
+export function createRevenueCatWebEntitlementSource(options: RevenueCatWebEntitlementSourceOptions): EntitlementSource {
+  const { purchases } = options;
+  if (!purchases || typeof purchases.getCustomerInfo !== 'function') {
+    throw new Error('revenuecat: purchases must provide getCustomerInfo()');
+  }
+  const mapping: RevenueCatMappingOptions = { removeAdsEntitlements: normalizeIds(options.removeAdsEntitlements), now: options.now };
+  const read = async () => entitlementsFromCustomerInfo(await purchases.getCustomerInfo(), mapping);
+  return { id: options.id ?? 'revenuecat-web', getEntitlements: read, restore: read };
 }
 
 /** The parts of RevenueCat's `PurchasesPackage` that {@link checkRemoveAdsOffer} reads. */

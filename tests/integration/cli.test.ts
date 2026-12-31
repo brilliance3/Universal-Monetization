@@ -458,8 +458,8 @@ describe('bum test (device checklist)', () => {
     expect(existsSync(join(dir, 'monetization.device-evidence.json'))).toBe(false);
     expect((await bum(dir, 'test', '--list')).stdout).toMatch(/DEV-008/);
     const list = JSON.parse((await bum(dir, 'test', '--list', '--format', 'json')).stdout) as { id: string; platforms: string[] }[];
-    expect(list).toHaveLength(22);
-    expect(list.filter((i) => i.id.startsWith('IAP-')).map((i) => i.id)).toEqual(['IAP-001', 'IAP-002', 'IAP-003', 'IAP-004', 'IAP-005', 'IAP-006', 'IAP-007', 'IAP-008', 'IAP-009', 'IAP-010']);
+    expect(list).toHaveLength(23);
+    expect(list.filter((i) => i.id.startsWith('IAP-')).map((i) => i.id)).toEqual(['IAP-001', 'IAP-002', 'IAP-003', 'IAP-004', 'IAP-005', 'IAP-006', 'IAP-007', 'IAP-008', 'IAP-009', 'IAP-010', 'IAP-011']);
     expect(list.find((i) => i.id === 'DEV-012')).toMatchObject({ platforms: ['android', 'ios'] });
     writeFileSync(join(dir, 'monetization.device-evidence.json'), '{"entries": 3}');
     expect((await bum(dir, 'test', '--platform', 'ios')).code).toBe(EXIT.ERROR);

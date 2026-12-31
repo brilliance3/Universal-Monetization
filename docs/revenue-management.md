@@ -59,6 +59,13 @@ bum simulate --revenue 75000 --cost 50000 --metrics metrics.json          # 7d/3
 | 정규화 파일 | `{ "basis": "confirmed", "rows": [{ "date", "format", "earnings", "currency", "impressions" }] }` — 지급 확정액 등 | 파일의 basis |
 | 수동 | `--revenue N`(월 순수익) | assumed |
 
+인앱 결제는 `--iap-revenue N`(월 순수익 수동 입력) 또는 `--iap-export reports/revenue-export.json`(저장된 `bum revenue-export` 보고서) 중 하나로 넣습니다. `--iap-export`의 동작:
+
+- 월 IAP 순수익은 환불을 뺀 값이고, 스토어 수수료는 RevenueCat의 take-home 비율로 추정합니다(`estimate`). 그래서 보고서의 `revenueBasis`는 광고 쪽 basis와 `estimated` 중 약한 쪽이 됩니다. 정산(payout)은 `unknown`입니다.
+- 보고서 통화가 USD이면 RevenueCat의 USD 환산을 씁니다. 다른 통화이면 내보내기에 그 통화 하나만 있을 때만 읽고, 그렇지 않으면 환산하지 않고 종료 코드 3으로 거부합니다.
+- 환불액(월 환산)은 `summary.monthlyIapRefunded`에 들어갑니다. 국가별·월별 분해와 SANDBOX 제외 수는 `data.iap`에 들어갑니다. 사용자 id는 들어가지 않습니다.
+- 운영 구매·환불이 없는 내보내기는 0이 아니라 "모름"으로 보고 거부합니다(종료 코드 3).
+
 ```bash
 # AdMob API 응답을 직접 받은 경우 (토큰은 사용자가 관리, bum에 넘기지 않음)
 bum report --revenue-file admob-network-report.json                       # 운영비: .cost/reports/latest.json

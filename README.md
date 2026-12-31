@@ -5,7 +5,7 @@
 
 > 상태: **v0.6.0, 실험 단계.** (`v0.6.0` 태그·GitHub 릴리스, npm 미게시. BADS Orchestrator도 0.6.0 / `02029ef`를 고정해 씁니다.) 정책 엔진 전체는 Mock Provider와 SDK 가짜 구현(AdMob 플러그인, RevenueCat 등)으로 자동 검증됩니다.
 > - **실제 출시 앱:** 이 SDK(v0.5.0, 2026-12-22부터 v0.6.0)를 쓰는 게임(gravity_tetris, marblemaze 등)이 2026-12 TestFlight·Play 내부 테스트 빌드에서 실제 광고와 RevenueCat 결제 시트를 띄웠습니다(소유자 확인, [출시 교훈](docs/release-lessons.md)).
-> - **아직 아닌 것:** 결제 시트가 뜬 것은 권한 반영의 증거가 아닙니다. 구매 뒤 이 어댑터가 권한을 반영하는지, 실기기 체크리스트(`bum test`, DEV-001~012, IAP-001~010)의 항목별 기록, 실제 스토어·RevenueCat 계정 검증은 모두 아직 없습니다(`bum evidence`가 not-run으로 표시). 구현 현황은 [docs/implementation-plan.md](docs/implementation-plan.md)를 보세요.
+> - **아직 아닌 것:** 결제 시트가 뜬 것은 권한 반영의 증거가 아닙니다. 구매 뒤 이 어댑터가 권한을 반영하는지, 실기기 체크리스트(`bum test`, DEV-001~012, IAP-001~011)의 항목별 기록, 실제 스토어·RevenueCat 계정 검증은 모두 아직 없습니다(`bum evidence`가 not-run으로 표시). 구현 현황은 [docs/implementation-plan.md](docs/implementation-plan.md)를 보세요.
 
 ## 무엇이 다른가
 

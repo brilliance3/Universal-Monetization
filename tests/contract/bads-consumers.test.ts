@@ -7,6 +7,10 @@
  *   (`bads.tools.lock.json`), runs `bum audit --root . --format json --no-save`, accepts exit 0 or 1,
  *   requires reportType "monetization-audit", reads findings[].{id,severity,title,file,remediation,message}
  *   and maps severity error→high (blocker), warning→medium, other→info.
+ * - BADS Orchestrator PR #5 (`claude/monetization-evidence-warning`, not merged yet; lock 0.7.0 / ad896cb): after the audit
+ *   runs `bum evidence --root . --format json --no-save`, accepts exit 0, 1 or 3, requires reportType
+ *   "monetization-evidence", reads status, summary (section → status) and findings[].{id,severity,title,message,remediation},
+ *   and shows them as warnings only (error→medium, other→low, never a blocker).
  * - BADS Orchestrator `packages/apppilot/src/reports.ts` (73330df): accepts tool.name
  *   "brilliance-universal-monetization" with reportType "monetization-revenue-report" and reads
  *   summary.{monthlyNetRevenue,currency,revenueBasis,revenueSource,monthlyCost,costBasis}.
@@ -80,6 +84,23 @@ describe('BADS consumers of bum (BUM-01)', () => {
     const n = orchestratorAudit(r.code, r.stdout);
     expect(n.outcome).toBe('fail');
     expect(n.findings!.find((f) => f.source === 'bum:UM001')).toMatchObject({ severity: 'high', blocker: true, location: 'src/game.ts' });
+  });
+
+  it('Orchestrator: bum evidence answers in the shape its warning-only step reads, and not-run is never a pass', async () => {
+    const preset = JSON.parse(readFileSync(join(root, 'presets/casual-game.json'), 'utf8')) as Record<string, unknown>;
+    const r = await bum(project({ 'package.json': '{"name":"x"}', 'monetization.config.json': JSON.stringify(preset) }), 'evidence', '--root', '.', '--format', 'json', '--no-save');
+    expect([0, 1, 3]).toContain(r.code);
+    expect(r.code).toBe(3);
+    const j = JSON.parse(r.stdout);
+    expect(j.tool.name).toBe('brilliance-universal-monetization');
+    expect(j.reportType).toBe('monetization-evidence');
+    expect(j.status).not.toBe('pass');
+    expect(Object.keys(j.summary).sort()).toEqual(['consent', 'device', 'entitlement', 'policy', 'provider']);
+    expect(j.summary.provider).toBe('not-run');
+    for (const f of j.findings) {
+      expect(['error', 'warning']).toContain(f.severity);
+      expect(f).toEqual(expect.objectContaining({ id: expect.stringMatching(/^EVD-00[1-5]$/), title: expect.any(String), message: expect.any(String), remediation: expect.any(String) }));
+    }
   });
 
   it('AppPilot (via the Orchestrator): the revenue report keeps the summary fields it reads', async () => {

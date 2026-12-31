@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   createRevenueCatEntitlementSource,
+  createRevenueCatWebEntitlementSource,
   entitlementsFromCustomerInfo,
   type RevenueCatCustomerInfoLike,
   type RevenueCatPluginLike,
@@ -123,6 +124,68 @@ describe('RevenueCat source inside the SDK', () => {
 
     plugin.getCustomerInfo.mockRejectedValue(new Error('offline'));
     plugin.restorePurchases.mockRejectedValue(new Error('offline'));
+    const again = make();
+    await again.initialize();
+    expect(again.getEntitlements().adsRemoved).toBe(true);
+    const r = await again.restorePurchases();
+    expect(r.status).toBe('failed');
+    expect(r.entitlements.adsRemoved).toBe(true);
+    await again.dispose();
+  });
+});
+
+describe('RevenueCat Web SDK source (purchases-js, Web Billing)', () => {
+  const webInfo = (expirationDate: Date | null) => ({
+    entitlements: { active: { no_ads: { identifier: 'no_ads', isActive: true, productIdentifier: 'web_no_ads', expirationDate } } },
+  });
+
+  it('maps a Date expiry exactly like the ISO string the mobile SDK gives', () => {
+    const end = new Date('2027-01-01T00:00:00.000Z');
+    const web = entitlementsFromCustomerInfo(webInfo(end), { removeAdsEntitlements: 'no_ads', now: NOW });
+    const mobile = entitlementsFromCustomerInfo(
+      { entitlements: { active: { no_ads: { identifier: 'no_ads', isActive: true, productIdentifier: 'no_ads_sku', expirationDate: end.toISOString() } } } },
+      { removeAdsEntitlements: 'no_ads', now: NOW },
+    );
+    expect(web).toEqual(mobile);
+    expect(web).toMatchObject({ adsRemoved: true, adsRemovedExpiresAt: '2027-01-01T00:00:00.000Z' });
+    // An invalid Date is no end date, never a crash and never an expiry in the past.
+    const bad = entitlementsFromCustomerInfo(webInfo(new Date('nope')), { removeAdsEntitlements: 'no_ads', now: NOW });
+    expect(bad.adsRemoved).toBe(true);
+    expect(bad.adsRemovedExpiresAt).toBeUndefined();
+  });
+
+  it('reads the customer info for start and for restore; there is no listener on the web', async () => {
+    const purchases = { getCustomerInfo: vi.fn(() => Promise.resolve(webInfo(null))) };
+    const src = createRevenueCatWebEntitlementSource({ purchases, removeAdsEntitlements: ['no_ads'], now: NOW });
+    expect(src.id).toBe('revenuecat-web');
+    expect(src.subscribe).toBeUndefined();
+    expect((await src.getEntitlements()).adsRemoved).toBe(true);
+    expect((await src.restore!()).products).toEqual(['no_ads']);
+    expect(purchases.getCustomerInfo).toHaveBeenCalledTimes(2);
+  });
+
+  it('refuses an object without getCustomerInfo and a bad entitlement id at construction', () => {
+    expect(() => createRevenueCatWebEntitlementSource({ purchases: {} as never, removeAdsEntitlements: 'no_ads' })).toThrow('getCustomerInfo');
+    expect(() => createRevenueCatWebEntitlementSource({ purchases: { getCustomerInfo: () => Promise.resolve(webInfo(null)) }, removeAdsEntitlements: 'bad id' })).toThrow('invalid entitlement id');
+  });
+
+  it('inside the SDK: a web purchase removes forced ads, and a failing read keeps the cache', async () => {
+    const storage = createMemoryStorage();
+    const purchases = { getCustomerInfo: vi.fn(() => Promise.resolve(webInfo(null))) };
+    const make = () => createMonetization({
+      appId: 'com.example.web',
+      preset: 'casual-game',
+      storage,
+      providers: [createMockProvider()],
+      entitlementSource: createRevenueCatWebEntitlementSource({ purchases, removeAdsEntitlements: 'no_ads' }),
+    });
+    const m = make();
+    await m.initialize();
+    expect(m.getEntitlements()).toMatchObject({ adsRemoved: true, source: 'store' });
+    expect((await m.canShow('interstitial')).allowed).toBe(false);
+    await m.dispose();
+
+    purchases.getCustomerInfo.mockRejectedValue(new Error('offline'));
     const again = make();
     await again.initialize();
     expect(again.getEntitlements().adsRemoved).toBe(true);

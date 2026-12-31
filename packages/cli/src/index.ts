@@ -515,13 +515,14 @@ async function cmdRemoteConfig(argv: string[], io: Io): Promise<number> {
 
 async function cmdReport(argv: string[], io: Io): Promise<number> {
   const { flags } = parse(argv, {
-    'revenue-file': { type: 'string' }, revenue: { type: 'string' }, 'iap-revenue': { type: 'string' },
+    'revenue-file': { type: 'string' }, revenue: { type: 'string' }, 'iap-revenue': { type: 'string' }, 'iap-export': { type: 'string' },
     cost: { type: 'string' }, 'cost-report': { type: 'string' }, target: { type: 'string' }, currency: { type: 'string' }, metrics: { type: 'string' },
     'print-sql': { type: 'boolean' }, dataset: { type: 'string' }, from: { type: 'string' }, to: { type: 'string' },
   }, io.cwd);
   if (flags.help) {
     io.out([
-      'bum report (--revenue-file admob-report.json|bigquery-rows.json | --revenue N) [--iap-revenue N] (--cost N | --cost-report .cost/reports/latest.json) [--target 130] [--metrics metrics.json]',
+      'bum report (--revenue-file admob-report.json|bigquery-rows.json | --revenue N) [--iap-revenue N | --iap-export reports/monetization-revenue-export.json] (--cost N | --cost-report .cost/reports/latest.json) [--target 130] [--metrics metrics.json]',
+      '  --iap-export reads the saved `bum revenue-export` report: monthly IAP net after refunds and estimated store fees, by country and month.',
       'bum report --print-sql --dataset project-id.analytics_123 --from YYYY-MM-DD --to YYYY-MM-DD   Prints BigQuery SQL; runs nothing.',
       'Reads local files only: no reporting API is called.',
     ].join('\n'));
@@ -540,7 +541,7 @@ async function cmdReport(argv: string[], io: Io): Promise<number> {
 
   let summary: RevenueSummary | null = null;
   let revenueSource = 'manual';
-  let revenueBasis = 'assumed';
+  let revenueBasis: string = 'assumed';
   let adRevenue = num(flags, 'revenue');
   if (flags['revenue-file']) {
     const file = readJsonFile(join(root, flags['revenue-file'] as string));
@@ -563,7 +564,16 @@ async function cmdReport(argv: string[], io: Io): Promise<number> {
     io.err('bum report: need --revenue-file (AdMob network report or BigQuery rows) or --revenue N.');
     return EXIT.MISSING_EVIDENCE;
   }
-  const iap = num(flags, 'iap-revenue') ?? 0;
+  if (flags['iap-revenue'] !== undefined && flags['iap-export'] !== undefined) throw new UsageError('pass either --iap-revenue or --iap-export, not both');
+  let iapExport: IapExport | null = null;
+  if (flags['iap-export']) {
+    const f = readJsonFile(join(root, flags['iap-export'] as string));
+    if (!f.ok) { io.err(`--iap-export: ${f.reason}`); return EXIT.MISSING_EVIDENCE; }
+    const r = readIapExport(f.value);
+    if ('error' in r) { io.err(`--iap-export: ${r.error}`); return EXIT.MISSING_EVIDENCE; }
+    iapExport = r;
+  }
+  let iap = num(flags, 'iap-revenue') ?? 0;
   if (iap > 0) limitations.push('In-app purchase revenue is a user-supplied monthly net figure (after store fees).');
 
   const loaded = loadCost(root, flags, limitations);
@@ -577,6 +587,20 @@ async function cmdReport(argv: string[], io: Io): Promise<number> {
   if (costCurrency !== currency) {
     io.err(`bum report: revenue is in ${currency} but cost is in ${costCurrency}; no currency conversion is done. Pass --cost in ${currency}.`);
     return EXIT.MISSING_EVIDENCE;
+  }
+  let iapData: Record<string, unknown> | null = null;
+  if (iapExport) {
+    const m = iapMonthly(iapExport, currency);
+    if ('error' in m) { io.err(`--iap-export: ${m.error}`); return EXIT.MISSING_EVIDENCE; }
+    iap = m.monthly;
+    // The weaker basis wins: IAP net carries an estimated store fee, so the total is never more than estimated.
+    revenueBasis = weakerBasis(revenueBasis, 'estimated');
+    iapData = { source: 'revenuecat-webhook-export', basis: 'estimate', monthlyNet: m.monthly, currency, refunded: m.refunded, from: iapExport.from, to: iapExport.to, sandboxExcluded: iapExport.sandboxExcluded, byCountry: iapExport.byCountry, byMonth: iapExport.byMonth, payout: { value: null, basis: 'unknown' } };
+    limitations.push(
+      `In-app purchase revenue comes from RevenueCat webhook events ${iapExport.from} → ${iapExport.to}: net after refunds, with the store fee estimated from the take-home share; the store payout is unknown.`,
+      'Missed webhook deliveries make the IAP figures low. SANDBOX purchases are not counted.',
+      ...(m.note ? [m.note] : []),
+    );
   }
   const net = Math.round((adRevenue + iap) * 100) / 100;
   const target = num(flags, 'target') ?? 130;
@@ -597,10 +621,11 @@ async function cmdReport(argv: string[], io: Io): Promise<number> {
     status: result.status === 'below_break_even' ? 'warning' : 'pass',
     summary: {
       currency, monthlyNetRevenue: net, monthlyAdRevenue: adRevenue, monthlyIapRevenue: iap, revenueSource, revenueBasis,
+      ...(iapData ? { iapRevenueSource: 'revenuecat-webhook-export', iapRevenueBasis: 'estimate', monthlyIapRefunded: iapData['refunded'] as number | null } : {}),
       monthlyCost: loaded.cost, costBasis: loaded.basis, ratio: result.ratio, targetRatio: target, status: result.status,
       ratioWithCostSavings: withSavings?.ratio ?? null,
     },
-    data: { revenue: summary, result, costOptimizer: loaded.external, withCostSavings: withSavings, recommendations },
+    data: { revenue: summary, ...(iapData ? { iap: iapData } : {}), result, costOptimizer: loaded.external, withCostSavings: withSavings, recommendations },
     limitations,
   });
   const fmt = (n: number) => n.toLocaleString('en-US');
@@ -620,6 +645,52 @@ async function cmdReport(argv: string[], io: Io): Promise<number> {
   emit(io, flags, report, lines.join('\n'), md);
   savedNote(io, flags, saved, root);
   return EXIT.OK;
+}
+
+const BASIS_ORDER = ['fixture', 'unknown', 'assumed', 'estimated', 'measured', 'confirmed'];
+function weakerBasis(a: string, b: string): string {
+  const ia = BASIS_ORDER.indexOf(a); const ib = BASIS_ORDER.indexOf(b);
+  return (ia === -1 ? 'unknown' : ia <= ib ? a : b);
+}
+
+interface IapExport {
+  from: string; to: string; sandboxExcluded: number;
+  monthlyNetUsd: number | null;
+  byCurrency: Array<{ currency: string; refunded: { value: number | null }; net: { value: number | null } }>;
+  refundedUsd: number | null;
+  byCountry: unknown; byMonth: unknown;
+}
+
+/** A saved `bum revenue-export` report → the figures `bum report` needs. Anything else is refused, never read as 0. */
+function readIapExport(v: unknown): IapExport | { error: string } {
+  const o = (x: unknown) => (typeof x === 'object' && x !== null && !Array.isArray(x) ? (x as Record<string, unknown>) : {});
+  const j = o(v); const tool = o(j['tool']); const sum = o(j['summary']); const data = o(j['data']);
+  if (j['reportType'] !== 'monetization-revenue-export' || tool['name'] !== 'brilliance-universal-monetization') return { error: 'not a `bum revenue-export` report' };
+  const from = sum['from']; const to = sum['to'];
+  if (j['status'] !== 'pass' || typeof from !== 'string' || typeof to !== 'string') return { error: 'the export has no production purchase or refund: IAP revenue is unknown, not 0' };
+  const n = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) ? x : null);
+  const byCurrency = Array.isArray(data['byCurrency']) ? (data['byCurrency'] as unknown[]).map((c) => {
+    const r = o(c);
+    return { currency: String(r['currency']), refunded: { value: n(o(r['refunded'])['value']) }, net: { value: n(o(r['net'])['value']) } };
+  }) : [];
+  return { from, to, sandboxExcluded: n(sum['sandboxExcluded']) ?? 0, monthlyNetUsd: n(sum['monthlyNetUsd']), byCurrency, refundedUsd: n(o(o(data['usd'])['refunded'])['value']), byCountry: data['byCountry'] ?? [], byMonth: data['byMonth'] ?? [] };
+}
+
+/** Monthly IAP net in the report currency. No conversion: USD uses RevenueCat's own conversion, any other currency must be the only one. */
+function iapMonthly(e: IapExport, currency: string): { monthly: number; refunded: number | null; note?: string } | { error: string } {
+  const round = (x: number) => Math.round(x * 100) / 100;
+  const days = (Date.parse(e.to) - Date.parse(e.from)) / 86_400_000;
+  if (currency === 'USD') {
+    if (e.monthlyNetUsd === null) return { error: 'the USD net is unknown (a transaction lacks a price or take-home share, or the export covers less than a day)' };
+    const multi = e.byCurrency.length > 1 || (e.byCurrency[0] && e.byCurrency[0].currency !== 'USD');
+    return { monthly: e.monthlyNetUsd, refunded: e.refundedUsd === null || !(days >= 1) ? null : round((e.refundedUsd / days) * 30), ...(multi ? { note: 'Purchases in other currencies are counted with RevenueCat\'s USD conversion (estimate).' } : {}) };
+  }
+  if (e.byCurrency.length !== 1 || e.byCurrency[0]!.currency !== currency) {
+    return { error: `the export has purchases in ${e.byCurrency.map((c) => c.currency).join(', ') || 'no currency'}, the report is in ${currency}; no conversion is done. Use --currency USD with USD cost, or --iap-revenue N.` };
+  }
+  const c = e.byCurrency[0]!;
+  if (c.net.value === null || !(days >= 1)) return { error: `the ${currency} net is unknown (a transaction lacks a price or take-home share, or the export covers less than a day)` };
+  return { monthly: round((c.net.value / days) * 30), refunded: c.refunded.value === null ? null : round((c.refunded.value / days) * 30) };
 }
 
 async function cmdEconomics(argv: string[], io: Io): Promise<number> {

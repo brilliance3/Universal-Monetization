@@ -104,7 +104,27 @@ await monetization.setAccount(userId);         // 로그인할 때마다. 로그
 - 다른 계정의 캐시 권한은 온라인·오프라인 모두 즉시 적용되지 않고, 이어서 권한 출처(RevenueCat)에 다시 묻습니다. 같은 계정의 캐시는 유지됩니다(`initialize()` 전에 불러도 됨).
 - 전환 전에 시작된 조회·복원의 응답은 버립니다. 전환 뒤 출처가 새 계정에 대해 답하기 전까지는 계정을 알 수 없는 푸시 업데이트도 무시합니다. 그 뒤 도착하는 푸시는 현재 계정 것으로 봅니다. 그래서 RevenueCat 로그인을 `setAccount`보다 먼저 하세요.
 - `setAccount`를 한 번도 부르지 않는 앱은 예전처럼 기기 단위 권한입니다. 처음 `setAccount`를 부를 때 계정 표시가 없는 예전 캐시는 버리고 다시 확인합니다(오프라인이면 다음 온라인까지 무료 상태).
-- 결제 시트가 뜬 것은 권한 반영의 증거가 아닙니다. 실기기 확인은 `bum test`의 IAP-001~010입니다.
+- 결제 시트가 뜬 것은 권한 반영의 증거가 아닙니다. 실기기 확인은 `bum test`의 IAP-001~011입니다. 결제 시트 표시(IAP-011)와 권한 반영(IAP-002)은 따로 기록합니다.
+### 웹 결제 권한 (RevenueCat Web Billing)
+
+iOS·Android·웹에서 같은 RevenueCat 앱 사용자 id와 같은 entitlement id를 쓰면 `adsRemoved`가 플랫폼마다 같게 나옵니다.
+
+```ts
+import { Purchases } from '@revenuecat/purchases-js';
+import { createRevenueCatWebEntitlementSource } from '@brilliance/monetization-adapter-revenuecat';
+
+const purchases = Purchases.configure({ apiKey: WEB_PUBLIC_API_KEY, appUserId: userId }); // 공개 웹 API 키만. 비밀 키 금지
+const monetization = createMonetization({
+  // ...
+  entitlementSource: createRevenueCatWebEntitlementSource({ purchases, removeAdsEntitlements: 'no_ads' }),
+});
+// 계정이 바뀌면: await purchases.changeUser(newId); await monetization.setAccount(newId);
+```
+
+- 웹 구매는 기기가 아니라 앱 사용자 id에 묶입니다. 그래서 `restorePurchases()`는 RevenueCat에서 고객 정보를 다시 읽습니다.
+- Web SDK에는 변경 알림이 없습니다. 시작할 때와 복원할 때만 다시 읽습니다.
+- `bum test`의 기기 기록은 Android·iOS만 받습니다. 웹 결제는 [검증 체크리스트](verification-checklist.md) 4c를 사람이 확인합니다.
+
 - 서버가 있으면 RevenueCat 웹훅을 `@brilliance/monetization-ssv`의 `handleRevenueCatWebhook`으로 받으세요(Authorization 헤더 확인, 같은 이벤트는 한 번만 기록, `SANDBOX`는 수익이 아님). Dart·C# 포트에는 아직 없습니다.
 
 ## 5. 광고 호출
