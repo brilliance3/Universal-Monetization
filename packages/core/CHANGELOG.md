@@ -1,5 +1,24 @@
 # @brilliance/monetization
 
+## 0.7.0
+
+### Minor Changes
+
+- 0b2ea50: Account-bound entitlements: `setAccount(key | null)` binds cached entitlements to the signed-in account, so another account's purchase never applies, online or offline. New optional `Entitlements.accountKey`. A fetch or restore that started before an account change is dropped, and unattributed push updates are ignored until the source has answered for the new account; the same account's cache survives `setAccount` before `initialize`. Apps that never call `setAccount` are unchanged. `@brilliance/monetization-ssv` adds `handleRevenueCatWebhook` (Authorization check, idempotent record per event id, SANDBOX kept apart).
+
+### Patch Changes
+
+- Updated dependencies [0b2ea50]
+  - @brilliance/monetization-config-schema@0.7.0
+  - @brilliance/monetization-adapter-mock@0.7.0
+  - @brilliance/monetization-adapter-storage@0.7.0
+  - @brilliance/monetization-context-engine@0.7.0
+  - @brilliance/monetization-frequency-controller@0.7.0
+  - @brilliance/monetization-house-ads@0.7.0
+  - @brilliance/monetization-policy-engine@0.7.0
+  - @brilliance/monetization-reward-engine@0.7.0
+  - @brilliance/monetization-usage-engine@0.7.0
+
 ## 0.6.0
 
 ### Minor Changes
