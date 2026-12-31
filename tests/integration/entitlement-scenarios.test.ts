@@ -1,7 +1,7 @@
 /**
  * BUM-02 entitlement lifecycle, end to end through the RevenueCat adapter and the core, with a fake
  * RevenueCat back end (no network, no store). Fixture evidence only: real sandbox purchases are the
- * device checks IAP-001…IAP-010 (`bum test`), which these tests do not replace.
+ * device checks IAP-001…IAP-011 (`bum test`), which these tests do not replace.
  */
 import { describe, expect, it } from 'vitest';
 import { createRevenueCatEntitlementSource, type RevenueCatCustomerInfoLike, type RevenueCatPluginLike } from '@brilliance/monetization-adapter-revenuecat';

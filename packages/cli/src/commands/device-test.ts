@@ -39,6 +39,7 @@ export const DEVICE_CHECKLIST: readonly CheckItem[] = [
   { id: 'IAP-008', platforms: ['android', 'ios'], title: 'Restore button', how: 'Settings has "Restore purchases" and it calls restorePurchases (no bum audit UM013 warning).' },
   { id: 'IAP-009', platforms: ['android', 'ios'], title: 'Account switch', how: 'Account A (premium) signs out, account B (free) signs in, online and in airplane mode: B never gets A\'s entitlement; signing back in as A restores it.' },
   { id: 'IAP-010', platforms: ['android', 'ios'], title: 'Server-side purchase record', how: 'If the app has a backend: the sandbox purchase reaches it through the verified RevenueCat webhook (Authorization header checked) marked SANDBOX, and a replayed webhook is recorded once. Skip with a note if there is no backend.' },
+  { id: 'IAP-011', platforms: ['android', 'ios'], title: 'Payment sheet shows the right product', how: 'Tap the remove-ads (or premium) button as a sandbox tester: the App Store / Google Play sheet opens with the product name and the localized price of the current offering. Cancel it: nothing is granted and no error is shown. Recorded apart from IAP-002: the sheet appearing never counts as the entitlement being applied.' },
 ];
 
 export interface EvidenceEntry {

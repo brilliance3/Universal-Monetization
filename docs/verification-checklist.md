@@ -97,8 +97,20 @@ Firebase)으로만 실행됩니다. 아래 항목은 **사람이 실제 기기·
 | IAP-008 | 복원 버튼(Phase 11) | 설정 화면에 "구매 복원"이 있고 `restorePurchases`가 호출됨(`bum audit` UM013 경고가 없어야 함) |
 | IAP-009 | 계정 전환(BUM-02) | 계정 A(프리미엄) 로그아웃 → 계정 B(무료) 로그인, 온라인과 비행기 모드 모두: B에게 A의 권한이 보이지 않음. A로 다시 로그인하면 복원 |
 | IAP-010 | 서버 기록(BUM-02, 백엔드가 있을 때) | 샌드박스 구매가 인증된 RevenueCat 웹훅으로 서버에 `SANDBOX`로 기록되고, 같은 웹훅을 다시 보내도 한 번만 기록됨. 백엔드가 없으면 메모와 함께 건너뜀 |
+| IAP-011 | 결제 시트 표시(IAP-002와 따로 기록) | 샌드박스 테스터로 광고 제거(또는 프리미엄) 버튼을 누르면 App Store/Google Play 결제 시트가 현재 offering의 상품명과 현지 가격으로 열림. 시트를 취소하면 아무 권한도 생기지 않고 오류도 뜨지 않음. 시트가 열린 것은 IAP-002(권한 반영)의 증거가 아님 |
 
 IAP 항목도 `bum test --record IAP-002 --platform ios --result pass --by QA`로 기록합니다(0.7.0부터 `bum test` 체크리스트에 포함). **결제 시트가 뜬 것만으로는 어떤 IAP 항목도 통과가 아닙니다.** 구매가 앱이 주는 권한을 바꿔야 합니다. `bum evidence`는 이 기록만 결제 권한 증거로 셉니다.
+
+## 4c. 웹 결제 (RevenueCat Web Billing, 수동 확인)
+
+`bum test --record`는 Android·iOS만 받습니다. 웹은 아래 항목을 사람이 확인하고 결과를 PR이나 출시 기록에 남깁니다. 자동 테스트(가짜 `getCustomerInfo`)는 이 항목들을 대신하지 않습니다.
+
+| 항목 | 확인 내용 |
+| --- | --- |
+| WEB-IAP-1 | RevenueCat 샌드박스(테스트 모드) 웹 결제 화면이 현재 offering의 상품명·가격으로 열리고, 취소하면 권한이 생기지 않음 |
+| WEB-IAP-2 | 테스트 카드로 결제한 직후 `getEntitlements().adsRemoved`가 참이고 강제 광고(AdSense·GPT 전면)가 멈춤 |
+| WEB-IAP-3 | 같은 앱 사용자 id로 모바일 앱에 로그인하면 같은 권한이 보임(교차 플랫폼) |
+| WEB-IAP-4 | 다른 사용자로 `changeUser` + `setAccount` 하면 이전 사용자의 권한이 보이지 않음 |
 
 ## 4b. 스토어 출시 체크리스트 (App Store Connect · Google Play · RevenueCat)
 
