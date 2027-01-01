@@ -2,6 +2,16 @@
 
 이 프로젝트는 [Semantic Versioning](https://semver.org/)과 [Changesets](https://github.com/changesets/changesets)를 사용합니다.
 
+## 0.11.0 — 2027-01-01
+
+Packages: cli at 0.11.0; adapter-revenuecat and revenue-engine stay at 0.8.0, the rest at 0.7.0 (linked). Release commit `d667b78`. Package changelogs have the details.
+
+### Changed
+- `bum test` and `bum evidence` evaluate the web when the project shows web ads (the AdSense or GPT tag in `index.html`, or the Brilliance AdSense/GPT adapters), not only when it sells on the web. A site with web ads and no RevenueCat Web Billing is checked on WEB-CMP-001..007 and no longer asked for WEB-IAP (also with `--platform web`); its entitlement section stays not-run. The consent checks always apply once the web is evaluated, and with neither web ads nor web purchases `--platform web` still asks for every web check. `bum detect` and `bum audit` are unchanged.
+
+### BADS
+- Tag `v0.11.0` on `d667b78`. The BADS Orchestrator locks 0.11.0 (BO PR #41, merge `ac72f6c`); its candidate check was `compatible` (65/65, present lock 0.10.0 also 65/65).
+
 ## 0.10.0 — 2026-12-31
 
 Packages: cli at 0.10.0; adapter-revenuecat and revenue-engine stay at 0.8.0, the rest at 0.7.0 (linked). Release commit `0125db6`. Package changelogs have the details.
