@@ -1,5 +1,11 @@
 # @brilliance/monetization-cli
 
+## 0.11.1
+
+### Patch Changes
+
+- 9236718: `bum test` and `bum evidence` also find the AdSense or GPT tag when the site loads it from another HTML page or from its code, not only from `index.html`. Tests, fixtures and build output do not count. `bum detect` and `bum audit` are unchanged.
+
 ## 0.11.0
 
 ### Minor Changes
