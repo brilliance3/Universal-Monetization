@@ -107,7 +107,7 @@ IAP 항목도 `bum test --record IAP-002 --platform ios --result pass --by QA`�
 
 브라우저에서 사람이 확인하고 `bum test --record WEB-IAP-002 --platform web --result pass --by QA --device "Chrome 140"`처럼 기록합니다(0.9.0부터, 그 전에는 PR이나 출시 기록에 남김). 자동 테스트(가짜 `getCustomerInfo`)는 이 항목들을 대신하지 않습니다.
 
-`@revenuecat/purchases-js`(웹 결제)나 웹 광고(AdSense·GPT 태그, `@brilliance/monetization-adapter-adsense`·`-gpt`)를 쓰는 프로젝트는 `bum test`·`bum evidence`가 `web`을 자동으로 평가합니다(0.11.0부터 웹 광고도). 다른 프로젝트는 `--platform web`을 줘야 합니다. 웹 광고만 있고 웹 결제가 없으면 WEB-IAP 항목은 평가하지 않고(entitlement는 not-run), WEB-CMP는 늘 평가합니다. `bum evidence`의 결제 권한(entitlement) 영역에 들어가며, WEB-IAP-001(결제 화면)만으로는 통과가 아니고 WEB-IAP-002(권한 반영)가 있어야 합니다. 웹 동의는 3a의 WEB-CMP-001~007이 consent 영역에 들어갑니다.
+`@revenuecat/purchases-js`(웹 결제)나 웹 광고(AdSense·GPT 태그, `@brilliance/monetization-adapter-adsense`·`-gpt`)를 쓰는 프로젝트는(태그는 사이트의 HTML·코드 어디에 있어도 됨, 테스트·빌드 결과는 제외) `bum test`·`bum evidence`가 `web`을 자동으로 평가합니다(0.11.0부터 웹 광고도). 다른 프로젝트는 `--platform web`을 줘야 합니다. 웹 광고만 있고 웹 결제가 없으면 WEB-IAP 항목은 평가하지 않고(entitlement는 not-run), WEB-CMP는 늘 평가합니다. `bum evidence`의 결제 권한(entitlement) 영역에 들어가며, WEB-IAP-001(결제 화면)만으로는 통과가 아니고 WEB-IAP-002(권한 반영)가 있어야 합니다. 웹 동의는 3a의 WEB-CMP-001~007이 consent 영역에 들어갑니다.
 
 | 항목 | 확인 내용 |
 | --- | --- |
