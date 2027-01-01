@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import { readJsonFile, writeText } from '../io.js';
+import { readJsonFile, readText, rel, walk, writeText } from '../io.js';
 import { IAP_SDKS, type Detection } from './detect.js';
 
 export type DevicePlatform = 'android' | 'ios' | 'web';
@@ -111,13 +111,28 @@ export interface WebUse {
   ads: boolean;
 }
 
+/** The Google web ad tags, as a site loads them from its own HTML or code. */
+export const WEB_AD_TAGS = ['pagead2.googlesyndication.com/pagead/js/adsbygoogle.js', 'securepubads.g.doubleclick.net/tag/js/gpt.js'] as const;
+const WEB_SOURCE_EXTS = new Set(['.html', '.htm', '.js', '.jsx', '.ts', '.tsx', '.mjs', '.cjs', '.vue', '.svelte', '.astro']);
+const TEST_PATH = /(^|\/)(tests?|__tests__|e2e|spec|fixtures?)(\/|$)|\.(test|spec)\.[jt]sx?$/;
+
+/** A Google web ad tag in the site's own HTML or code (tests and build output are not the site). */
+function webAdTagInSource(root: string): boolean {
+  for (const file of walk(root, WEB_SOURCE_EXTS)) {
+    if (TEST_PATH.test(rel(root, file))) continue;
+    const text = readText(file);
+    if (text !== null && WEB_AD_TAGS.some((t) => text.includes(t))) return true;
+  }
+  return false;
+}
+
 export function webUse(root: string, d: Pick<Detection, 'adSdks' | 'iapSdks'>): WebUse {
   const pkg = readJsonFile(join(root, 'package.json'));
   const p = pkg.ok && typeof pkg.value === 'object' && pkg.value !== null ? (pkg.value as Record<string, Record<string, string> | undefined>) : {};
   const deps = { ...p['dependencies'], ...p['devDependencies'] };
   return {
     purchases: d.iapSdks.includes(IAP_SDKS['@revenuecat/purchases-js']!),
-    ads: d.adSdks.some((s) => s.endsWith('(web)')) || WEB_AD_ADAPTERS.some((a) => a in deps),
+    ads: d.adSdks.some((s) => s.endsWith('(web)')) || WEB_AD_ADAPTERS.some((a) => a in deps) || webAdTagInSource(root),
   };
 }
 

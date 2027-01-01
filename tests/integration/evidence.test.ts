@@ -170,6 +170,13 @@ describe('bum evidence (BUM-06 handoff)', () => {
     expect(tagged.json().data.platforms).toEqual(['web']);
     const both = await bum(project({ ...ios, 'package.json': '{"name":"ev-app","dependencies":{"@capacitor-community/admob":"7.0.0","@brilliance/monetization-adapter-gpt":"0.7.0"}}' }), 'evidence', '--format', 'json', '--no-save');
     expect(both.json().data.platforms).toEqual(['ios', 'web']);
+    // A tag added from another page or from code counts too; one only in tests or build output does not.
+    const inCode = await bum(project({ 'package.json': '{"name":"code-site","dependencies":{"react":"19.0.0"}}', 'src/ads.ts': "const s = document.createElement('script'); s.src = 'https://securepubads.g.doubleclick.net/tag/js/gpt.js';", 'pages/games.html': '<p>games</p>' }), 'evidence', '--format', 'json', '--no-save');
+    expect(inCode.json().data.platforms).toEqual(['web']);
+    const inPage = await bum(project({ 'package.json': '{"name":"page-site"}', 'pages/games.html': '<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"></script>' }), 'evidence', '--format', 'json', '--no-save');
+    expect(inPage.json().data.platforms).toEqual(['web']);
+    const notSite = await bum(project({ 'package.json': '{"name":"not-site"}', 'tests/ads.test.ts': "expect(src).toBe('https://securepubads.g.doubleclick.net/tag/js/gpt.js');", 'dist/index.html': '<script src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"></script>' }), 'evidence', '--format', 'json', '--no-save');
+    expect(notSite.json().data.platforms).toEqual([]);
     // With neither web ads nor web purchases, --platform web still asks for every web check.
     const plain = await bum(project({ 'package.json': '{"name":"site","dependencies":{"react":"19.0.0"}}' }), 'test', '--platform', 'web', '--format', 'json', '--no-save');
     expect(plain.json().summary).toMatchObject({ checks: 11 });
