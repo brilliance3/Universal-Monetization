@@ -102,14 +102,43 @@ export interface ItemResult {
   evidence: EvidenceEntry | null;
 }
 
+/** The Brilliance web ad adapters (AdSense H5, GPT); `bum detect` lists the Google tags themselves as "(web)" ad SDKs. */
+export const WEB_AD_ADAPTERS = ['@brilliance/monetization-adapter-adsense', '@brilliance/monetization-adapter-gpt'] as const;
+
+/** What the project does on the web: sell (RevenueCat Web Billing) and/or show ads (AdSense, GPT). */
+export interface WebUse {
+  purchases: boolean;
+  ads: boolean;
+}
+
+export function webUse(root: string, d: Pick<Detection, 'adSdks' | 'iapSdks'>): WebUse {
+  const pkg = readJsonFile(join(root, 'package.json'));
+  const p = pkg.ok && typeof pkg.value === 'object' && pkg.value !== null ? (pkg.value as Record<string, Record<string, string> | undefined>) : {};
+  const deps = { ...p['dependencies'], ...p['devDependencies'] };
+  return {
+    purchases: d.iapSdks.includes(IAP_SDKS['@revenuecat/purchases-js']!),
+    ads: d.adSdks.some((s) => s.endsWith('(web)')) || WEB_AD_ADAPTERS.some((a) => a in deps),
+  };
+}
+
 /**
- * Platforms evaluated when no --platform is given: android/ and ios/ folders as before, and web only when the
- * project uses RevenueCat Web Billing (`@revenuecat/purchases-js`). A web app without web purchases adds nothing,
- * so the result of native projects does not change.
+ * Platforms evaluated when no --platform is given: android/ and ios/ folders as before, and web when the project
+ * sells on the web (RevenueCat Web Billing) or shows web ads (AdSense, GPT). A web app with neither adds nothing,
+ * so the result of native projects without web ads does not change.
  */
-export function detectedPlatforms(d: Pick<Detection, 'platforms' | 'iapSdks'>): DevicePlatform[] {
-  const web = d.iapSdks.includes(IAP_SDKS['@revenuecat/purchases-js']!);
-  return DEVICE_PLATFORMS.filter((p) => (p === 'web' ? web : d.platforms[p]));
+export function detectedPlatforms(d: Pick<Detection, 'platforms'>, web: WebUse = { purchases: false, ads: false }): DevicePlatform[] {
+  return DEVICE_PLATFORMS.filter((p) => (p === 'web' ? web.purchases || web.ads : d.platforms[p]));
+}
+
+/**
+ * Web checks that do not apply: the purchase checks (WEB-IAP) on a site that shows web ads but sells nothing on the
+ * web. The consent checks (WEB-CMP) always apply once the web is evaluated, and when neither web purchases nor web
+ * ads are found (web chosen with --platform) every web check applies: a project is never judged on fewer checks
+ * than before.
+ */
+export function skippedWebChecks(web: WebUse): string[] {
+  if (web.purchases || !web.ads) return [];
+  return DEVICE_CHECKLIST.filter((i) => i.id.startsWith('WEB-IAP-')).map((i) => i.id);
 }
 
 export function parsePlatform(v: string | undefined): DevicePlatform | undefined | null {
@@ -118,9 +147,10 @@ export function parsePlatform(v: string | undefined): DevicePlatform | undefined
 }
 
 /** The latest evidence per (id, platform) decides; anything without evidence stays missing. */
-export function evaluateChecklist(platforms: DevicePlatform[], evidence: EvidenceEntry[]): ItemResult[] {
+export function evaluateChecklist(platforms: DevicePlatform[], evidence: EvidenceEntry[], skip: readonly string[] = []): ItemResult[] {
   const out: ItemResult[] = [];
   for (const item of DEVICE_CHECKLIST) {
+    if (skip.includes(item.id)) continue;
     for (const platform of item.platforms.filter((p) => platforms.includes(p))) {
       const latest = evidence.filter((e) => e.id === item.id && e.platform === platform).sort((a, b) => a.verifiedAt.localeCompare(b.verifiedAt)).at(-1) ?? null;
       out.push({ id: item.id, platform, title: item.title, how: item.how, status: latest ? latest.result : 'missing-evidence', evidence: latest });

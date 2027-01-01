@@ -29,7 +29,7 @@ import { audit, stripSchema } from './commands/audit.js';
 import { detect, detectText } from './commands/detect.js';
 import { gitClean, planIntegrationChanges } from './commands/integrate.js';
 import { applyMigration, planMigration } from './commands/migrate.js';
-import { DEVICE_CHECKLIST, EVIDENCE_FILE, detectedPlatforms, evaluateChecklist, parsePlatform, readEvidence, writeEvidence, type DevicePlatform } from './commands/device-test.js';
+import { DEVICE_CHECKLIST, EVIDENCE_FILE, detectedPlatforms, evaluateChecklist, parsePlatform, readEvidence, skippedWebChecks, webUse, writeEvidence, type DevicePlatform } from './commands/device-test.js';
 import { unifiedDiff } from './diff.js';
 import { remoteConfigTemplate } from './commands/remote-config.js';
 import { proposeOptimization } from './commands/optimize.js';
@@ -466,9 +466,10 @@ async function cmdTest(argv: string[], io: Io): Promise<number> {
   }
 
   const d = detect(root);
-  const platforms: DevicePlatform[] = platformFlag ? [platformFlag] : detectedPlatforms(d);
-  if (platforms.length === 0) { io.err('bum test: no android/ or ios/ project and no RevenueCat Web Billing found — pass --platform to evaluate the checklist anyway.'); return EXIT.MISSING_EVIDENCE; }
-  const items = evaluateChecklist(platforms, ev.value.entries);
+  const web = webUse(root, d);
+  const platforms: DevicePlatform[] = platformFlag ? [platformFlag] : detectedPlatforms(d, web);
+  if (platforms.length === 0) { io.err('bum test: no android/ or ios/ project, no RevenueCat Web Billing and no web ads found — pass --platform to evaluate the checklist anyway.'); return EXIT.MISSING_EVIDENCE; }
+  const items = evaluateChecklist(platforms, ev.value.entries, platforms.includes('web') ? skippedWebChecks(web) : []);
   const n = (s: string) => items.filter((i) => i.status === s).length;
   const status = n('fail') ? 'fail' : n('missing-evidence') ? 'unknown' : 'pass';
   const report = makeReport(io, root, 'monetization-device-test', {
