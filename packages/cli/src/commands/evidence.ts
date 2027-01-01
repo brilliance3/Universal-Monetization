@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { audit } from './audit.js';
 import { detect } from './detect.js';
-import { EVIDENCE_FILE, detectedPlatforms, evaluateChecklist, readEvidence, type DevicePlatform, type ItemResult } from './device-test.js';
+import { EVIDENCE_FILE, detectedPlatforms, evaluateChecklist, readEvidence, skippedWebChecks, webUse, type DevicePlatform, type ItemResult } from './device-test.js';
 import { exists } from '../io.js';
 
 /** Section result. `not-run` = nobody checked; `unknown` = partly checked. Neither is a pass. */
@@ -105,7 +105,7 @@ function checklistSection(id: 'consent' | 'entitlement' | 'device', ids: readonl
     mode: items.some((i) => i.evidence) ? 'actual' : 'not-run',
     detail: { checks: items.map(redact) },
     limitations: [
-      ...(platforms.length === 0 ? ['No android/ or ios/ project, no RevenueCat Web Billing and no --platform given: device checks were not evaluated.'] : []),
+      ...(platforms.length === 0 ? ['No android/ or ios/ project, no RevenueCat Web Billing, no web ads and no --platform given: device checks were not evaluated.'] : []),
       'Device results come only from people who ran the check and recorded it with `bum test --record`; automated tests do not count.',
       ...extra,
     ],
@@ -116,9 +116,11 @@ export function collectEvidence(root: string, platformFlag?: DevicePlatform): Ev
   const ev = readEvidence(root);
   if (!ev.ok) return { error: `${EVIDENCE_FILE}: ${ev.reason}` };
   const det = detect(root);
-  const found = detectedPlatforms(det);
+  const web = webUse(root, det);
+  const found = detectedPlatforms(det, web);
   const platforms: DevicePlatform[] = platformFlag ? [platformFlag] : found;
-  const items = evaluateChecklist(platforms, ev.value.entries);
+  const skipped = platforms.includes('web') ? skippedWebChecks(web) : [];
+  const items = evaluateChecklist(platforms, ev.value.entries, skipped);
   const unscoped = found.filter((p) => !platforms.includes(p));
 
   const a = audit({ root });
@@ -144,7 +146,7 @@ export function collectEvidence(root: string, platformFlag?: DevicePlatform): Ev
   const sections = [
     policy,
     checklistSection('consent', CONSENT_CHECKS, items, platforms, [...scope, ...(platforms.includes('web') ? ['Web consent is checked with the real CMP (WEB-CMP-001..007); the fake CMP of the automated tests never counts.'] : [])]),
-    checklistSection('entitlement', ENTITLEMENT_CHECKS, items, platforms, [...scope, 'A store or web payment sheet appearing is not entitlement evidence: each check needs the purchase to change what the app grants.', 'Real (non-sandbox) payments are never part of this evidence.']),
+    checklistSection('entitlement', ENTITLEMENT_CHECKS, items, platforms, [...scope, 'A store or web payment sheet appearing is not entitlement evidence: each check needs the purchase to change what the app grants.', 'Real (non-sandbox) payments are never part of this evidence.', ...(skipped.some((s) => s.startsWith('WEB-IAP-')) ? ['No web purchases (RevenueCat Web Billing) found: the web purchase checks (WEB-IAP) were not evaluated.'] : [])]),
     checklistSection('device', null, items, platforms, scope),
     provider,
   ];

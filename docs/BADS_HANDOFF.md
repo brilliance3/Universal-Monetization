@@ -240,7 +240,7 @@ node scripts/candidate.mjs universal-monetization <clone> --tools <잠긴 도구
 
 - **실기기 증거 없음:** BUM-02·03·06이 부분 판정인 가장 큰 이유입니다.
 - **웹 동의(CMP) 실제 기록 없음:** 0.10.0부터 WEB-CMP-001~007을 기록하고 consent 영역에 세지만(BO 후보 검사 60/60), 실제 CMP·Google 스크립트로 확인한 기록은 아직 없습니다.
-- **웹 광고만 쓰는 사이트:** 웹은 `@revenuecat/purchases-js`가 있거나 `--platform web`일 때만 평가합니다. `--platform web`을 주면 WEB-IAP 항목도 함께 평가되어, 웹 결제가 없는 사이트는 entitlement 영역이 pass가 되기 어렵습니다.
+- **웹 광고만 쓰는 사이트:** 0.10.0은 웹을 `@revenuecat/purchases-js`가 있거나 `--platform web`일 때만 평가하고, 그러면 WEB-IAP도 요구합니다. `main`(미릴리스)에서는 웹 광고(AdSense·GPT 태그, Brilliance 웹 광고 어댑터)도 웹 평가 대상으로 보고, 웹 결제가 없으면 WEB-IAP를 빼도록 했습니다(WEB-CMP는 늘 평가). 출력 형태는 같고, 웹 광고를 쓰는 프로젝트의 `platforms`에 `web`이 더해집니다. 릴리스 뒤 BO 후보 검사로 다시 확인해야 합니다.
 - **RevenueCat 외 결제 공급자 없음:** StoreKit·Play Billing을 직접 쓰는 앱용 `EntitlementSource`가 없습니다.
 - **Dart·C# 포트는 권한을 저장하지 않음:** Flutter·Unity 앱은 `setAdsRemoved`로 직접 넘깁니다. 계정 전환·웹훅 경로도 TS에만 있습니다.
 - **`--iap-export` 통화:** 보고서 통화와 다른 통화가 섞이면 거부합니다(USD만 RevenueCat 환산 사용). 환율 정책을 정하면 개선할 수 있습니다.

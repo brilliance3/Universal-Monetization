@@ -141,6 +141,40 @@ describe('bum evidence (BUM-06 handoff)', () => {
     expect(rep.data.sections.find((x: { id: string }) => x.id === 'entitlement').limitations.join(' ')).toMatch(/also has web, which was not evaluated/);
   });
 
+  it('a site with web ads but no web purchases is evaluated on the web consent checks, not the web purchase checks', async () => {
+    const site = { 'package.json': '{"name":"ads-site","dependencies":{"react":"19.0.0","vite":"7.0.0","@brilliance/monetization-adapter-adsense":"0.7.0","@brilliance/monetization-adapter-tcf":"0.7.0"}}', 'monetization.config.json': JSON.stringify(getPreset('casual-game')) };
+    const dir = project(site);
+    const webRecord = (id: string, result: 'pass' | 'fail') => bum(dir, 'test', '--record', id, '--platform', 'web', '--result', result, '--by', 'QA', '--device', 'Chrome 140');
+    let rep = (await bum(dir, 'evidence', '--format', 'json', '--no-save')).json();
+    expect(rep.data.platforms).toEqual(['web']);
+    expect(section(rep, 'consent')).toMatchObject({ status: 'not-run', mode: 'not-run' });
+    expect(section(rep, 'entitlement').status).toBe('not-run');
+    expect(rep.data.sections.find((x: { id: string }) => x.id === 'entitlement').limitations.join(' ')).toMatch(/No web purchases .* \(WEB-IAP\) were not evaluated/);
+    let t = await bum(dir, 'test', '--format', 'json', '--no-save');
+    expect(t.json().summary).toMatchObject({ platforms: 'web', checks: 7, pass: 0 });
+    expect(t.json().data.items.map((i: { id: string }) => i.id).every((id: string) => id.startsWith('WEB-CMP-'))).toBe(true);
+
+    for (const id of ['WEB-CMP-001', 'WEB-CMP-002', 'WEB-CMP-003', 'WEB-CMP-004', 'WEB-CMP-005', 'WEB-CMP-006', 'WEB-CMP-007']) expect((await webRecord(id, 'pass')).code).toBe(EXIT.OK);
+    rep = (await bum(dir, 'evidence', '--format', 'json', '--no-save')).json();
+    for (const id of ['policy', 'consent', 'device']) expect(section(rep, id).status).toBe('pass');
+    // Nothing sold on the web, and the provider is never contacted: still not a pass overall.
+    expect(section(rep, 'entitlement').status).toBe('not-run');
+    expect(rep.status).toBe('unknown');
+    // --platform web gives the same scope on this site.
+    t = await bum(dir, 'test', '--platform', 'web', '--format', 'json', '--no-save');
+    expect(t.json().summary).toMatchObject({ checks: 7, pass: 7 });
+    expect(t.code).toBe(EXIT.OK);
+
+    // The Google tag in index.html counts as web ads too; a native app that also runs web ads adds the web.
+    const tagged = await bum(project({ 'package.json': '{"name":"tag-site"}', 'index.html': '<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"></script>' }), 'evidence', '--format', 'json', '--no-save');
+    expect(tagged.json().data.platforms).toEqual(['web']);
+    const both = await bum(project({ ...ios, 'package.json': '{"name":"ev-app","dependencies":{"@capacitor-community/admob":"7.0.0","@brilliance/monetization-adapter-gpt":"0.7.0"}}' }), 'evidence', '--format', 'json', '--no-save');
+    expect(both.json().data.platforms).toEqual(['ios', 'web']);
+    // With neither web ads nor web purchases, --platform web still asks for every web check.
+    const plain = await bum(project({ 'package.json': '{"name":"site","dependencies":{"react":"19.0.0"}}' }), 'test', '--platform', 'web', '--format', 'json', '--no-save');
+    expect(plain.json().summary).toMatchObject({ checks: 11 });
+  });
+
   it('a recorded failure fails the section and the run (exit 1); free-text notes are not exported', async () => {
     const dir = project(ios);
     await record(dir, 'IAP-009', 'fail', 'account B saw premium of player kim@example.com');
