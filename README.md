@@ -3,8 +3,9 @@
 게임·일반 앱·교육 앱·AI 서비스·웹 서비스에 공통으로 적용하는 **이용자 경험 우선** 광고·수익화 SDK입니다.
 광고를 많이 보여주는 것이 아니라, **서비스 운영비를 충당하는 최소한의 광고**를 안전하게 운영하는 것이 목표입니다.
 
-> 상태: **v0.11.0, 실험 단계.** (`v0.11.0` 태그·GitHub 릴리스, npm 미게시. BADS Orchestrator가 0.11.0 / `d667b78`를 고정해 `bum audit`(판정)과 `bum evidence`(경고만)를 실행합니다 — [BADS 핸드오프](docs/BADS_HANDOFF.md).) 정책 엔진 전체는 Mock Provider와 SDK 가짜 구현(AdMob 플러그인, RevenueCat 등)으로 자동 검증됩니다.
+> 상태: **v0.11.1, 실험 단계.** (`v0.11.1` 태그·GitHub 릴리스, npm 미게시. BADS Orchestrator가 0.11.1 / `ea869c7`를 고정해 `bum audit`(판정)과 `bum evidence`(경고만)를 실행합니다 — [BADS 핸드오프](docs/BADS_HANDOFF.md).) 정책 엔진 전체는 Mock Provider와 SDK 가짜 구현(AdMob 플러그인, RevenueCat 등)으로 자동 검증됩니다.
 > - **실제 출시 앱:** 이 SDK(v0.5.0, 2026-12-22부터 v0.6.0)를 쓰는 게임(gravity_tetris, marblemaze 등)이 2026-12 TestFlight·Play 내부 테스트 빌드에서 실제 광고와 RevenueCat 결제 시트를 띄웠습니다(소유자 확인, [출시 교훈](docs/release-lessons.md)).
+> - **0.11.1에서 고침:** 웹 광고 태그를 `index.html`뿐 아니라 사이트의 다른 HTML·코드에서도 찾음(테스트·빌드 결과 제외).
 > - **0.11.0에서 바뀜:** 웹 광고(AdSense·GPT)가 있는 사이트도 `bum test`·`bum evidence`가 웹으로 평가. 웹 결제가 없으면 웹 결제 점검(WEB-IAP)은 요구하지 않고 웹 동의 점검(WEB-CMP)만 요구.
 > - **0.10.0에서 추가:** 웹 동의 점검 기록(WEB-CMP-001~007, 실제 IAB TCF CMP). `bum evidence`가 동의 영역에 셈.
 > - **0.9.0에서 추가:** 웹 결제 점검 기록(`bum test --record <id> --platform web`, WEB-IAP-001~004). `bum evidence`가 결제 권한 영역에 셈.
