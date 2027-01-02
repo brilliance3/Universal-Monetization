@@ -125,13 +125,13 @@ Universal Monetization은 BADS(Brilliance App Development System)의 **수익화
 
 | 항목 | 값 |
 | --- | --- |
-| BO가 고정한 버전 | **0.11.0** / `d667b78fcda4f92d126b03c19444048b9bc04f0d` / 태그 `v0.11.0` (BO PR #41, 병합 `ac72f6c`) |
-| `entry` / `entrySha256` | `packages/cli/dist/bin.js` / `6f1e9dd0b3fc921856e42636a9b3606fd722f1aa0a5b702232fe731f0f1e5e13` |
-| `builtDigest` (20개 `packages/*/dist`) | `579fedf5a0a06516ad4c8576221acd71c801f16344f542a2e5f5bb5cf78a0756` |
-| 이전 고정 | 0.7.0 `ad896cb`(BO #2) → 0.7.0 `5885c42`(BO 다른 세션, 버전 PR 전 커밋) → 0.8.0 `d088e1f`(BO #9) → 0.9.0 `46c088c`(BO #24) → 0.10.0 `0125db6`(BO #32) → 0.11.0 `d667b78`(BO #41) |
+| BO가 고정한 버전 | **0.11.1** / `ea869c7806879640681418cefa339e91905486db` / 태그 `v0.11.1` (BO PR #45, 병합 `196f2eb`) |
+| `entry` / `entrySha256` | `packages/cli/dist/bin.js` / `8983dc15d97dfe899003e2df68333e4939be3f4460b9c742803ab8d1aa9dfaae` |
+| `builtDigest` (20개 `packages/*/dist`) | `d097edd6ec4e458f245ab8dc05814d1a1e3d152f65800e821b9cd910c9ab42ca` |
+| 이전 고정 | 0.7.0 `ad896cb`(BO #2) → 0.7.0 `5885c42`(BO 다른 세션, 버전 PR 전 커밋) → 0.8.0 `d088e1f`(BO #9) → 0.9.0 `46c088c`(BO #24) → 0.10.0 `0125db6`(BO #32) → 0.11.0 `d667b78`(BO #41) → 0.11.1 `ea869c7`(BO #45) |
 | 설치 단계 | `pnpm install --frozen-lockfile --ignore-scripts`, `pnpm -r --filter ./packages/** run build` |
 | 허용 명령 | `audit evidence` (BO PR #5 병합 `51a09b0`; evidence는 경고만) |
-| 이 레포 최신 버전 | **0.11.0** = BO 고정 버전. 후보 검사(BO `28c4653`) 65/65 `compatible`. 상세는 [BADS_HANDOFF.md](BADS_HANDOFF.md) |
+| 이 레포 최신 버전 | **0.11.1** = BO 고정 버전. 후보 검사(BO `95e818e`) 68/68 `compatible`. 상세는 [BADS_HANDOFF.md](BADS_HANDOFF.md) |
 
 BO가 전에 쓰던 0.6.0(`02029ef`)과 0.7.0의 차이:
 
@@ -150,7 +150,7 @@ BO 쪽 후보 검사(`node scripts/candidate.mjs universal-monetization <0.7.0 �
 - `tests/contract/bads-handoff.test.ts`: `docs/BADS_HANDOFF.md`의 기계용 블록(버전·명령·단계·보고서 종류·종료 코드)이 코드와 맞는지.
 - `tests/integration/evidence.test.ts`: `evidence` 영역별 상태와 not-run/unknown 처리.
 
-0.8.0(아래 변경 포함)은 BO PR #9로 잠겼습니다(후보 검사 38/38 `compatible`, BO 전체 검사 통과). 그 뒤 0.9.0(웹 결제 기록 WEB-IAP-001~004)이 BO PR #24로 잠겼습니다(40/40 `compatible`). 이어서 0.10.0(웹 동의 기록 WEB-CMP-001~007)이 BO PR #32로(60/60 `compatible`), 0.11.0(웹 광고가 있는 사이트의 웹 평가)이 BO PR #41로 잠겼습니다(65/65 `compatible`). 값과 절차는 [BADS_HANDOFF.md](BADS_HANDOFF.md) 5·7·8절에 있습니다.
+0.8.0(아래 변경 포함)은 BO PR #9로 잠겼습니다(후보 검사 38/38 `compatible`, BO 전체 검사 통과). 그 뒤 0.9.0(웹 결제 기록 WEB-IAP-001~004)이 BO PR #24로 잠겼습니다(40/40 `compatible`). 이어서 0.10.0(웹 동의 기록 WEB-CMP-001~007)이 BO PR #32로(60/60 `compatible`), 0.11.0(웹 광고가 있는 사이트의 웹 평가)이 BO PR #41로(65/65 `compatible`), 0.11.1(사이트 코드의 웹 광고 태그 감지)이 BO PR #45로 잠겼습니다(68/68 `compatible`). 값과 절차는 [BADS_HANDOFF.md](BADS_HANDOFF.md) 5·7·8절에 있습니다.
 
 - `bum report --iap-export`
 - 웹 결제 권한(`createRevenueCatWebEntitlementSource`)

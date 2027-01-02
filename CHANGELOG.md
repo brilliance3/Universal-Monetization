@@ -2,6 +2,16 @@
 
 이 프로젝트는 [Semantic Versioning](https://semver.org/)과 [Changesets](https://github.com/changesets/changesets)를 사용합니다.
 
+## 0.11.1 — 2027-01-01
+
+Packages: cli at 0.11.1; adapter-revenuecat and revenue-engine stay at 0.8.0, the rest at 0.7.0 (linked). Release commit `ea869c7`. Package changelogs have the details.
+
+### Fixed
+- `bum test` and `bum evidence` also find the AdSense or GPT tag when the site loads it from another HTML page or from its code, not only from `index.html`. Tests, fixtures and build output do not count. `bum detect` and `bum audit` are unchanged.
+
+### BADS
+- Tag `v0.11.1` on `ea869c7`. The BADS Orchestrator locks 0.11.1 (BO PR #45, merge `196f2eb`); its candidate check was `compatible` (68/68, present lock 0.11.0 also 68/68).
+
 ## 0.11.0 — 2027-01-01
 
 Packages: cli at 0.11.0; adapter-revenuecat and revenue-engine stay at 0.8.0, the rest at 0.7.0 (linked). Release commit `d667b78`. Package changelogs have the details.
